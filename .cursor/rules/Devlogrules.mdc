@@ -1,0 +1,5 @@
+---
+alwaysApply: true
+---
+
+Devlog Folder only available in Cursor window dont need to add to @default.project.json not that in project that need to be sync with roblox studio

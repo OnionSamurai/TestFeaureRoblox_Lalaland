@@ -1,0 +1,16 @@
+---
+description: Always consider Janitor for lifecycle cleanup to prevent memory leaks
+alwaysApply: true
+---
+
+# Janitor (cleanup)
+
+Always consider using **Janitor** when you create resources that must be disposed:
+
+- **Connections** (e.g. `RunService.Heartbeat:Connect`, `CharacterAdded:Connect`) — add with `janitor:Add(conn, "Disconnect")`
+- **Instances** created at runtime (e.g. `Instance.new("Animation")`) — add with `janitor:Add(instance, "Destroy")`
+- **Threads** or **Promises** that should cancel on destroy — use `janitor:Add(..., true)` or `janitor:AddPromise(...)`
+
+Per-lifecycle pattern: create a Janitor per object (e.g. per character, per UI), add all resources to it, and use `janitor:LinkToInstance(instance)` so cleanup runs when the instance is destroyed. This prevents memory leaks from stray connections and orphaned instances.
+
+Package: `howmanysmall/janitor` (see `docs/janitor.md`).

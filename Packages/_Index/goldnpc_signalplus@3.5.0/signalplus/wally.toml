@@ -1,0 +1,11 @@
+[package]
+name = "goldnpc/signalplus"
+description = "A port of AlexanderLindholt's Signal+ (version 3.5.0) to wally."
+license = "MIT"
+authors = ["AlexanderLindholt"]
+version = "3.5.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+exclude = ["aftman.toml"]
+
+[dependencies]
