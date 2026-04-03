@@ -17,7 +17,7 @@ reactroblox = "jsdotlua/react-roblox@17.2.1"
 reactflipper = "grilme99/react-flipper@2.1.5"
 networker = "l3g5nd/networker@4.1.8"
 ripple = "littensy/ripple@0.9.3"
-
+testez = "roblox/testez@0.4.1"
 
 [server-dependencies]
 profileservice = "firebird702/profileservice@1.1.0"

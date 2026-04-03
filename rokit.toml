@@ -7,3 +7,12 @@
 rojo = "rojo-rbx/rojo@7.7.0-rc.1"
 wally = "UpliftGames/wally@0.3.2"
 wally-package-types = "JohnnyMorganz/wally-package-types@1.6.2"
+
+# Luau runtime for running scripts/tests outside Roblox Studio (lune run test)
+lune = "lune-org/lune@0.10.4"
+
+# Linter for Lua/Luau
+selene = "Kampfkarren/selene@0.30.1"
+
+# Formatter for Lua/Luau
+stylua = "JohnnyMorganz/StyLua@2.4.0"

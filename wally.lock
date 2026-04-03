@@ -125,7 +125,7 @@ dependencies = [["Promise", "evaera/promise@4.0.0"]]
 [[package]]
 name = "jin-a/feature-dev"
 version = "0.1.0"
-dependencies = [["charm", "littensy/charm@0.10.0"], ["fastcastredux", "ulferno/fastcastredux@13.2.1"], ["flipper", "alreadypro/flipper@2.0.0"], ["janitor", "howmanysmall/janitor@1.18.3"], ["networker", "l3g5nd/networker@4.1.8"], ["promise", "qualadore/promise@4.0.0"], ["react", "jsdotlua/react@17.2.1"], ["reactflipper", "grilme99/react-flipper@2.1.5"], ["reactroblox", "jsdotlua/react-roblox@17.2.1"], ["ripple", "littensy/ripple@0.9.3"], ["sift", "sah31m/sift@0.0.9"], ["signalplus", "goldnpc/signalplus@3.5.0"], ["profileservice", "firebird702/profileservice@1.1.0"]]
+dependencies = [["charm", "littensy/charm@0.10.0"], ["fastcastredux", "ulferno/fastcastredux@13.2.1"], ["flipper", "alreadypro/flipper@2.0.0"], ["janitor", "howmanysmall/janitor@1.18.3"], ["networker", "l3g5nd/networker@4.1.8"], ["promise", "qualadore/promise@4.0.0"], ["react", "jsdotlua/react@17.2.1"], ["reactflipper", "grilme99/react-flipper@2.1.5"], ["reactroblox", "jsdotlua/react-roblox@17.2.1"], ["ripple", "littensy/ripple@0.9.3"], ["sift", "sah31m/sift@0.0.9"], ["signalplus", "goldnpc/signalplus@3.5.0"], ["testez", "roblox/testez@0.4.1"], ["profileservice", "firebird702/profileservice@1.1.0"]]
 
 [[package]]
 name = "jsdotlua/boolean"
@@ -235,6 +235,11 @@ dependencies = []
 [[package]]
 name = "reselim/flipper"
 version = "2.0.0"
+dependencies = []
+
+[[package]]
+name = "roblox/testez"
+version = "0.4.1"
 dependencies = []
 
 [[package]]

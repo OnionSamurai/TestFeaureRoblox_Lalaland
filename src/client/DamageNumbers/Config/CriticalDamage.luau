@@ -1,0 +1,16 @@
+return {
+	LifeTime = 1.05,
+	OffsetTime = 0.5,
+	OffsetDistance = 4.2,
+	EaseType = Enum.EasingStyle.Quart,
+	TextColor3 = Color3.fromRGB(255, 110, 110),
+	StrokeColor3 = Color3.fromRGB(35, 0, 0),
+	HighlightColor3 = Color3.fromRGB(255, 190, 140),
+	WiggleAmplitude = 6,
+	WiggleFrequency = 13,
+	Font = Enum.Font.GothamBlack,
+	TextSize = 38,
+	BillboardSize = UDim2.fromOffset(108, 52),
+	BaseOffsetY = 2.35,
+	MaxDistance = 160,
+}

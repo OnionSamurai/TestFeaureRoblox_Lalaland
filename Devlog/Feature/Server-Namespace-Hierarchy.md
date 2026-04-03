@@ -1,0 +1,94 @@
+# Server & Client Namespace Hierarchy
+
+Both server and client use a **single-entry orchestrator** plus feature bootstrap modules.
+
+---
+
+## Current Structure (Project Snapshot)
+
+```txt
+src/server/
+├── Main.server.luau
+├── Remotes/
+│   └── init.luau
+├── runTests/
+│   ├── Main.server.luau
+│   └── Config.luau
+├── config/
+│   └── CoinConfig.luau
+└── bootstrap/
+    ├── Core/
+    │   └── ProfileService.luau
+    └── Economy/
+        └── Coin.luau
+
+src/client/
+├── Main.client.luau
+└── bootstrap/
+    ├── UnitSpawn.luau
+    ├── CoinsUI.luau
+    ├── JumpCoin.luau
+    ├── DamageNumbers.luau
+    ├── IceSlide.luau
+    └── World/Environmment/IceSlide.luau
+```
+
+---
+
+## Role Boundaries
+
+- **Orchestrator** (`Main.client.luau`, `Main.server.luau`)
+  - Requires bootstrap modules.
+  - Controls startup order and dependency phases.
+  - Contains no feature logic.
+
+- **Bootstrap modules** (`bootstrap/**`)
+  - Own one feature/system.
+  - Expose `start()` and optional event hooks.
+  - Keep top-level `require` fast.
+
+- **Shared domain modules** (`src/shared/**`)
+  - Hold reusable game rules and domain logic.
+  - Avoid direct startup side effects.
+
+---
+
+## Scalable Target Layout
+
+When module count grows, keep the same entry scripts and group children by domain:
+
+```txt
+src/server/bootstrap/
+├── Core/
+├── Gameplay/
+└── Economy/
+
+src/client/bootstrap/
+├── Core/
+├── Gameplay/
+├── UI/
+└── World/
+```
+
+This keeps the orchestrator stable while allowing teams/features to scale independently.
+
+---
+
+## Startup Convention
+
+Use phase-based startup in orchestrators:
+
+1. **Core (blocking)**: profile/data/remotes/services
+2. **Gameplay (parallel)**: mechanics and world behavior
+3. **UI (parallel)**: presentation and effects
+
+Use sequential startup only when correctness depends on order.
+
+---
+
+## Rojo Mapping Notes
+
+- `ServerScriptService.Server` maps to `src/server`.
+- `StarterPlayer.StarterPlayerScripts.Client` maps to `src/client`.
+- `ReplicatedStorage.Shared` maps to `src/shared`.
+- Keep entry scripts as first-class namespace roots; keep `bootstrap` as child namespace.

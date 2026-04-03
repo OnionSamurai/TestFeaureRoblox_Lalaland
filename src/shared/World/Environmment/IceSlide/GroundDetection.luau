@@ -1,53 +1,27 @@
 --[[
-	Process 1: Ground detection.
-	Returns the part the character is standing on (raycast downward from HumanoidRootPart).
+	Ground detection: raycast from character down to find the part we're standing on.
 ]]
 
-local Workspace = game:GetService("Workspace")
+local RAY_DOWN_OFFSET = 0.1
+local RAY_LENGTH = 4
 
-local DEFAULT_RAY_LENGTH = 4
-
-export type GroundDetectionParams = {
-	rayLength: number?,
-}
-
---[[
-	Get the part the character is standing on by casting a ray downward from HumanoidRootPart.
-
-	@param character Model -- Character model with Humanoid and HumanoidRootPart
-	@param raycastParams RaycastParams? -- Optional; if nil, creates params that filter the character
-	@param params GroundDetectionParams? -- Optional config (e.g. rayLength)
-	@return BasePart? -- The hit part, or nil if no hit
-]]
-local function getGroundPart(
-	character: Model,
-	raycastParams: RaycastParams?,
-	params: GroundDetectionParams?
-): BasePart?
+local function getGroundPart(character: Model): BasePart?
 	local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not rootPart then
 		return nil
 	end
-
-	local rayLength = (params and params.rayLength) or DEFAULT_RAY_LENGTH
-	local origin = rootPart.Position
-	local direction = Vector3.new(0, -1, 0)
-	local raycastParamsToUse = raycastParams
-
-	if not raycastParamsToUse then
-		raycastParamsToUse = RaycastParams.new()
-		raycastParamsToUse.FilterDescendantsInstances = { character }
-		raycastParamsToUse.FilterType = Enum.RaycastFilterType.Exclude
-	end
-
-	local result = Workspace:Raycast(origin, direction * rayLength, raycastParamsToUse)
+	local origin = rootPart.Position + Vector3.new(0, RAY_DOWN_OFFSET, 0)
+	local direction = Vector3.new(0, -RAY_LENGTH, 0)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { character }
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local result = workspace:Raycast(origin, direction, params)
 	if result then
-		return result.Instance
+		return result.Instance :: BasePart
 	end
 	return nil
 end
 
 return {
 	getGroundPart = getGroundPart,
-	DEFAULT_RAY_LENGTH = DEFAULT_RAY_LENGTH,
 }

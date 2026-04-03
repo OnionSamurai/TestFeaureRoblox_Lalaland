@@ -1,0 +1,31 @@
+# Client-to-Server State: Always Use RemoteEvent
+
+When the client detects a state change (e.g. jump, input, local event) that the server must know about, **always use a RemoteEvent**. Never rely on server-side Humanoid state replication alone.
+
+---
+
+## Rule
+
+| Do | Don't |
+|----|-------|
+| Client detects state (e.g. `Humanoid.Jumping`, `StateChanged`) → `RemoteEvent:FireServer()` | Server listens to `Humanoid.Jumping` or `StateChanged` on replicated Humanoid |
+| Server handles `OnServerEvent` and processes the request | Server assumes Humanoid state replication is reliable |
+
+---
+
+## Why
+
+- **Humanoid state replication** from client to server can drop or lag. The server may never receive some events.
+- **RemoteEvent** is reliable. If the client fires, the server receives it.
+- Client-side detection is authoritative for player input.
+
+---
+
+## Pattern
+
+```
+Client: Listen to local state → RemoteEvent:FireServer()
+Server: OnServerEvent:Connect → process request
+```
+
+See also: [Remote-Networking-Patterns.md](Remote-Networking-Patterns.md), [Server-Client-Relation.md](../Tuts/Server-Client-Relation.md)
