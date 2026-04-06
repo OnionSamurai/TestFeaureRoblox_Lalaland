@@ -13,7 +13,8 @@ local IceSlideBootstrap = require(
 	bootstrap:WaitForChild("World"):WaitForChild("Environmment"):WaitForChild("IceSlide")
 )
 local DamageNumbersBootstrap = require(bootstrap:WaitForChild("DamageNumbers"))
-local CardHandBootstrap = require(bootstrap:WaitForChild("CardHand"))
+-- Card hand + hand-bar HUD are battle-only; see Devlog/Feature/CoreLog/Card-Summon-Battle-Core.md §0.
+-- Mount with: require(bootstrap:WaitForChild("CardHand")).start() when battle session begins (teardown via ScreenGui destroy / janitor).
 
 local function spawnAll(modules: { any })
 	for _, module in ipairs(modules) do
@@ -36,7 +37,6 @@ local function startUI()
 	spawnAll({
 		CoinsUIBootstrap,
 		DamageNumbersBootstrap,
-		CardHandBootstrap,
 	})
 end
 

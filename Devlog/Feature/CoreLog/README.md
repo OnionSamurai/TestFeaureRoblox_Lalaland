@@ -1,0 +1,12 @@
+# CoreLog
+
+Design notes for the **core card / summon / battle** loop (generation, hand, energy, sheets, card runtime, networking).
+
+**Main document:** [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md)
+
+**Companion:**
+
+- [Hand-Drag-And-Card-Add.md](Hand-Drag-And-Card-Add.md) — drag / hover / hand mutations during drag; adding cards + draw animation; dynamic hand cap notes.
+- [Keypointv1.md](Keypointv1.md) — **Version 1** battle-mock scope, remotes/snapshot summary, accepted risks, and real-testing success criteria.
+
+Add new CoreLog entries here as separate `.md` files and link them from this README if the feature splits further.

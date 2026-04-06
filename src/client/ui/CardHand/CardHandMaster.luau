@@ -1,0 +1,109 @@
+--[[
+	Master reference: all layout numbers are **design pixels at REFERENCE_* resolution**.
+
+	`CardHandConfig.computeUiScale(viewport)` maps the live viewport → UIScale so these
+	values read correctly across phones, 1080p, and ultrawide without retuning each knob.
+
+	Edit layout / card size / HUD here. Tune cross-device behavior in `CardHandDeviceProfile`.
+]]
+
+local Master = {
+	-- Virtual canvas this layout was authored against (desktop 16:9).
+	REFERENCE_WIDTH = 1920,
+	REFERENCE_HEIGHT = 1080,
+
+	-- Hand grid
+	HAND_SIZE = 4,
+	CELL_WIDTH = 124,
+	CELL_HEIGHT = 172,
+	CELL_PADDING_X = 12,
+	CELL_PADDING_Y = 0,
+
+	CARD_WIDTH = 124,
+	CARD_HEIGHT = 152,
+
+	HAND_BOTTOM_MARGIN = 10,
+	BASE_BOTTOM_OFFSET_PX = -3,
+
+	FAN_ANGLE_PER_STEP = 3.8,
+	ARC_OFFSET_PER_STEP_SQ = 2.2,
+
+	HOVER_LIFT_PX = -32,
+
+	SPRING_FREQUENCY = 5,
+	SPRING_DAMPING = 0.82,
+
+	--- After a card is removed, existing slots shift; new draws wait this long (solo intro).
+	SHIFT_THEN_DRAW_GAP_SECONDS = 0.22,
+
+	SHIFT_SPRING_FREQUENCY = 8,
+	SHIFT_SPRING_DAMPING = 0.9,
+
+	HAND_BAR_EXTRA_PAD = 32,
+	HAND_BAR_HEIGHT = 200,
+
+	HUD_ROW_HEIGHT = 228,
+	HUD_SCREEN_PAD_X = 20,
+	HUD_SIDE_INSET = 12,
+	ORB_SIZE = 72,
+	ENERGY_ORB_FILL = Color3.fromRGB(158, 210, 232),
+	ENERGY_ORB_STROKE = Color3.fromRGB(88, 138, 168),
+	PLAYS_ORB_FILL = Color3.fromRGB(228, 102, 102),
+	PLAYS_ORB_STROKE = Color3.fromRGB(148, 58, 58),
+	PLAYS_ORB_GAP = 10,
+	DECK_BOOK_WIDTH = 62,
+	DECK_BOOK_HEIGHT = 76,
+	DECK_BOOK_ROTATION = 10,
+
+	MOCK_ENERGY_CURRENT = 3,
+	MOCK_ENERGY_MAX = 10,
+	MOCK_PLAYS_CURRENT = 25,
+	MOCK_PLAYS_MAX = 25,
+
+	BATTLE_TEST_OPENING_HAND = {
+		{ id = "card_1", label = "Card 1" },
+		{ id = "card_2", label = "Card 2" },
+		{ id = "card_3", label = "Card 3" },
+		{ id = "card_4", label = "Card 4" },
+	},
+
+	CARD_FACE_FILL = Color3.fromRGB(188, 218, 188),
+	CARD_FACE_STROKE = Color3.fromRGB(72, 98, 72),
+	CARD_LABEL_TEXT = Color3.fromRGB(28, 36, 30),
+
+	CARD_BORDER_SHEET_ASSET = "rbxassetid://85291571662039",
+	CARD_BORDER_SHEET_W = 992,
+	CARD_BORDER_SHEET_H = 608,
+	CARD_BORDER_COLS = 4,
+	CARD_BORDER_ROWS = 2,
+	CARD_BORDER_FRAME_W = 248,
+	CARD_BORDER_FRAME_H = 304,
+	CARD_BORDER_FRAME_COUNT = 8,
+	CARD_BORDER_OUTSET_PX = 14,
+	CARD_BORDER_IMAGE_COLOR3 = Color3.fromRGB(255, 252, 245),
+	CARD_BORDER_HOVER_FPS = 12,
+	CARD_BORDER_HOLD_FPS = 18,
+
+	DRAW_OFFSET_X = 300,
+	DRAW_OFFSET_Y = 18,
+	DRAW_SPACING_SECONDS = 0.22,
+	DRAW_SPRING_FREQUENCY = 4.2,
+	DRAW_SPRING_DAMPING = 0.88,
+	DRAW_IMPACT_AT_TRAVEL = 0.17,
+
+	JELLY_DURATION_SECONDS = 0.5,
+
+	MONSTER_TAG = "monster",
+	DRAG_RAY_LENGTH = 768,
+	DRAG_RAY_MAX_PASSES = 48,
+	DRAG_RAY_SKIN = 0.03,
+
+	DRAG_GLOW_ROTATION_SPEED = 140,
+	DRAG_GLOW_BACKGROUND_TRANSPARENCY = 0.42,
+	DRAG_EDGE_THICKNESS = 5,
+	DRAG_EDGE_WIGGLE_SPEED = 11,
+	DRAG_EDGE_WIGGLE_PX = 3,
+	DRAG_EDGE_PULSE_SPEED = 5,
+}
+
+return Master

@@ -22,4 +22,10 @@ ensureRemote("CoinsUpdated", "RemoteEvent")
 ensureRemote("GetCoins", "RemoteFunction")
 ensureRemote("JumpForCoins", "RemoteEvent")
 
+-- Battle mock (Keypoint v1): see Devlog/Feature/CoreLog/Keypointv1.md
+ensureRemote("BattleEnterTest", "RemoteEvent")
+ensureRemote("BattleExitTest", "RemoteEvent")
+ensureRemote("BattleStateUpdated", "RemoteEvent")
+ensureRemote("BattlePlayCard", "RemoteEvent")
+
 return {}

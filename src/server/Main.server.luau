@@ -10,6 +10,7 @@ require(script.Parent:WaitForChild("Remotes"))
 local bootstrap = script.Parent:WaitForChild("bootstrap")
 
 local ProfileServiceBootstrap = require(bootstrap:WaitForChild("Core"):WaitForChild("ProfileService"))
+local BattleNetwork = require(script.Parent:WaitForChild("Battle"):WaitForChild("BattleNetwork"))
 
 local function spawnAll(modules: { any })
 	for _, module in ipairs(modules) do
@@ -24,6 +25,7 @@ end
 
 -- Gameplay/UI phases are placeholders for future growth.
 local function startGameplay()
+	BattleNetwork.start()
 	spawnAll({})
 end
 

@@ -1,0 +1,139 @@
+# CoreLog — Keypoint v1 (battle mock, real testing)
+
+**Purpose:** Lock scope and known tradeoffs for **Version 1** of the battle mock so Studio playtests match design intent. This is the checkpoint before ProfileService, real combat resolution, or production hardening.
+
+**Aligns with:** [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) (sheets, hand clip, play flow, card runtime façade) and the implementation plan *Battle mock architecture + wheels, energy, cost UI, play on monster*.
+
+---
+
+## 1. What v1 is for
+
+- **Real structure, fake data:** server-owned `PlayerBattleSheet`, **two** generators (**character pool** + **summon pet**), `CardCatalog` + card instances in hand, `HandService` with **`seq`** and dynamic **`handMax`**. Consumers stay stable when mocks swap to real data later.
+- **End-to-end test:** enter battle → server snapshots → **full opening hand** + hand / energy / wheels update → drag card to **monster-tagged** target → **`BattlePlayCard`** → server validates → spend energy, remove card, bump **`seq`**, replicate snapshot → client applies (no optimistic hand removal).
+- **UI:** per-card **cost** (1–2), **energy regen** feedback, **two** generator wheels, deck / hand cap from snapshot.
+- **Starter tuning:** `handMax` **4**, enter battle with **full hand**, **energy 3 / max 10**, **+1 energy every 2 s** — see [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md).
+
+---
+
+## 2. Networking (v1 shape)
+
+| Remote (illustrative names) | Direction | Role |
+|----------------------------|-----------|------|
+| `BattleEnterTest` | C→S | Start mock session; first snapshot |
+| `BattleStateUpdated` | S→C | Hand, `handMax`, `seq`, energy fields, wheels, optional `drawWave` |
+| `BattlePlayCard` | C→S | `requestId`, `cardInstanceId`, target identifier |
+
+**Authority:** single writer on server per battle session; client sends **intent** only.
+
+---
+
+## 3. Accepted limitations (risk / scope controls)
+
+These are **intentional** for v1; document upgrades before scaling or shipping broadly.
+
+| Area | v1 choice | Risk | Upgrade path |
+|------|-----------|------|--------------|
+| **Target validation** | Target identified by **name** (or string from client raycast) | Duplicate names, weak cheat resistance | **Unique attribute** on monster model (e.g. `MonsterId`) + server registry; later optional server-side raycast / range checks |
+| **Snapshot payload** | **Full hand** on each material update | Bandwidth / apply cost if updates get frequent or hands grow large | **Deltas** + monotonic **`seq`**; coalesce ticks; throttle non-hand fields |
+| **Session tick** | **`RunService.Heartbeat`** (or stepped accumulator) per mock session | Many simultaneous sessions could add frame cost | **Per-player session table**; stagger or cap work per frame; fixed step for generators/regen |
+| **Rate limiting** | Light or TODO in prototype | Remote spam | Per-player caps on `BattlePlayCard` / enter |
+
+### 3.1 Targeting upgrade path (full spec)
+
+The table row above is the **summary**. Full design (stable id, registry checks, optional range/LoS, client UX for clutter) lives in [Card-Summon-Battle-Core.md §12](Card-Summon-Battle-Core.md#12-targeting-identity-server-validation-and-ux).
+
+**In short:**
+
+1. **Identity:** each targetable enemy gets a **unique battle id** (e.g. attribute `MonsterId`); `BattlePlayCard` sends that id, not `Name`.
+2. **Server:** **registry** per encounter/session; validate membership, alive, then optional **range** and **line-of-sight**; reject with a reason the client can show.
+3. **Client UX:** **outline/highlight** on implied target, **tab** (or equivalent) to cycle targets, optional **nameplate/list** pick — reduces wrong raycast hits when many models overlap.
+
+**Related (not blocking v1):** reject UX when server says no; cleanup session on disconnect / `BattleExitTest`; cost and defs **always** validated from **server** catalog, never client-sent cost.
+
+---
+
+## 4. Success criteria for “real testing”
+
+- Entering battle test shows **server-driven** hand state (**opening hand full** to `handMax`; further cards from armed generators; optional `drawWave` if used later for batch deals).
+- Playing a card on a valid target reduces **energy** and removes the **instance** from hand only after snapshot.
+- Energy regen and **two wheels** advance over time without desyncing **`seq`** semantics.
+- Leaving battle tears down client UI and (when implemented) server stops ticking that session.
+
+---
+
+## 5. After v1 (pointer only)
+
+- **Targeting:** stable target id + server registry + optional range/LoS; client targeting UX — see [Card-Summon-Battle-Core.md §12](Card-Summon-Battle-Core.md#12-targeting-identity-server-validation-and-ux).
+- Broader combat rules (damage pipelines, statuses) once targets are authoritative.
+- Snapshot deltas / versioning field on payload.
+- ProfileService-backed sheets; real card resolution.
+- Optional VFX (e.g. pet-adjacent parts per generator) driven by same source ids — cosmetic, separate from this checkpoint.
+
+---
+
+## 6. Companion docs
+
+- [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) — full design.
+- [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md) — default energy, hand size, opening deal, pool cost bands, momentum.
+- [Progression-Loop-And-Battle-Stacks.md](Progression-Loop-And-Battle-Stacks.md) — meta loop, permanent upgrades, stack combat, content ladder.
+- [Hand-Drag-And-Card-Add.md](Hand-Drag-And-Card-Add.md) — drag, draw waves, hand mutations.
+
+---
+
+## 7. Do we have everything in place?
+
+**Baseline v1 is implemented in code** (shared types, server mock session, remotes, client store + bootstrap + play flow, cost badge, energy regen ring, **two** generator wheels). Remaining polish: stricter monster target validation, client feedback on rejected plays, optional doc cross-links in Core/Hand-Drag.
+
+---
+
+## 8. Completion checklist (code map)
+
+Legend: **Done** = matches v1 intent enough to test · **Partial** = exists but wrong layer or incomplete · **Todo** = not started.
+
+### Shared (`src/shared/Battle/`)
+
+| Item | Status | Notes / target file |
+|------|--------|---------------------|
+| Plain types (`CardInstance`, `BattleStatePayload`, wheels) | **Done** | [`Types.luau`](../../../src/shared/Battle/Types.luau) |
+| `effectiveHandMax(base, extra)` | **Done** | [`EffectiveStats.luau`](../../../src/shared/Battle/EffectiveStats.luau) |
+
+### Server (`src/server/Battle/`)
+
+| Item | Status | Notes / target file |
+|------|--------|---------------------|
+| Mock card catalog (≥5 defs, cost 1–2) | **Done** | `MockCardCatalog.luau` |
+| Mock player sheet (energy, regen, hand cap) | **Done** | `MockPlayerSheet.luau` |
+| Mock 2 generators — character + pet (timers, pool roll) | **Done** | `MockGenerators.luau` |
+| `HandService` (ordered instances, `handMax`, `min(N,S)` clip) | **Done** | `HandService.luau` — replication **`seq`** lives on **`BattleSessionMock`**, not on `HandService` |
+| `CardManager` façade | **Done** | `CardManager.luau` |
+| `BattleSessionMock` (tick regen + wheels + turn-queue delivery + optional `drawWave`) | **Done** | `BattleSessionMock.luau` |
+| Session table per player + cleanup + Heartbeat push | **Done** | `BattleNetwork.luau` |
+| `OnServerEvent`: enter / exit / play + play cooldown | **Done** | `BattleNetwork.luau` |
+
+### Remotes
+
+| Item | Status | Notes |
+|------|--------|--------|
+| `BattleEnterTest`, `BattleExitTest`, `BattleStateUpdated`, `BattlePlayCard` | **Done** | [`src/server/Remotes/init.luau`](../../../src/server/Remotes/init.luau) |
+
+### Client
+
+| Item | Status | Notes / file |
+|------|--------|----------------|
+| Subscribe `BattleStateUpdated` → `applySnapshot` | **Done** | [`CardHand.luau`](../../../src/client/bootstrap/CardHand.luau) bootstrap (Janitor + `OnClientEvent`) |
+| Store: `seq`, `handMax`, `defId`/`cost`, energy, `nextEnergyServerTime`, wheels, `drawWave` | **Done** | [`HandSessionStore.luau`](../../../src/client/ui/CardHand/HandSessionStore.luau) |
+| Opening hand from server | **Done** | `BattleSessionMock` fills hand to `handMax` at enter; client has no local deal |
+| Enter / exit `FireServer` | **Done** | `CardHand.start` / `CardHand.stop` |
+| Drag release → `BattlePlayCard` (instanceId + target name) | **Done** | [`HandApp.luau`](../../../src/client/ui/CardHand/HandApp.luau) |
+| Per-card cost UI (top-left) | **Done** | [`HandCard.luau`](../../../src/client/ui/CardHand/HandCard.luau) |
+| Energy regen ring | **Done** | [`HandChrome.luau`](../../../src/client/ui/CardHand/HandChrome.luau) |
+| Generator wheels (snapshot-driven count) | **Done** | `HandChrome` top row |
+| HUD: `handMax` + energy from store | **Done** | `HandApp` — plays orb still uses `Config.MOCK_PLAYS_*` (**Partial** mock) |
+
+### Optional doc touch-up
+
+| Item | Status | Notes |
+|------|--------|--------|
+| Remotes + snapshot shape in Hand-Drag or Core §10 | **Todo** | Short paragraph when you want formal cross-link |
+
+**Implemented order:** remotes + shared types → server session + snapshot → client bootstrap + `HandSessionStore.applySnapshot` → `HandApp` play remote → cost + chrome (energy ring + wheels).
