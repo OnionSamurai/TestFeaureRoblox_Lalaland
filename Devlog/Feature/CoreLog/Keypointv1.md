@@ -86,6 +86,70 @@ The table row above is the **summary**. Full design (stable id, registry checks,
 
 ---
 
+## 7.1 Current Feature Snapshot (2026-04-07)
+
+### Feature (now)
+
+- **World-authored target linkage:** battle enter reads world `BattleTargetId` / `MonsterId` hint from the interacted start source, server validates/sanitizes, then binds session targets.
+- **Multi-target session payload:** `BattleStatePayload` now includes session/owner fields and `enemies[]` with unique `battleTargetId`.
+- **Per-target play validation:** server resolves card plays against `enemyByTargetId` instead of one generic monster string.
+- **Multi-billboard HUD + drag debug:** world HUD can render per enemy row; drag shows live target id for debugging.
+
+### Priority (next)
+
+1. **Battle cap + reserve model** (recommended): cap active enemies (e.g. 4), place extras in reserve queue.
+2. **Promotion flow:** when active enemy dies, promote one reserve enemy to active.
+3. **Server-only deterministic selection:** start target first, then nearest/ordered candidates, truncate extras.
+4. **Party scaling policy:** active cap and attack budget based on party size.
+
+### Code components touched
+
+- **Server:** `BattleNetwork.luau`, `BattleSessionMock.luau`, `Remotes/init.luau`
+- **Client battle entry/test:** `BattleModeTest.client.luau`, `bootstrap/CardHand.luau`
+- **Client combat UI/targeting:** `HandSessionStore.luau`, `HandApp.luau`, `MonsterEncounterHost.luau`, `MonsterWorldHud.luau`, `BattleDamageVizClient.luau`
+- **Shared payloads:** `shared/Battle/Types.luau`
+
+### Challenges observed
+
+- Scene hierarchy ambiguity (shared Model shells, duplicate names) can collapse two tags into one effective host.
+- If too many world-tagged enemies match a start filter, session size grows without a hard cap.
+- Runtime combat fairness for large groups needs attack budgeting; otherwise damage spikes are hard to read/defend.
+- Visual parity and action parity must remain aligned (HUD-only rows vs truly active attackers).
+
+---
+
+## 7.2 Reward + Inventory Snapshot (2026-04-08)
+
+### Feature (now)
+
+- **JumpCoin removed:** coin gain is no longer tied to jump; rewards come from **monster defeats**.
+- **Per-enemy kill rewards (server-authoritative):**
+  - Each enemy row (unique `battleTargetId`) triggers exactly **one** reward grant when HP reaches 0.
+  - Rewards include **Gold**, **Exp**, and **weighted item drops** (multi-roll).
+- **Multi-roll weighted loot:** each monster config sets `lootPickCount` (e.g. 4); each roll selects one entry by weight and may be `"none"` (no item for that roll).
+- **Profile-backed inventory:** `profile.Data.ItemStash[itemId] += count` for each drop.
+- **Leaderstats visibility:** server publishes `Gold` (Coins) and `Exp` (Experience) via `leaderstats` for quick verification in Studio.
+- **Inventory UI (non-battle):** a small bottom-right **Bag** button toggles the inventory panel; button auto-hides in battle.
+
+### Remotes added/updated
+
+- `MonsterRewardsEarned` (S→C): per-kill summary `(gold, exp, items[])` (for UI/toasts later).
+- `GetInventory` (C→S, RemoteFunction): returns `{ coins, experience, itemStash }`.
+- `InventoryUpdated` (S→C): pushes the same payload after reward changes / profile load.
+- Removed: `JumpForCoins`.
+
+### Code components touched
+
+- **Shared:** `src/shared/Items/Registry.luau`, `src/shared/Battle/MonsterLootRoll.luau`
+- **Server:** `src/server/Battle/MonsterRewardGrant.luau`, `src/server/bootstrap/Inventory/Inventory.luau`, `src/server/bootstrap/Economy/Coin.luau`, `src/server/bootstrap/Core/ProfileService.luau`
+- **Client:** `src/client/ui/Inventory/*`, `src/client/bootstrap/InventoryUI.luau`, `src/client/Main.client.luau`
+
+### Debug visibility
+
+- Server prints a per-kill line with **gold/exp/roll count/items** for quick tuning verification.
+
+---
+
 ## 8. Completion checklist (code map)
 
 Legend: **Done** = matches v1 intent enough to test · **Partial** = exists but wrong layer or incomplete · **Todo** = not started.
@@ -103,7 +167,7 @@ Legend: **Done** = matches v1 intent enough to test · **Partial** = exists but 
 |------|--------|---------------------|
 | Mock card catalog (≥5 defs, cost 1–2) | **Done** | `MockCardCatalog.luau` |
 | Mock player sheet (energy, regen, hand cap) | **Done** | `MockPlayerSheet.luau` |
-| Mock 2 generators — character + pet (timers, pool roll) | **Done** | `MockGenerators.luau` |
+| Mock 2 generators — character + pet (timers, pool roll) | **Done** | `GeneratorBuild.luau` + `Data/Summon` pools |
 | `HandService` (ordered instances, `handMax`, `min(N,S)` clip) | **Done** | `HandService.luau` — replication **`seq`** lives on **`BattleSessionMock`**, not on `HandService` |
 | `CardManager` façade | **Done** | `CardManager.luau` |
 | `BattleSessionMock` (tick regen + wheels + turn-queue delivery + optional `drawWave`) | **Done** | `BattleSessionMock.luau` |

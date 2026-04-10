@@ -26,8 +26,24 @@ export type ChromeProps = {
 	playsMax: number,
 	handCount: number,
 	handMax: number,
+	playerHpCurrent: number,
+	playerHpMax: number,
 	wheels: { WheelEntry }?,
 	uiScale: number,
+	monsterPreview: {
+		battleTargetId: string,
+		displayName: string,
+		hpCurrent: number,
+		hpMax: number,
+		shieldCurrent: number,
+		shieldMax: number,
+	}?,
+	rewardPreview: {
+		goldGainMul: number,
+		expGainMul: number,
+	}?,
+	spellCooldowns: { { spellId: string, cooldownEndsAtServerTime: number } }?,
+	reinforcementCount: number?,
 }
 
 local function EnergyRegenRing(props: {
@@ -305,6 +321,64 @@ end
 local function HandChrome(props: ChromeProps)
 	local energyText = tostring(props.energyCurrent)
 	local wheels = props.wheels or {}
+	local _, setCdPulse = React.useState(0)
+	React.useEffect(function()
+		local sc = props.spellCooldowns
+		if not sc or #sc == 0 then
+			return function() end
+		end
+		local acc = 0
+		local conn = RunService.RenderStepped:Connect(function(dt)
+			acc += dt
+			if acc >= 0.1 then
+				acc = 0
+				setCdPulse(function(p)
+					return p + 1
+				end)
+			end
+		end)
+		return function()
+			conn:Disconnect()
+		end
+	end, { props.spellCooldowns })
+	local now = Workspace:GetServerTimeNow()
+
+	local mp = props.monsterPreview
+	local encounterText = ""
+	if mp then
+		if (mp.shieldMax or 0) > 0 then
+			encounterText = string.format(
+				"%s  SH %d/%d  HP %d/%d",
+				mp.displayName,
+				mp.shieldCurrent,
+				mp.shieldMax,
+				mp.hpCurrent,
+				mp.hpMax
+			)
+		else
+			encounterText = string.format("%s  %d / %d", mp.displayName, mp.hpCurrent, mp.hpMax)
+		end
+	end
+	if props.reinforcementCount and props.reinforcementCount > 0 then
+		encounterText = encounterText .. string.format("  +%d reinforcements", props.reinforcementCount)
+	end
+
+	local rp = props.rewardPreview
+	local rewardText = ""
+	if rp then
+		rewardText = string.format("Gold ×%.2f  XP ×%.2f", rp.goldGainMul, rp.expGainMul)
+	end
+
+	local spellText = ""
+	local sc = props.spellCooldowns
+	if sc and #sc > 0 then
+		local parts: { string } = {}
+		for _, row in sc do
+			local left = math.max(0, row.cooldownEndsAtServerTime - now)
+			table.insert(parts, string.format("%s %.1fs", row.spellId, left))
+		end
+		spellText = table.concat(parts, "  ")
+	end
 
 	local wheelChildren: { [string]: any } = {
 		L = React.createElement("UIListLayout", {
@@ -332,6 +406,52 @@ local function HandChrome(props: ChromeProps)
 			BackgroundTransparency = 1,
 			ZIndex = 6,
 		}, wheelChildren),
+
+		BattleContext = React.createElement("Frame", {
+			Name = "BattleContext",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 54),
+			Size = UDim2.new(0.92, 0, 0, 48),
+			BackgroundTransparency = 1,
+			ZIndex = 6,
+		}, {
+			Layout = React.createElement("UIListLayout", {
+				FillDirection = Enum.FillDirection.Vertical,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				Padding = UDim.new(0, 2),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			Encounter = React.createElement("TextLabel", {
+				LayoutOrder = 1,
+				Size = UDim2.new(1, 0, 0, 14),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 12,
+				TextColor3 = Color3.fromRGB(238, 240, 245),
+				Text = encounterText,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}),
+			Reward = React.createElement("TextLabel", {
+				LayoutOrder = 2,
+				Size = UDim2.new(1, 0, 0, 12),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				TextSize = 11,
+				TextColor3 = Color3.fromRGB(180, 200, 230),
+				Text = rewardText,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}),
+			Spells = React.createElement("TextLabel", {
+				LayoutOrder = 3,
+				Size = UDim2.new(1, 0, 0, 12),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Code,
+				TextSize = 10,
+				TextColor3 = Color3.fromRGB(160, 210, 180),
+				Text = spellText,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}),
+		}),
 
 		-- Left: energy cycle + small tome
 		LeftColumn = React.createElement("Frame", {
@@ -389,15 +509,15 @@ local function HandChrome(props: ChromeProps)
 			UiScale = React.createElement("UIScale", {
 				Scale = props.uiScale,
 			}),
-			PlaysOrb = circleOrb({
-				name = "PlaysOrb",
+			PlayerHpOrb = circleOrb({
+				name = "PlayerHpOrb",
 				color = Constants.PLAYS_ORB_FILL,
 				strokeColor = Constants.PLAYS_ORB_STROKE,
 				anchor = Vector2.new(0.5, 1),
 				-- Sit above deck book (deck is bottom-anchored with small margin)
 				position = UDim2.new(0.5, 0, 1, -(Constants.DECK_BOOK_HEIGHT + Constants.PLAYS_ORB_GAP + 4)),
 				size = Constants.ORB_SIZE,
-				children = playsOrbFraction(props.playsCurrent, props.playsMax),
+				children = playsOrbFraction(props.playerHpCurrent, props.playerHpMax),
 			}),
 			Deck = deckBookWithLimit({
 				handCount = props.handCount,

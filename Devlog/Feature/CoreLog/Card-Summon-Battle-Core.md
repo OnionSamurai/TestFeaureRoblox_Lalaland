@@ -20,6 +20,8 @@ This doc is the single place to align **gameplay intent**, **server rules**, and
 
 The client bootstrap should **not** start the card-hand React root on generic `PlayerGui` init; a **battle entry** module (or equivalent) owns `require(.../bootstrap/CardHand).start()` and the matching teardown.
 
+**Update (2026-04-08):** Inventory UI is **non-battle** and is allowed to mount in default join. It uses a small bottom-right **Bag** button; it auto-hides during battle.
+
 **Dev test:** `src/client/BattleModeTest.client.luau` — CollectionService tags **`battle`** (ProximityPrompt → mount hand) and **`battleE`** (→ `CardHand.stop()`). Remove or disable that script when battle flow is production-ready.
 
 ---
@@ -196,6 +198,8 @@ If the only behavior is logging “use card,” a single **PlayCard** function i
 | **Energy** | Regen intervals, cap, modifiers from sheet |
 | **Hand** | Add/remove, `min(N,S)` clip |
 | **Weighted draw** | Fixed RNG → known ids |
+| **Loot rolls (items)** | Multi-roll weights + `"none"` outcomes; fixed RNG → known sequences |
+| **Inventory merge** | `ItemStash[itemId] += count` behavior; category filtering is view-only |
 | **Summon generator** | Cycle completion, ready timestamps, delivery when slots open |
 | **Dispatcher** | 2+ generators ready + 1 slot → order + clip |
 | **PlayCard / PlayResolver** | Energy + idempotency |
@@ -208,6 +212,7 @@ If the only behavior is logging “use card,” a single **PlayCard** function i
 ## 10. UI linkage (current prototype)
 
 - **Hand UI** (`src/client/ui/CardHand/`) should eventually bind to **replicated hand + energy**, not run generator logic. It is **battle-only** (see **§0**); `Main.client` does **not** mount it on normal join.
+- **Inventory UI** (`src/client/ui/Inventory/`) is **non-battle** and reads server-authoritative snapshots via `GetInventory` + `InventoryUpdated`. It should not influence combat authority.
 - **Drag, hover, adding cards, draw wave, and hand-mutation edge cases:** [Hand-Drag-And-Card-Add.md](Hand-Drag-And-Card-Add.md).
 - **Cooldown wheels** mirror **server progress + ready + `readyCompletedAt`** (or simplified fields derived from them).
 - **Targeting UX** (outline, tab-cycle, etc.) complements **§12**; prototype may use name/raycast until stable ids exist.
@@ -220,6 +225,7 @@ If the only behavior is logging “use card,” a single **PlayCard** function i
 - [ ] Progress while hand full: **pause mid-wheel** vs **complete to ready** (doc assumes **complete to ready**).
 - [ ] After a clipped delivery (`k < N`), does the **same cycle** still count as fully spent, or partial refund — **default: fully spent** (simplest).
 - [ ] Exact `f(base, extra)` for each stat line on player and summon sheets.
+- [ ] **Encounter scaling mode:** all-matched-enemies active vs **active+reserve** (recommended for readability/perf).
 
 ---
 
@@ -279,3 +285,4 @@ Keypoint v1 **accepts** name/string targeting for speed of mock; **§3.1** there
 | 2026-04-04 | **§12 Targeting:** stable `MonsterId` / battle target id, server registry, optional range/LoS, client UX (outline, tab-cycle, nameplate); **§6** / **§10** cross-links. |
 | 2026-04-04 | Intro link to [Progression-Loop-And-Battle-Stacks.md](Progression-Loop-And-Battle-Stacks.md) (progression + stacks). |
 | 2026-04-06 | **§1–2:** character + pet generators, **§2.2–2.3** starter energy/hand/opening deal; link [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md); **§3.3** multi-generator wording; terminology table tweak. |
+| 2026-04-07 | Runtime checkpoint: world-authored target id hint on enter, multi-enemy `enemies[]` snapshots, per-target play validation + per-target damage viz; added open decision for active+reserve encounter scaling. |

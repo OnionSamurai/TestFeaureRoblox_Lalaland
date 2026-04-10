@@ -20,12 +20,18 @@ end
 -- Economy remotes (bootstrap/Economy/Coin.luau)
 ensureRemote("CoinsUpdated", "RemoteEvent")
 ensureRemote("GetCoins", "RemoteFunction")
-ensureRemote("JumpForCoins", "RemoteEvent")
+ensureRemote("MonsterRewardsEarned", "RemoteEvent")
+ensureRemote("InventoryUpdated", "RemoteEvent")
+ensureRemote("GetInventory", "RemoteFunction")
 
 -- Battle mock (Keypoint v1): see Devlog/Feature/CoreLog/Keypointv1.md
 ensureRemote("BattleEnterTest", "RemoteEvent")
 ensureRemote("BattleExitTest", "RemoteEvent")
 ensureRemote("BattleStateUpdated", "RemoteEvent")
+ensureRemote("BattleSessionEnded", "RemoteEvent")
 ensureRemote("BattlePlayCard", "RemoteEvent")
+ensureRemote("BattleCastSpell", "RemoteEvent")
+ensureRemote("BattleDamageViz", "RemoteEvent")
+ensureRemote("BattleEngageStateUpdated", "RemoteEvent")
 
 return {}

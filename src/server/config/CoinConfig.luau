@@ -1,9 +1,6 @@
 --[[
-	Server-authoritative coin config.
-	Keep gameplay values here so they are not sourced from ReplicatedStorage.
+	Server economy tuning placeholder (e.g. global multipliers).
+	Coin grants are driven by combat / MonsterRewardGrant.
 ]]
 
-return {
-	JumpCooldownSec = 0.5,
-	JumpBonus = 100,
-}
+return {}

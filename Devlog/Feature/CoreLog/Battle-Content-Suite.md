@@ -29,6 +29,7 @@ Every content type uses **ID + Def table**:
 - `EquipmentDefs[equipmentId]`
 - `SummonDefs[summonId]`
 - `ModifierDefs[modifierId]`
+- `ItemDefs[itemId]` (**shared view registry** for inventory UI + drop tables)
 
 Rules:
 
@@ -131,6 +132,7 @@ Runtime hand tracks `cardInstanceId` + `cardId` reference fields.
 **Shared (optional, non-authoritative)**:
 
 - `src/shared/Battle/View/Equipment/`, `View/Spell/`, … — display-only fields keyed by same IDs
+- `src/shared/Items/Registry.luau` — **item view registry** (labels/categories/icons); server still owns reward math
 
 **Shared (safe to keep shared)** — no hidden economy:
 
@@ -203,9 +205,11 @@ Recorded here so design ↔ code stay aligned. **As of 2026-04-06.**
 - `src/server/Battle/BattleNetwork.luau` — starts session; logs resolved reward multipliers (debug visibility).
 - Remotes unchanged for v1: see `src/server/Remotes/init.luau` (`BattleEnterTest`, `BattleStateUpdated`, etc.).
 
-### 11.5 Not done yet (intentionally)
+### 11.5 Roadmap status (rolling)
 
-Enemy combat resolution, spell cooldown authority, `enemyMonster` stats applied to spawned enemies, client `View` layer, ProfileService-backed loadout, snapshot fields for meta rewards — see §12.
+**Now wired in code:** `ValidateCatalogs` boot check; `GeneratorBuild` + summon pools; encounter HP with `enemyMonster` modifiers; `battleTargetId` / displayName / id target validation + card damage stub; `BattleCastSpell` + server cooldown map + snapshot `spellCooldowns`; `BattleProfile` + `Profile.Data.Battle` template; snapshot `monsterPreview` / `rewardPreview`; client HUD strip + keys 1–3 for spells; `Data/Card/Mock/` registry split.
+
+**Still shallow / next depth:** 3D spawn setting `BattleTargetId` attribute; full damage pipeline; Profile ownership hardening beyond mock fields; deltas + richer View (tooltips using `View/CardFlavor`); AI spell selection.
 
 ---
 
@@ -238,6 +242,37 @@ Prioritize in roughly this order for a coherent vertical slice.
 - **What:** Broken links (monster references missing spell, equipment references missing modifier) surface at Studio boot or dedicated test job, not mid-fight.
 - **How:** `Server/Battle/Data/ValidateCatalogs.luau` (server-only): iterate `MonsterDefs` `spellIds` → `SpellDefs.get`; `EquipmentDefs` `grantsModifierIds` → `ModifierDefs.get`; `SummonDefs` `poolCardIds` → `CardDefs.get`. Call once from `Main.server` after requires.
 
+**Update (2026-04-08):** `ValidateCatalogs` now also validates monster `lootTable[].itemId` against the shared Item registry (skips `"none"`).
+
+---
+
+## 13. Items + Inventory (2026-04-08)
+
+### 13.1 Item registry (shared view)
+
+- **Location:** `src/shared/Items/Registry.luau`
+- **Purpose:** stable `itemId` namespace + category + labels for UI.
+- **Categories:** `"utility"` and `"craft"` (extendable).
+- **Rule:** monsters and reward code reference **item IDs**, not ad-hoc strings.
+
+### 13.2 Monster drop fields (authoritative data lives with monsters)
+
+Monsters may define:
+
+- `killRewardGold`, `killRewardExp`
+- `lootPickCount` (**multi-roll** count per kill, e.g. 4)
+- `lootTable = { { itemId, weight }, ... }` with `"none"` as an explicit “no item” outcome
+
+### 13.3 Inventory persistence shape
+
+Profile stores:
+
+- `Coins` (gold)
+- `Experience` (exp)
+- `ItemStash: { [itemId]: number }` (stack counts)
+
+This keeps inventory scalable: add new item defs without changing schema.
+
 ### 12.6 Split large registries
 
 - **What:** Hundreds of cards in one folder or one `Registry` list gets noisy.
@@ -252,6 +287,19 @@ Prioritize in roughly this order for a coherent vertical slice.
 
 - **What:** Stable target IDs, range/LoS, rate limits — see [Keypointv1.md §3](Keypointv1.md) and [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) if present.
 - **How:** Server registry of `battleEntityId` → monster instance; remote sends id not `Name`; validate membership each play.
+
+### 12.9 Active vs Reserve enemies (scale control)
+
+- **What:** Keep large world encounters readable/perf-safe by splitting enemies into:
+  - **Active**: currently targetable + acting in combat loop.
+  - **Reserve**: linked to session but inactive until promoted.
+- **Why:** prevents unbounded enemy action loops when many scene monsters match one start filter.
+- **How (recommended):**
+  1. Enforce `MAX_ACTIVE_ENEMIES` (starter: 4) on server session build.
+  2. Keep start target first, then deterministic ordering for the rest.
+  3. Truncate extras into reserve list.
+  4. On active death, promote one reserve enemy to active and replicate snapshot update.
+- **Party note:** compute cap from party size (e.g. `min(4, partySize)`), then tune with attack budget.
 
 ---
 

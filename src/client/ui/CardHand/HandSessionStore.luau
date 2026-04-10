@@ -23,7 +23,32 @@ export type WheelEntry = {
 	ready: boolean,
 }
 
+export type MonsterPreviewView = {
+	battleTargetId: string,
+	displayName: string,
+	monsterId: string,
+	hpCurrent: number,
+	hpMax: number,
+	shieldCurrent: number,
+	shieldMax: number,
+	actionCooldownSec: number,
+	nextActionServerTime: number,
+}
+
+export type RewardPreviewView = {
+	goldGainMul: number,
+	expGainMul: number,
+}
+
+export type SpellCooldownView = {
+	spellId: string,
+	cooldownEndsAtServerTime: number,
+}
+
 export type BattleView = {
+	battleSessionId: string?,
+	ownerKind: "player" | "party"?,
+	ownerId: string?,
 	cards: { CardEntry },
 	handMax: number,
 	seq: number,
@@ -35,11 +60,21 @@ export type BattleView = {
 	nextEnergyServerTime: number,
 	regenPeriod: number,
 	wheels: { WheelEntry },
+	enemies: { MonsterPreviewView },
+	enemyByTargetId: { [string]: MonsterPreviewView },
+	monsterPreview: MonsterPreviewView?,
+	rewardPreview: RewardPreviewView?,
+	spellCooldowns: { SpellCooldownView }?,
+	playerHpCurrent: number,
+	playerHpMax: number,
 }
 
 type Listener = () -> ()
 
 local cards: { CardEntry } = {}
+local battleSessionId: string? = nil
+local ownerKind: "player" | "party"? = nil
+local ownerId: string? = nil
 local handMax = 4
 local seq = 0
 local drawWaveEpoch = 0
@@ -49,6 +84,13 @@ local energyMax = 10
 local nextEnergyServerTime = 0
 local regenPeriod = 2
 local wheels: { WheelEntry } = {}
+local enemies: { MonsterPreviewView } = {}
+local enemyByTargetId: { [string]: MonsterPreviewView } = {}
+local monsterPreview: MonsterPreviewView? = nil
+local rewardPreview: RewardPreviewView? = nil
+local spellCooldowns: { SpellCooldownView }? = nil
+local playerHpCurrent = 100
+local playerHpMax = 100
 local cardSoloIntroSerial: { [string]: number } = {}
 --- After reset: first server snapshot with cards triggers batch deck draw (like opening deal).
 local openingDeckIntroPending = true
@@ -75,6 +117,9 @@ end
 
 local function getBattleView(): BattleView
 	return {
+		battleSessionId = battleSessionId,
+		ownerKind = ownerKind,
+		ownerId = ownerId,
 		cards = cards,
 		handMax = handMax,
 		seq = seq,
@@ -85,6 +130,13 @@ local function getBattleView(): BattleView
 		nextEnergyServerTime = nextEnergyServerTime,
 		regenPeriod = regenPeriod,
 		wheels = wheels,
+		enemies = enemies,
+		enemyByTargetId = enemyByTargetId,
+		monsterPreview = monsterPreview,
+		rewardPreview = rewardPreview,
+		spellCooldowns = spellCooldowns,
+		playerHpCurrent = playerHpCurrent,
+		playerHpMax = playerHpMax,
 	}
 end
 
@@ -127,6 +179,9 @@ end
 
 local function resetBattle()
 	cards = {}
+	battleSessionId = nil
+	ownerKind = nil
+	ownerId = nil
 	handMax = 4
 	seq = 0
 	drawWaveEpoch = 0
@@ -136,12 +191,24 @@ local function resetBattle()
 	nextEnergyServerTime = 0
 	regenPeriod = 2
 	wheels = {}
+	enemies = {}
+	enemyByTargetId = {}
+	monsterPreview = nil
+	rewardPreview = nil
+	spellCooldowns = nil
+	-- Keep last known player HP until first snapshot of next session arrives.
+	-- This avoids a visible flash from default 100/100 on re-enter.
 	cardSoloIntroSerial = {}
 	openingDeckIntroPending = true
 	notify()
 end
 
 local function applySnapshot(payload: Types.BattleStatePayload)
+	playerHpCurrent = payload.playerHpCurrent or playerHpCurrent
+	playerHpMax = math.max(1, payload.playerHpMax or playerHpMax)
+	battleSessionId = payload.battleSessionId
+	ownerKind = payload.ownerKind
+	ownerId = payload.ownerId
 	handMax = payload.handMax
 	seq = payload.seq
 	energyCurrent = payload.energyCurrent
@@ -182,6 +249,77 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 		}
 	end
 	wheels = nextWheels
+
+	local enemyRows = payload.enemies
+	if enemyRows and #enemyRows > 0 then
+		local nextEnemies: { MonsterPreviewView } = table.create(#enemyRows)
+		local nextById: { [string]: MonsterPreviewView } = {}
+		for i, e in enemyRows do
+			local row = {
+				battleTargetId = e.battleTargetId,
+				displayName = e.displayName,
+				monsterId = e.monsterId,
+				hpCurrent = e.hpCurrent,
+				hpMax = e.hpMax,
+				shieldCurrent = e.shieldCurrent,
+				shieldMax = e.shieldMax,
+				actionCooldownSec = if typeof(e.actionCooldownSec) == "number" then e.actionCooldownSec else 2.2,
+				nextActionServerTime = if typeof(e.nextActionServerTime) == "number" then e.nextActionServerTime else 0,
+			}
+			nextEnemies[i] = row
+			nextById[row.battleTargetId] = row
+		end
+		enemies = nextEnemies
+		enemyByTargetId = nextById
+		monsterPreview = nextEnemies[1]
+	else
+		enemies = {}
+		enemyByTargetId = {}
+		local mp = payload.monsterPreview
+		if mp then
+			monsterPreview = {
+				battleTargetId = mp.battleTargetId,
+				displayName = mp.displayName,
+				monsterId = mp.monsterId,
+				hpCurrent = mp.hpCurrent,
+				hpMax = mp.hpMax,
+				shieldCurrent = mp.shieldCurrent,
+				shieldMax = mp.shieldMax,
+				actionCooldownSec = if typeof(mp.actionCooldownSec) == "number" then mp.actionCooldownSec else 2.2,
+				nextActionServerTime = if typeof(mp.nextActionServerTime) == "number" then mp.nextActionServerTime else 0,
+			}
+			if monsterPreview then
+				enemyByTargetId[monsterPreview.battleTargetId] = monsterPreview
+				enemies = { monsterPreview }
+			end
+		else
+			monsterPreview = nil
+		end
+	end
+
+	local rp = payload.rewardPreview
+	if rp then
+		rewardPreview = {
+			goldGainMul = rp.goldGainMul,
+			expGainMul = rp.expGainMul,
+		}
+	else
+		rewardPreview = nil
+	end
+
+	local sc = payload.spellCooldowns
+	if sc and #sc > 0 then
+		local nextSc: { SpellCooldownView } = table.create(#sc)
+		for i, row in sc do
+			nextSc[i] = {
+				spellId = row.spellId,
+				cooldownEndsAtServerTime = row.cooldownEndsAtServerTime,
+			}
+		end
+		spellCooldowns = nextSc
+	else
+		spellCooldowns = nil
+	end
 
 	notify()
 end

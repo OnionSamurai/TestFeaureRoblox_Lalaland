@@ -1,0 +1,21 @@
+---
+description: Treat mocktest requests as temporary prototype scripts and only promote logic to main feature on explicit request
+alwaysApply: true
+---
+
+# Mocktest workflow (temporary first)
+
+When the user says **mocktest** (for example: "spawn monster mocktest"), treat it as a temporary concept/prototype request.
+
+## Required behavior
+
+1. Build the implementation as a **testing/prototype component script** first, not as final production architecture.
+2. Keep the mocktest script isolated and clearly temporary (naming, placement, comments).
+3. Focus on proving concept and visible results quickly.
+4. Reuse successful logic in a solid main-feature implementation **only when the user explicitly asks**.
+5. If the user asks to remove mocktest/prototype code, delete the temporary script and keep only approved production code.
+
+## Guardrails
+
+- Do not silently convert mocktest code into permanent systems without user confirmation.
+- Do not keep stale temporary scripts after the user requests cleanup/removal.

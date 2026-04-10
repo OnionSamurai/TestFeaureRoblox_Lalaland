@@ -5,7 +5,7 @@
 	Switch gears:
 	- Config.Enabled = false -> skip (set to true to enable)
 	- Filter attribute empty or unset -> run all tests under Shared
-	- Filter attribute = "JumpCoin" (etc.) -> run only tests matching that name
+	- Filter attribute = "MonsterLootRoll" (etc.) -> run only tests matching that name
 ]]
 
 local Config = require(script.Parent:WaitForChild("Config"))

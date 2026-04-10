@@ -12,9 +12,11 @@
 
 
 
-	Battle test: server drives hand via BattleStateUpdated; CardHand.start fires
+	Battle test: server drives hand via BattleStateUpdated; CardHand.start(optionalMonsterId)
 
-	BattleEnterTest and subscribes to snapshots (Keypoint v1).
+	fires BattleEnterTest and subscribes to snapshots (Keypoint v1). Optional catalog id must
+
+	be validated on the server (see BattleProfile / BattleNetwork).
 
 ]]
 
@@ -40,13 +42,18 @@ local HandApp = require(cardHandFolder:WaitForChild("HandApp"))
 
 local HandSessionStore = require(cardHandFolder:WaitForChild("HandSessionStore"))
 
+local MonsterWorldHud = require(cardHandFolder:WaitForChild("MonsterWorldHud"))
+
+local BattleDamageVizClient = require(cardHandFolder:WaitForChild("BattleDamageVizClient"))
+
 
 
 local SCREEN_GUI_NAME = "CardHand"
+local activeJanitor: any = nil
 
+local stop: (opts: { suppressServerExit: boolean? }?) -> ()
 
-
-local function start()
+local function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 
 	local localPlayer = Players.LocalPlayer
 
@@ -60,6 +67,11 @@ local function start()
 
 	end
 
+	if activeJanitor then
+		activeJanitor:Destroy()
+		activeJanitor = nil
+	end
+
 
 
 	HandSessionStore.resetBattle()
@@ -67,6 +79,8 @@ local function start()
 
 
 	local battleStateUpdated = ReplicatedStorage:WaitForChild("BattleStateUpdated") :: RemoteEvent
+
+	local battleSessionEnded = ReplicatedStorage:WaitForChild("BattleSessionEnded") :: RemoteEvent
 
 	local battleEnterTest = ReplicatedStorage:WaitForChild("BattleEnterTest") :: RemoteEvent
 
@@ -91,6 +105,7 @@ local function start()
 
 
 	local janitor = Janitor.new()
+	activeJanitor = janitor
 
 	janitor:Add(function()
 
@@ -113,25 +128,60 @@ local function start()
 		"Disconnect"
 
 	)
+	janitor:Add(
+		battleSessionEnded.OnClientEvent:Connect(function(_reason: any, endedSessionId: any)
+			local currentSessionId = HandSessionStore.getBattleView().battleSessionId
+			if typeof(endedSessionId) == "string" and endedSessionId ~= "" and currentSessionId ~= endedSessionId then
+				return
+			end
+			task.defer(function()
+				stop({
+					suppressServerExit = true,
+				})
+			end)
+		end),
+		"Disconnect"
+	)
+
+	janitor:Add(function()
+
+		MonsterWorldHud.stop()
+
+		BattleDamageVizClient.stop()
+
+	end)
 
 	janitor:LinkToInstance(screenGui)
 
 
 
-	battleEnterTest:FireServer()
+	MonsterWorldHud.start()
+
+	BattleDamageVizClient.start()
+
+
+
+	if encounterMonsterId and encounterMonsterId ~= "" then
+		battleEnterTest:FireServer(encounterMonsterId, enterHint)
+	else
+		battleEnterTest:FireServer(nil, enterHint)
+	end
 
 end
 
 
 
-local function stop()
+stop = function(opts: { suppressServerExit: boolean? }?)
 
-	local exitRemote = ReplicatedStorage:FindFirstChild("BattleExitTest")
+	MonsterWorldHud.stop()
 
-	if exitRemote and exitRemote:IsA("RemoteEvent") then
+	BattleDamageVizClient.stop()
 
-		(exitRemote :: RemoteEvent):FireServer()
-
+	if not (opts and opts.suppressServerExit == true) then
+		local exitRemote = ReplicatedStorage:FindFirstChild("BattleExitTest")
+		if exitRemote and exitRemote:IsA("RemoteEvent") then
+			(exitRemote :: RemoteEvent):FireServer()
+		end
 	end
 
 
@@ -152,6 +202,11 @@ local function stop()
 
 		gui:Destroy()
 
+	end
+
+	if activeJanitor then
+		activeJanitor:Destroy()
+		activeJanitor = nil
 	end
 
 	HandSessionStore.resetBattle()

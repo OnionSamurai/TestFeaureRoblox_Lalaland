@@ -25,8 +25,60 @@ export type GeneratorWheelSnapshot = {
 	ready: boolean,
 }
 
+--- Client HUD: primary encounter target (stable id + HP after server modifiers).
+export type MonsterPreview = {
+	battleTargetId: string,
+	displayName: string,
+	monsterId: string,
+	hpCurrent: number,
+	hpMax: number,
+	--- Encounter shield (0 when none); absorbs damage before HP.
+	shieldCurrent: number,
+	shieldMax: number,
+	--- Monster auto-attack cadence (server time); UI shows cooldown wheel.
+	actionCooldownSec: number,
+	--- When the monster will next deal damage to the player (Workspace:GetServerTimeNow).
+	nextActionServerTime: number,
+}
+
+export type EnemySnapshot = {
+	battleTargetId: string,
+	displayName: string,
+	monsterId: string,
+	hpCurrent: number,
+	hpMax: number,
+	shieldCurrent: number,
+	shieldMax: number,
+	actionCooldownSec: number,
+	nextActionServerTime: number,
+}
+
+--- Post-reward multipliers (bounded; not raw modifier tables).
+export type RewardPreview = {
+	goldGainMul: number,
+	expGainMul: number,
+}
+
+export type SpellCooldownRow = {
+	spellId: string,
+	--- When spell becomes ready; server time from Workspace:GetServerTimeNow().
+	cooldownEndsAtServerTime: number,
+}
+
+export type BattleEngageStatePayload = {
+	engageReady: boolean,
+	zoneId: string?,
+	nearestBattleTargetId: string?,
+	nearestMonsterId: string?,
+	candidateTargetIds: { string }?,
+	candidateCount: number?,
+}
+
 --- Replicated battle HUD + hand (full snapshot v1).
 export type BattleStatePayload = {
+	battleSessionId: string,
+	ownerKind: "player" | "party",
+	ownerId: string,
 	seq: number,
 	handMax: number,
 	cards: { CardInstance },
@@ -38,6 +90,13 @@ export type BattleStatePayload = {
 	wheels: { GeneratorWheelSnapshot },
 	--- When present and increments, client may bump draw-wave epoch for stagger.
 	drawWave: number?,
+	enemies: { EnemySnapshot }?,
+	monsterPreview: MonsterPreview?,
+	--- Player battle HP (orb); at 0 the client exits battle UI.
+	playerHpCurrent: number,
+	playerHpMax: number,
+	rewardPreview: RewardPreview?,
+	spellCooldowns: { SpellCooldownRow }?,
 }
 
 return {}

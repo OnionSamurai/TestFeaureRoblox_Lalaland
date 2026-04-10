@@ -10,7 +10,19 @@ require(script.Parent:WaitForChild("Remotes"))
 local bootstrap = script.Parent:WaitForChild("bootstrap")
 
 local ProfileServiceBootstrap = require(bootstrap:WaitForChild("Core"):WaitForChild("ProfileService"))
-local BattleNetwork = require(script.Parent:WaitForChild("Battle"):WaitForChild("BattleNetwork"))
+local BattleFountain = require(bootstrap:WaitForChild("Core"):WaitForChild("BattleFountain"))
+local BattleFolder = script.Parent:WaitForChild("Battle")
+local BattleDataFolder = script.Parent:WaitForChild("Data"):WaitForChild("Battle")
+local CatalogIndex = require(BattleDataFolder:WaitForChild("CatalogIndex"))
+local ValidateCatalogs = require(BattleDataFolder:WaitForChild("ValidateCatalogs"))
+--[[
+	Boot order: validate battle content links before any session can run.
+	Fails fast in Studio if Monster/Summon/Equipment references are broken.
+]]
+ValidateCatalogs.run(CatalogIndex)
+
+local BattleNetwork = require(BattleFolder:WaitForChild("BattleNetwork"))
+local ZoneEncounterDirector = require(BattleFolder:WaitForChild("ZoneEncounterDirector"))
 
 local function spawnAll(modules: { any })
 	for _, module in ipairs(modules) do
@@ -21,10 +33,12 @@ end
 -- Core: data/profile services that other systems depend on.
 local function startCore()
 	ProfileServiceBootstrap.start()
+	BattleFountain.start(ProfileServiceBootstrap.Profiles)
 end
 
 -- Gameplay/UI phases are placeholders for future growth.
 local function startGameplay()
+	ZoneEncounterDirector.start()
 	BattleNetwork.start()
 	spawnAll({})
 end

@@ -94,9 +94,22 @@ local Master = {
 	JELLY_DURATION_SECONDS = 0.5,
 
 	MONSTER_TAG = "monster",
+
+	--- 3D monster billboard (world): scale the **HP block** (name, bars, text, width) vs the **wheel** (ATK disk) separately.
+	--- Width uses `MONSTER_HUD_BASE_WIDTH * MONSTER_HUD_HP_GROUP_SCALE`. Height auto-fits unless `MONSTER_HUD_HEIGHT_OVERRIDE > 0`.
+	MONSTER_HUD_HP_GROUP_SCALE = 2,
+	MONSTER_HUD_WHEEL_GROUP_SCALE = 2,
+	MONSTER_HUD_BASE_WIDTH = 192,
+	MONSTER_HUD_HEIGHT_OVERRIDE = 0,
+	MONSTER_HUD_STUDS_OFFSET_Y = 2.8,
+	MONSTER_HUD_MAX_DISTANCE = 280,
+
 	DRAG_RAY_LENGTH = 768,
 	DRAG_RAY_MAX_PASSES = 48,
 	DRAG_RAY_SKIN = 0.03,
+
+	--- While dragging a card: outline only the session monster `BasePart` under cursor (host + tag).
+	MONSTER_DRAG_TARGET_HIGHLIGHT = true,
 
 	DRAG_GLOW_ROTATION_SPEED = 140,
 	DRAG_GLOW_BACKGROUND_TRANSPARENCY = 0.42,

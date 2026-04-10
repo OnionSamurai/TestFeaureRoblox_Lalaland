@@ -69,10 +69,32 @@ Config source for test data: `CardHandConfig.BATTLE_TEST_OPENING_HAND`.
 |--------|-----------|
 | Battle-only mount / opening hand | `src/client/bootstrap/CardHand.luau` |
 | Hand list + draw epoch | `src/client/ui/CardHand/HandSessionStore.luau` |
-| Drag + raycast | `src/client/ui/CardHand/HandApp.luau`, `CardHandConfig` |
+| Drag + raycast | `src/client/ui/CardHand/HandApp.luau`, `CardHandConfig`, `MonsterEncounterHost.luau` |
 | Per-card draw spring | `src/client/ui/CardHand/HandCard.luau` |
 | Proximity test enter/exit battle | `src/client/BattleModeTest.client.luau` |
 | Core loop, energy, generator | [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) |
+| Inventory UI (non-battle) | `src/client/ui/Inventory/`, `src/client/bootstrap/InventoryUI.luau` |
+
+---
+
+## 7. Challenging problems solved (encounter ray + drag outline)
+
+**Context:** Card drag uses an **Include** raycast scoped to the session monster so baseplate / world does not steal hits. Debug showed `monsterPreview` active and a logged host (e.g. `Workspace.Devourer3`) but **no `targetId` / hit part** and **drag cancelled (no monster target)** — plus a separate symptom where **the entire scene** seemed outlined as soon as drag started.
+
+### A. Single “matching host” was too narrow
+
+- **Symptom:** Session matched attrs on **multiple** tagged roots (or geometry lived under a different root than the first `findMatchingHost` hit), so **Include** only one `Model` meant the ray never registered a valid `monster` hit on the mesh under the cursor.
+- **Fix:** `MonsterEncounterHost.collectSessionMonsterIncludeRoots` gathers **every** tagged host whose `MonsterId` / `BattleTargetId` matches the session (with fallback to prior single-host behavior). `CardHandConfig.raycastSessionMonsterIncludesFirst` uses `FilterDescendantsInstances = roots`, resolves **`hostContainingPartAmong`** per hit, and runs **`findTaggedMonsterTargetIdWithinHost`** with **`computeSkipOuterEncounterShell`** for that root. `HandApp` routes encounter drags through this path; allowlist + pierce remains the non-encounter fallback. **`sessionMonsterHitParts`** filters the same way so allowlist mode stays session-scoped.
+
+### B. `Highlight` with `Adornee = nil` parented under `Workspace`
+
+- **Symptom:** On card press / before a valid ray hit, drag outline **flashed or stuck** outlining **huge swaths** of the world.
+- **Cause:** A `Highlight` with **`Parent = Workspace`**, **`Enabled = true`** (default), and **`Adornee = nil`** can produce **broken / over-broad** highlighting in Studio until a real part is assigned.
+- **Fix:** Create the drag `Highlight` with **`Enabled = false`**. Each frame: **`Enabled = true`** and set **`Adornee`** only when `dragTargetHighlightAdornee` returns a **`BasePart`**; otherwise **`Enabled = false`** then clear **`Adornee`**.
+
+### C. Studio noise unrelated to this repo
+
+- Errors under **`sabuiltin_Assistant.rbxm`** / **`DMNetworking` `StudioNetworking`** (`unpack` got `nil`) come from **Roblox Studio’s Assistant** plugin, not from `Feature_dev`. Update Studio, restart, or adjust MCP/Assistant integration if it spams the console.
 
 ---
 
@@ -80,4 +102,5 @@ Config source for test data: `CardHandConfig.BATTLE_TEST_OPENING_HAND`.
 
 | Date | Note |
 |------|------|
+| 2026-04-07 | §7: multi-root session Include ray + `Highlight` nil-adornee/`Enabled` pitfall; Assistant stack trace note. |
 | 2026-04-03 | Initial doc: drag/hover, mutations during drag, opening vs mid-battle card add, dynamic cap notes, code map. |
