@@ -65,3 +65,4 @@ function HandService:findByInstanceId(instanceId: string): Types.CardInstance?
 end
 
 return HandService
+

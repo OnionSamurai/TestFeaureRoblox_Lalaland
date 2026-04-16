@@ -88,7 +88,6 @@ function TotemRegistry.register(taggedRoot: Instance): string?
 	}
 	totemsBySpawnId[spawnId] = rec
 	spawnIdByTagged[taggedRoot] = spawnId
-	taggedRoot:SetAttribute("TotemSpawnEnabled", true)
 	return spawnId
 end
 

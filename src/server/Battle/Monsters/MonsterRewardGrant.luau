@@ -6,9 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonsterLootRoll = require(Shared:WaitForChild("Battle"):WaitForChild("MonsterLootRoll"))
-local CatalogIndex = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("Battle"):WaitForChild("CatalogIndex"))
+local CatalogIndex = require(script.Parent.Parent.Parent:WaitForChild("Data"):WaitForChild("Battle"):WaitForChild("CatalogIndex"))
 
-local Server = script.Parent.Parent
+local Server = script.Parent.Parent.Parent
 local Coin = require(Server:WaitForChild("bootstrap"):WaitForChild("Economy"):WaitForChild("Coin"))
 local Inventory = require(Server:WaitForChild("bootstrap"):WaitForChild("Inventory"):WaitForChild("Inventory"))
 
@@ -135,3 +135,4 @@ function MonsterRewardGrant.applyKill(
 end
 
 return MonsterRewardGrant
+

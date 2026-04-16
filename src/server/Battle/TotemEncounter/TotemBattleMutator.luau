@@ -5,8 +5,100 @@
 local PatrolRandom = require(script.Parent.Parent:WaitForChild("Behaviors"):WaitForChild("PatrolRandom"))
 local TotemLogic = require(script.Parent:WaitForChild("TotemLogic"))
 local TotemRegistry = require(script.Parent:WaitForChild("TotemRegistry"))
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local MonsterAnimationService = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("MonsterAnimationService"))
 
 local TotemBattleMutator = {}
+local DEATH_FRAME_INDEX = 9
+local DEATH_HOLD_SEC = 4.22
+local DESPAWN_TWEEN_SEC = 2.42
+local DESPAWN_DRIFT_Y = -6.8
+local DEFAULT_DISENGAGE_FLEE_DELAY_SEC = 8
+
+local deathAnimatingHostSet: { [Instance]: boolean } = {}
+
+local function decodeSpriteSheet(host: BasePart): MonsterAnimationService.MonsterSpriteSheetConfig?
+	local raw = host:GetAttribute("SpriteSheetJson")
+	if typeof(raw) ~= "string" or raw == "" then
+		return nil
+	end
+	local ok, decoded = pcall(function()
+		return HttpService:JSONDecode(raw)
+	end)
+	if not ok or type(decoded) ~= "table" then
+		return nil
+	end
+	local valid = MonsterAnimationService.validate(decoded :: any)
+	if not valid then
+		return nil
+	end
+	return decoded :: any
+end
+
+local function applyDeadFrame(host: BasePart)
+	host:SetAttribute("SpriteForceFrame", DEATH_FRAME_INDEX)
+	local bb = host:FindFirstChild("MonsterSpriteGui", true)
+	if not bb or not bb:IsA("BillboardGui") then
+		return
+	end
+	local img = bb:FindFirstChild("Sprite")
+	if not img or not img:IsA("ImageLabel") then
+		return
+	end
+	local sheet = decodeSpriteSheet(host)
+	if not sheet then
+		return
+	end
+	local total = sheet.gridColumns * sheet.gridRows
+	if DEATH_FRAME_INDEX >= 1 and DEATH_FRAME_INDEX <= total then
+		MonsterAnimationService.applyFrameToImageLabel(img, sheet, DEATH_FRAME_INDEX)
+	end
+end
+
+local function runDeathDespawn(host: BasePart)
+	if not host.Parent or deathAnimatingHostSet[host] then
+		return
+	end
+	deathAnimatingHostSet[host] = true
+
+	host.CanCollide = false
+	host.CanTouch = false
+	host.CanQuery = false
+	host.Anchored = true
+	applyDeadFrame(host)
+
+	task.delay(DEATH_HOLD_SEC, function()
+		if not host.Parent then
+			deathAnimatingHostSet[host] = nil
+			return
+		end
+		local goalsPart = {
+			CFrame = host.CFrame + Vector3.new(0, DESPAWN_DRIFT_Y, 0),
+			Transparency = 1,
+		}
+		local tweenInfo = TweenInfo.new(DESPAWN_TWEEN_SEC, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		local partTween = TweenService:Create(host, tweenInfo, goalsPart)
+
+		local bb = host:FindFirstChild("MonsterSpriteGui", true)
+		local img = if bb then bb:FindFirstChild("Sprite") else nil
+		local imgTween = nil
+		if img and img:IsA("ImageLabel") then
+			imgTween = TweenService:Create(img, tweenInfo, { ImageTransparency = 1 })
+			imgTween:Play()
+		end
+
+		partTween:Play()
+		partTween.Completed:Once(function()
+			deathAnimatingHostSet[host] = nil
+			if host.Parent then
+				host:Destroy()
+			end
+		end)
+	end)
+end
 
 local function forEachMatchingRuntime(targetSet: { [string]: boolean }, fn: (any) -> ())
 	for _, rec in TotemRegistry.getAllRecords() do
@@ -36,19 +128,25 @@ end
 
 function TotemBattleMutator.clearTargetsSession(targetIds: { string }, sessionId: string)
 	local set: { [string]: boolean } = {}
+	local now = os.clock()
 	for _, id in targetIds do
 		set[id] = true
 	end
 	forEachMatchingRuntime(set, function(rt: any)
+		if rt.pendingDestroy == true then
+			return
+		end
 		local attr = rt.host:GetAttribute("BattleSessionId")
 		if attr == sessionId then
 			rt.inSession = false
+			rt.escapeAt = now + DEFAULT_DISENGAGE_FLEE_DELAY_SEC
 			rt.host:SetAttribute("BattleSessionId", nil)
 			PatrolRandom.resumeAfterWorldSession(rt)
 			rt:syncWorldAppearance()
 		elseif rt.inSession and (typeof(attr) ~= "string" or attr == "") then
 			-- Stale flag: session id was cleared before we ran (e.g. old ordering); still need patrol + re-engage.
 			rt.inSession = false
+			rt.escapeAt = now + DEFAULT_DISENGAGE_FLEE_DELAY_SEC
 			rt.host:SetAttribute("BattleSessionId", nil)
 			PatrolRandom.resumeAfterWorldSession(rt)
 			rt:syncWorldAppearance()
@@ -84,9 +182,13 @@ function TotemBattleMutator.destroyTargets(targetIds: { string }, sessionId: str
 				if set[rt.battleTargetId] then
 					if sessionId == nil or rt.host:GetAttribute("BattleSessionId") == sessionId then
 						rt.inSession = false
+						rt.pendingDestroy = true
+						PatrolRandom.cancelPatrolTween(rt)
 						rt.host:SetAttribute("BattleSessionId", nil)
+						rt.host:SetAttribute("MonsterDeadPendingDestroy", true)
+						CollectionService:RemoveTag(rt.host, "monster")
 						if rt.host.Parent then
-							rt.host:Destroy()
+							runDeathDespawn(rt.host)
 						end
 					end
 				end

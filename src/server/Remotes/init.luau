@@ -32,6 +32,8 @@ ensureRemote("BattleSessionEnded", "RemoteEvent")
 ensureRemote("BattlePlayCard", "RemoteEvent")
 ensureRemote("BattleCastSpell", "RemoteEvent")
 ensureRemote("BattleDamageViz", "RemoteEvent")
+ensureRemote("BattlePlayVfx", "RemoteEvent")
 ensureRemote("BattleEngageStateUpdated", "RemoteEvent")
+ensureRemote("TotemSpawnMocktest", "RemoteEvent")
 
 return {}

@@ -18,11 +18,19 @@ local NORMAL_WALK_SPEED = 16
 local MAGNITUDE_EPSILON = 0.1 -- Below this set velocity to 0
 local OFF_ICE_DECAY_FACTOR = 0.9 -- Per-frame decay when not on ice so re-entry doesn't jump
 
+local AIRBORNE_STATES = {
+	[Enum.HumanoidStateType.Jumping] = true,
+	[Enum.HumanoidStateType.Freefall] = true,
+}
+
 -- State: single horizontal velocity
 local velocityX: number = 0
 local velocityZ: number = 0
 local normalWalkSpeed: number = NORMAL_WALK_SPEED
 local wasOnIce: boolean = false
+local airborneFromIceCarryActive: boolean = false
+local jumpCarryVelocityX: number = 0
+local jumpCarryVelocityZ: number = 0
 local directionDecayActive: boolean = false
 local directionDecayElapsed: number = 0
 local decayStartVelocityX: number = 0
@@ -64,6 +72,7 @@ local function update(character: Model, onIce: boolean, dt: number)
 	end
 
 	if onIce then
+		airborneFromIceCarryActive = false
 		if not wasOnIce then
 			normalWalkSpeed = humanoid.WalkSpeed
 			humanoid.WalkSpeed = 0
@@ -181,6 +190,18 @@ local function update(character: Model, onIce: boolean, dt: number)
 			velocityZ = velocityZ * scale
 		end
 
+		local humanoidState = humanoid:GetState()
+		local isAirborne = AIRBORNE_STATES[humanoidState] == true
+		if isAirborne then
+			-- Snapshot exact horizontal velocity at jump start while still on ice.
+			jumpCarryVelocityX = velocityX
+			jumpCarryVelocityZ = velocityZ
+			airborneFromIceCarryActive = true
+		else
+			jumpCarryVelocityX = 0
+			jumpCarryVelocityZ = 0
+		end
+
 		applyVelocityToRoot(rootPart, velocityX, velocityZ)
 
 		if hasInput then
@@ -194,6 +215,11 @@ local function update(character: Model, onIce: boolean, dt: number)
 		if wasOnIce then
 			humanoid.WalkSpeed = normalWalkSpeed
 		end
+		local humanoidState = humanoid:GetState()
+		local isAirborne = AIRBORNE_STATES[humanoidState] == true
+		if not isAirborne then
+			airborneFromIceCarryActive = false
+		end
 		directionDecayActive = false
 		directionDecayElapsed = 0
 		accelerationInputHeldTime = 0
@@ -202,6 +228,13 @@ local function update(character: Model, onIce: boolean, dt: number)
 		if math.sqrt(velocityX * velocityX + velocityZ * velocityZ) < MAGNITUDE_EPSILON then
 			velocityX = 0
 			velocityZ = 0
+		end
+		if airborneFromIceCarryActive and isAirborne then
+			-- Apply the exact captured ice velocity from jump start.
+			applyVelocityToRoot(rootPart, jumpCarryVelocityX, jumpCarryVelocityZ)
+		elseif not isAirborne then
+			jumpCarryVelocityX = 0
+			jumpCarryVelocityZ = 0
 		end
 		wasOnIce = false
 	end

@@ -45,6 +45,7 @@ local HandSessionStore = require(cardHandFolder:WaitForChild("HandSessionStore")
 local MonsterWorldHud = require(cardHandFolder:WaitForChild("MonsterWorldHud"))
 
 local BattleDamageVizClient = require(cardHandFolder:WaitForChild("BattleDamageVizClient"))
+local BattleSkillVfxClient = require(cardHandFolder:WaitForChild("BattleSkillVfxClient"))
 
 
 
@@ -148,6 +149,7 @@ local function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 		MonsterWorldHud.stop()
 
 		BattleDamageVizClient.stop()
+		BattleSkillVfxClient.stop()
 
 	end)
 
@@ -158,6 +160,7 @@ local function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 	MonsterWorldHud.start()
 
 	BattleDamageVizClient.start()
+	BattleSkillVfxClient.start()
 
 
 
@@ -176,6 +179,7 @@ stop = function(opts: { suppressServerExit: boolean? }?)
 	MonsterWorldHud.stop()
 
 	BattleDamageVizClient.stop()
+	BattleSkillVfxClient.stop()
 
 	if not (opts and opts.suppressServerExit == true) then
 		local exitRemote = ReplicatedStorage:FindFirstChild("BattleExitTest")

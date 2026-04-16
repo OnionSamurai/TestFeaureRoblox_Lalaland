@@ -95,10 +95,10 @@ local Master = {
 
 	MONSTER_TAG = "monster",
 
-	--- 3D monster billboard (world): scale the **HP block** (name, bars, text, width) vs the **wheel** (ATK disk) separately.
+	--- 3D monster billboard (world): fixed design scale (not tied to card-hand UIScale). HP block shows on **mouse hover** (always on touch / no mouse).
 	--- Width uses `MONSTER_HUD_BASE_WIDTH * MONSTER_HUD_HP_GROUP_SCALE`. Height auto-fits unless `MONSTER_HUD_HEIGHT_OVERRIDE > 0`.
-	MONSTER_HUD_HP_GROUP_SCALE = 2,
-	MONSTER_HUD_WHEEL_GROUP_SCALE = 2,
+	MONSTER_HUD_HP_GROUP_SCALE = 1,
+	MONSTER_HUD_WHEEL_GROUP_SCALE = 1,
 	MONSTER_HUD_BASE_WIDTH = 192,
 	MONSTER_HUD_HEIGHT_OVERRIDE = 0,
 	MONSTER_HUD_STUDS_OFFSET_Y = 2.8,
@@ -117,6 +117,13 @@ local Master = {
 	DRAG_EDGE_WIGGLE_SPEED = 11,
 	DRAG_EDGE_WIGGLE_PX = 3,
 	DRAG_EDGE_PULSE_SPEED = 5,
+
+	-- Engage camera focus
+	ENGAGE_CAMERA_TWEEN_SEC = 0.32,
+	ENGAGE_CAMERA_HEIGHT_OFFSET = 0,
+	ENGAGE_CAMERA_ENABLED = true,
+	-- 0 = keep current orbit, 1 = fully rotate orbit toward monster.
+	ENGAGE_CAMERA_ORBIT_SHIFT_ALPHA = 0.28,
 }
 
 return Master

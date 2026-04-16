@@ -18,7 +18,7 @@ return {
 	--- When true (recommended in Studio if you are iterating heavily), use ProfileService's mock mode
 	--- (no real DataStore calls). When false, Studio still uses StoreName above (DEV keyspace),
 	--- but will hit real DataStore limits.
-	UseMockInStudio = true,
+	UseMockInStudio = false,
 
 	--- Debug guards/logs for detecting accidental double-loads.
 	DebugLogLoads = true,

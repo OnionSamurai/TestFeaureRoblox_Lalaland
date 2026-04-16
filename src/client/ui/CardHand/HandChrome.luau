@@ -108,12 +108,39 @@ local function EnergyRegenRing(props: {
 	}, ringChildren)
 end
 
-local function generatorWheelSlot(w: WheelEntry, order: number)
-	local fill = math.clamp(w.progress01, 0, 1)
+--- Smooth fill between server snapshots so the draw-cycle wheel reads as a continuous cooldown.
+local function GeneratorWheelSlot(props: { w: WheelEntry, order: number })
+	local w = props.w
+	local targetRef = React.useRef(w.progress01)
+	targetRef.current = w.progress01
+	local curRef = React.useRef(math.clamp(w.progress01, 0, 1))
+	local _, setAnim = React.useState(0)
+
+	React.useEffect(function()
+		local conn = RunService.RenderStepped:Connect(function(dt)
+			local tgt = math.clamp(targetRef.current, 0, 1)
+			local c0 = curRef.current
+			local c = c0 + (tgt - c0) * math.clamp(dt * 14, 0, 1)
+			if math.abs(c - tgt) < 0.002 then
+				c = tgt
+			end
+			curRef.current = c
+			if math.abs(c - c0) > 1e-5 or math.abs(tgt - c0) > 1e-5 then
+				setAnim(function(n)
+					return n + 1
+				end)
+			end
+		end)
+		return function()
+			conn:Disconnect()
+		end
+	end, {})
+
+	local fill = math.clamp(curRef.current, 0, 1)
 	local readyGlow = w.ready
 	return React.createElement("Frame", {
 		Name = "Wheel_" .. w.generatorId,
-		LayoutOrder = order,
+		LayoutOrder = props.order,
 		Size = UDim2.fromOffset(44, 52),
 		BackgroundTransparency = 1,
 	}, {
@@ -344,20 +371,10 @@ local function HandChrome(props: ChromeProps)
 	local now = Workspace:GetServerTimeNow()
 
 	local mp = props.monsterPreview
+	--- Enemy HP / shield: world `MonsterWorldHud` above each mob (hover on desktop); keep only identity + meta here.
 	local encounterText = ""
 	if mp then
-		if (mp.shieldMax or 0) > 0 then
-			encounterText = string.format(
-				"%s  SH %d/%d  HP %d/%d",
-				mp.displayName,
-				mp.shieldCurrent,
-				mp.shieldMax,
-				mp.hpCurrent,
-				mp.hpMax
-			)
-		else
-			encounterText = string.format("%s  %d / %d", mp.displayName, mp.hpCurrent, mp.hpMax)
-		end
+		encounterText = mp.displayName
 	end
 	if props.reinforcementCount and props.reinforcementCount > 0 then
 		encounterText = encounterText .. string.format("  +%d reinforcements", props.reinforcementCount)
@@ -390,7 +407,11 @@ local function HandChrome(props: ChromeProps)
 		}),
 	}
 	for i, w in wheels do
-		wheelChildren["W" .. i] = generatorWheelSlot(w, i)
+		wheelChildren["W" .. i] = React.createElement(GeneratorWheelSlot, {
+			key = w.generatorId,
+			w = w,
+			order = i,
+		})
 	end
 
 	return React.createElement("Frame", {

@@ -3,7 +3,7 @@
 	Authoritative defs: Server/Data/Battle/Card/Registry + per-card modules.
 ]]
 
-local CatalogIndex = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("Battle"):WaitForChild("CatalogIndex"))
+local CatalogIndex = require(script.Parent.Parent.Parent:WaitForChild("Data"):WaitForChild("Battle"):WaitForChild("CatalogIndex"))
 local CardDefs = CatalogIndex.CardDefs
 
 local function get(defId: string)
@@ -19,3 +19,4 @@ return {
 	get = get,
 	allDefIds = allDefIds,
 }
+

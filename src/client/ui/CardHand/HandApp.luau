@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local UserInputService = game:GetService("UserInputService")
 
@@ -39,6 +40,7 @@ local Config = require(script.Parent:WaitForChild("CardHandConfig"))
 local HandCard = require(script.Parent:WaitForChild("HandCard"))
 
 local HandChrome = require(script.Parent:WaitForChild("HandChrome"))
+local SpriteSheetHighlight = require(script.Parent:WaitForChild("SpriteSheetHighlight"))
 
 local HandSessionStore = require(script.Parent:WaitForChild("HandSessionStore"))
 
@@ -280,6 +282,147 @@ local function resolvePlayTargetFromDrag(screenPos: any): string?
 	return resolveSessionTargetFromRay(rayResolved, part)
 end
 
+local activeCameraTween: Tween? = nil
+local activeCameraValueConn: RBXScriptConnection? = nil
+local activeCameraValue: CFrameValue? = nil
+
+local function stopActiveCameraTween()
+	if activeCameraTween then
+		activeCameraTween:Cancel()
+		activeCameraTween = nil
+	end
+	if activeCameraValueConn then
+		activeCameraValueConn:Disconnect()
+		activeCameraValueConn = nil
+	end
+	if activeCameraValue then
+		activeCameraValue:Destroy()
+		activeCameraValue = nil
+	end
+end
+
+local function readAttrChainVector3(startInst: Instance?, name: string): Vector3?
+	local cur: Instance? = startInst
+	while cur do
+		local v = cur:GetAttribute(name)
+		if typeof(v) == "Vector3" then
+			return v
+		end
+		cur = cur.Parent
+	end
+	return nil
+end
+
+--- Fan center for engage camera: prefer replicated final slot positions (correct with staggered pre-spawn); else live parts after pre-spawn.
+local function collectSessionFanPoints(battle: HandSessionStore.BattleView): { Vector3 }
+	local fanPoints: { Vector3 } = {}
+	for _, enemy in battle.enemies do
+		if enemy.hpCurrent <= 0 then
+			continue
+		end
+		local host = MonsterEncounterHost.findHostByBattleTargetIdAny(enemy.battleTargetId, battle.battleSessionId)
+		if not host then
+			continue
+		end
+		local slotFinal = readAttrChainVector3(host, "MonsterSlotFinalPos")
+		if slotFinal then
+			table.insert(fanPoints, slotFinal)
+			continue
+		end
+		if host:GetAttribute("MonsterPreSpawnComplete") == true then
+			local p = MonsterEncounterHost.getMonsterHudAdornee(host)
+			if p then
+				table.insert(fanPoints, p.Position)
+			end
+		end
+	end
+	if #fanPoints == 0 and battle.monsterPreview then
+		local host = MonsterEncounterHost.findHostByBattleTargetIdAny(battle.monsterPreview.battleTargetId, battle.battleSessionId)
+		if host then
+			local slotFinal = readAttrChainVector3(host, "MonsterSlotFinalPos")
+			if slotFinal then
+				table.insert(fanPoints, slotFinal)
+			elseif host:GetAttribute("MonsterPreSpawnComplete") == true then
+				local p = MonsterEncounterHost.getMonsterHudAdornee(host)
+				if p then
+					table.insert(fanPoints, p.Position)
+				end
+			end
+		end
+	end
+	return fanPoints
+end
+
+local function focusCameraOnAnySessionMonster(battle: HandSessionStore.BattleView): boolean
+	if Config.ENGAGE_CAMERA_ENABLED ~= true then
+		return false
+	end
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return false
+	end
+	local char = Players.LocalPlayer.Character
+	local head = if char then char:FindFirstChild("Head") else nil
+	local hrp = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	local headPos = nil :: Vector3?
+	if head and head:IsA("BasePart") then
+		headPos = head.Position
+	elseif hrp and hrp:IsA("BasePart") then
+		headPos = hrp.Position + Vector3.new(0, Config.ENGAGE_CAMERA_HEIGHT_OFFSET, 0)
+	end
+	if not headPos then
+		return false
+	end
+
+	local fanPoints = collectSessionFanPoints(battle)
+	if #fanPoints == 0 then
+		return false
+	end
+
+	local fanCenter = Vector3.zero
+	for _, p in fanPoints do
+		fanCenter += p
+	end
+	fanCenter /= #fanPoints
+
+	local camPos = cam.CFrame.Position
+	local currentToHead = camPos - headPos
+	if currentToHead.Magnitude <= 1e-3 then
+		return false
+	end
+	local radius = currentToHead.Magnitude
+	local toMonster = fanCenter - headPos
+	if toMonster.Magnitude <= 1e-3 then
+		return false
+	end
+	local dirToMonster = toMonster.Unit
+	-- Lock-on line projection: camera, character, and monster share one vision line.
+	local targetPos = headPos - dirToMonster * radius
+	local targetCF = CFrame.lookAt(targetPos, fanCenter)
+	stopActiveCameraTween()
+	local tweenSec = math.max(0.05, Config.ENGAGE_CAMERA_TWEEN_SEC)
+	local cfValue = Instance.new("CFrameValue")
+	activeCameraValue = cfValue
+	cfValue.Value = cam.CFrame
+	activeCameraValueConn = cfValue:GetPropertyChangedSignal("Value"):Connect(function()
+		local liveCam = Workspace.CurrentCamera
+		if liveCam then
+			liveCam.CFrame = cfValue.Value
+		end
+	end)
+	local tween = TweenService:Create(
+		cfValue,
+		TweenInfo.new(tweenSec, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Value = targetCF }
+	)
+	activeCameraTween = tween
+	tween.Completed:Once(function()
+		stopActiveCameraTween()
+	end)
+	tween:Play()
+	return true
+end
+
 
 
 local function handBarWidthFor(handMax: number): number
@@ -372,6 +515,50 @@ local function HandApp()
 
 	end, {})
 
+	local focusedSessionIdRef = React.useRef(nil :: string?)
+	local cameraFocusAttemptTokenRef = React.useRef(0)
+	React.useEffect(function()
+		local sid = battle.battleSessionId
+		if not sid or sid == "" then
+			focusedSessionIdRef.current = nil
+			cameraFocusAttemptTokenRef.current += 1
+			return
+		end
+		if focusedSessionIdRef.current == sid then
+			return
+		end
+		local hasEnemy = (battle.enemies and #battle.enemies > 0) or battle.monsterPreview ~= nil
+		if not hasEnemy then
+			return
+		end
+		cameraFocusAttemptTokenRef.current += 1
+		local token = cameraFocusAttemptTokenRef.current
+		local attemptsLeft = 24
+		local function tryFocus()
+			if token ~= cameraFocusAttemptTokenRef.current then
+				return
+			end
+			local latest = HandSessionStore.getBattleView()
+			if latest.battleSessionId ~= sid then
+				return
+			end
+			if focusCameraOnAnySessionMonster(latest) then
+				focusedSessionIdRef.current = sid
+				return
+			end
+			if attemptsLeft <= 0 then
+				return
+			end
+			attemptsLeft -= 1
+			task.delay(0.1, tryFocus)
+		end
+		if focusCameraOnAnySessionMonster(battle) then
+			focusedSessionIdRef.current = sid
+		else
+			task.delay(0.1, tryFocus)
+		end
+	end, { battle.battleSessionId, battle.seq })
+
 	--- Drag outline: strict session monster `BasePart` only — clears on sky/world/other props (no Model adornee, no fallback “any tag”).
 	React.useEffect(function()
 		if not Config.MONSTER_DRAG_TARGET_HIGHLIGHT or not dragging then
@@ -425,7 +612,18 @@ local function HandApp()
 				local resolvedId = resolveSessionTargetFromRay(rawId, part)
 				pushDragRayDebug(resolvedId)
 				local adornee = dragTargetHighlightAdornee(resolvedId or rawId, part, sessionRoots, #sessionRoots > 0)
-				if adornee then
+				local hoverHost = if adornee then MonsterEncounterHost.hostContainingPartAmong(adornee, sessionRoots) else nil
+				local useSpriteTint = hoverHost ~= nil and hoverHost:IsA("BasePart")
+				if useSpriteTint then
+					SpriteSheetHighlight.setHost(hoverHost :: BasePart)
+					if highlight.Enabled then
+						highlight.Enabled = false
+					end
+					if highlight.Adornee ~= nil then
+						highlight.Adornee = nil
+					end
+				elseif adornee then
+					SpriteSheetHighlight.clear()
 					if highlight.Adornee ~= adornee then
 						highlight.Adornee = adornee
 					end
@@ -433,6 +631,7 @@ local function HandApp()
 						highlight.Enabled = true
 					end
 				else
+					SpriteSheetHighlight.clear()
 					if highlight.Enabled then
 						highlight.Enabled = false
 					end
@@ -447,6 +646,7 @@ local function HandApp()
 
 		return function()
 			pushDragRayDebug(nil)
+			SpriteSheetHighlight.clear()
 			janitor:Destroy()
 		end
 	end, { dragging })

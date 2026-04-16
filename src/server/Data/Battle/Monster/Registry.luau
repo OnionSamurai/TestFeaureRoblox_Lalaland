@@ -7,12 +7,28 @@ export type LootEntry = {
 	weight: number,
 }
 
+--- Matches `Shared.Battle.MonsterAnimationService.MonsterSpriteSheetConfig` (UI spritesheet + named frame ranges).
+export type MonsterSpriteSheetSpec = {
+	imageAssetId: string | number,
+	textureWidthPx: number,
+	textureHeightPx: number,
+	gridColumns: number,
+	gridRows: number,
+	ranges: { { name: string, from: number, to: number } },
+}
+
 export type MonsterDef = {
 	id: string,
 	label: string,
 	baseHp: number,
 	baseAtk: number,
 	actionCooldownSec: number,
+	--- Attack animation lead time before cooldown starts (per-monster).
+	attackAnimationSec: number?,
+	--- Per-hit crit chance [0..1] for monster auto-attacks.
+	critChance: number?,
+	--- Crit damage multiplier (e.g. 1.5 = +50% damage).
+	critMultiplier: number?,
 	spellIds: { string },
 	tags: { string }?,
 	--- Granted once when this enemy row is defeated (multiplied by session reward modifiers).
@@ -21,6 +37,8 @@ export type MonsterDef = {
 	--- Independent weighted rolls; use itemId "none" with weight for "no item" outcomes if desired.
 	lootTable: { LootEntry }?,
 	lootPickCount: number?,
+	--- Optional battle/UI spritesheet; use `MonsterAnimationService` helpers with this table.
+	spriteSheet: MonsterSpriteSheetSpec?,
 }
 
 local parent = script.Parent

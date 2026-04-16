@@ -16,34 +16,46 @@ export type JanitorLike = {
 
 export type DamageNumberConfig = {
 	LifeTime: number,
-	OffsetTime: number,
+	RiseTime: number,
+	FadeDelay: number,
+	FadeTime: number,
 	OffsetDistance: number,
 	EaseType: Enum.EasingStyle,
 	TextColor3: Color3,
 	StrokeColor3: Color3,
 	HighlightColor3: Color3,
+	FadeColor3: Color3,
 	WiggleAmplitude: number,
 	WiggleFrequency: number,
+	RainbowFlicker: boolean,
+	RainbowFlickerSpeed: number,
 	Font: Enum.Font,
 	TextSize: number,
 	BillboardSize: UDim2,
+	BaseOffsetX: number,
 	BaseOffsetY: number,
 	MaxDistance: number,
 }
 
 export type SpawnOptions = {
 	LifeTime: number?,
-	OffsetTime: number?,
+	RiseTime: number?,
+	FadeDelay: number?,
+	FadeTime: number?,
 	OffsetDistance: number?,
 	EaseType: Enum.EasingStyle?,
 	TextColor3: Color3?,
 	StrokeColor3: Color3?,
 	HighlightColor3: Color3?,
+	FadeColor3: Color3?,
 	WiggleAmplitude: number?,
 	WiggleFrequency: number?,
+	RainbowFlicker: boolean?,
+	RainbowFlickerSpeed: number?,
 	Font: Enum.Font?,
 	TextSize: number?,
 	BillboardSize: UDim2?,
+	BaseOffsetX: number?,
 	BaseOffsetY: number?,
 	MaxDistance: number?,
 }
@@ -93,17 +105,23 @@ local function mergeConfig(preset: DamageNumberConfig, options: SpawnOptions?): 
 
 	local merged: DamageNumberConfig = {
 		LifeTime = options.LifeTime or preset.LifeTime,
-		OffsetTime = options.OffsetTime or preset.OffsetTime,
+		RiseTime = options.RiseTime or preset.RiseTime,
+		FadeDelay = options.FadeDelay or preset.FadeDelay,
+		FadeTime = options.FadeTime or preset.FadeTime,
 		OffsetDistance = options.OffsetDistance or preset.OffsetDistance,
 		EaseType = options.EaseType or preset.EaseType,
 		TextColor3 = options.TextColor3 or preset.TextColor3,
 		StrokeColor3 = options.StrokeColor3 or preset.StrokeColor3,
 		HighlightColor3 = options.HighlightColor3 or preset.HighlightColor3,
+		FadeColor3 = options.FadeColor3 or preset.FadeColor3,
 		WiggleAmplitude = options.WiggleAmplitude or preset.WiggleAmplitude,
 		WiggleFrequency = options.WiggleFrequency or preset.WiggleFrequency,
+		RainbowFlicker = if options.RainbowFlicker == nil then preset.RainbowFlicker else options.RainbowFlicker,
+		RainbowFlickerSpeed = options.RainbowFlickerSpeed or preset.RainbowFlickerSpeed,
 		Font = options.Font or preset.Font,
 		TextSize = options.TextSize or preset.TextSize,
 		BillboardSize = options.BillboardSize or preset.BillboardSize,
+		BaseOffsetX = options.BaseOffsetX or preset.BaseOffsetX,
 		BaseOffsetY = options.BaseOffsetY or preset.BaseOffsetY,
 		MaxDistance = options.MaxDistance or preset.MaxDistance,
 	}
@@ -158,20 +176,21 @@ local function spawnOne(
 
 	janitor:Add(billboard, "Destroy")
 
-	local riseTweenInfo = TweenInfo.new(config.LifeTime, config.EaseType, Enum.EasingDirection.Out)
+	local riseTweenInfo = TweenInfo.new(config.RiseTime, config.EaseType, Enum.EasingDirection.Out)
 	local riseTween = TweenService:Create(
 		billboard,
 		riseTweenInfo,
 		{ StudsOffset = offset + Vector3.new(0, config.OffsetDistance, 0) }
 	)
 
-	local fadeDelay = math.clamp(config.OffsetTime, 0, math.max(config.LifeTime - 0.05, 0))
-	local fadeDuration = math.max(config.LifeTime - fadeDelay, 0.05)
+	local fadeDelay = math.clamp(config.FadeDelay, 0, math.max(config.LifeTime - 0.05, 0))
+	local fadeDuration = math.max(config.FadeTime, 0.05)
 	local fadeTweenInfo =
 		TweenInfo.new(fadeDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, fadeDelay)
 	local fadeTween = TweenService:Create(label, fadeTweenInfo, {
 		TextTransparency = 1,
 		TextStrokeTransparency = 1,
+		TextColor3 = config.FadeColor3,
 	})
 
 	janitor:Add(riseTween, "Cancel")
@@ -182,8 +201,13 @@ local function spawnOne(
 		local wave = math.sin((t * config.WiggleFrequency) + wobbleSeed)
 		label.Rotation = wave * config.WiggleAmplitude
 
-		local colorMix = 0.5 + 0.5 * math.sin((t * (config.WiggleFrequency * 0.7)) + wobbleSeed)
-		label.TextColor3 = config.TextColor3:Lerp(config.HighlightColor3, colorMix * 0.35)
+		if config.RainbowFlicker then
+			local hue = (t * config.RainbowFlickerSpeed + wobbleSeed) % 1
+			label.TextColor3 = Color3.fromHSV(hue, 0.95, 1)
+		else
+			local colorMix = 0.5 + 0.5 * math.sin((t * (config.WiggleFrequency * 0.7)) + wobbleSeed)
+			label.TextColor3 = config.TextColor3:Lerp(config.HighlightColor3, colorMix * 0.35)
+		end
 	end)
 	janitor:Add(wobbleConn, "Disconnect")
 
@@ -214,7 +238,7 @@ function DamageNumbers.spawn(
 	local preset = PRESETS[presetName or "NormalDamage"] or PRESETS.NormalDamage
 	local config = mergeConfig(preset, options)
 	local janitor = getOrCreateJanitor(targetPart, externalJanitor)
-	local offset = Vector3.new(0, config.BaseOffsetY, 0)
+	local offset = Vector3.new(config.BaseOffsetX, config.BaseOffsetY, 0)
 
 	spawnOne(targetPart, tostring(value), offset, config, janitor)
 	return true

@@ -40,47 +40,141 @@ end
 
 local DamageNumbers = requireDamageNumbers()
 
-local RED_TO_MONSTER: any = {
-	TextColor3 = Color3.fromRGB(255, 40, 48),
+type DamageEventPayload = {
+	isCritical: boolean?,
+}
+
+local QUEUE_STAGGER_SEC = 0.03
+local HORIZONTAL_SLOTS = { -0.55, 0.55, -1.05, 1.05, 0 }
+
+local pendingByKey: { [string]: { { amount: number, payload: DamageEventPayload? } } } = {}
+local processingByKey: { [string]: boolean } = {}
+
+local DAMAGE_BEHAVIOR_MONSTER: any = {
+	LifeTime = 0.85,
+	RiseTime = 0.58,
+	OffsetDistance = 3.8,
+	FadeDelay = 0.46,
+	FadeTime = 0.25,
+	FadeColor3 = Color3.fromRGB(255, 120, 100),
+	TextColor3 = Color3.fromRGB(255, 70, 78),
 	StrokeColor3 = Color3.fromRGB(45, 10, 14),
 	HighlightColor3 = Color3.fromRGB(255, 150, 158),
 	BaseOffsetY = 4.0,
 	TextSize = 34,
 }
 
-local RED_TO_PLAYER: any = {
-	TextColor3 = Color3.fromRGB(255, 40, 48),
+local DAMAGE_BEHAVIOR_PLAYER: any = {
+	LifeTime = 0.9,
+	RiseTime = 0.6,
+	OffsetDistance = 3.2,
+	FadeDelay = 0.48,
+	FadeTime = 0.26,
+	FadeColor3 = Color3.fromRGB(255, 115, 95),
+	TextColor3 = Color3.fromRGB(255, 65, 72),
 	StrokeColor3 = Color3.fromRGB(45, 10, 14),
 	HighlightColor3 = Color3.fromRGB(255, 150, 158),
 	BaseOffsetY = 2.75,
 	TextSize = 32,
 }
 
+local CRITICAL_BEHAVIOR: any = {
+	LifeTime = 1.15,
+	RiseTime = 0.75,
+	OffsetDistance = 4.5,
+	FadeDelay = 0.55,
+	FadeTime = 0.35,
+	FadeColor3 = Color3.fromRGB(255, 120, 95),
+	TextSize = 40,
+	RainbowFlicker = true,
+	RainbowFlickerSpeed = 2.2,
+	WiggleAmplitude = 8,
+	WiggleFrequency = 16,
+}
+
 local conn: RBXScriptConnection? = nil
 
-local function spawnOnMonsterTarget(targetId: string, amount: number)
-	local view = HandSessionStore.getBattleView()
-	local row = view.enemyByTargetId[targetId]
-	if not row then
+local function processQueue(
+	key: string,
+	spawnFn: (amount: number, slotX: number, payload: DamageEventPayload?) -> ()
+)
+	if processingByKey[key] then
 		return
 	end
-	local host = MonsterEncounterHost.findMatchingHost({
-		monsterId = row.monsterId,
-		battleTargetId = row.battleTargetId,
-		battleSessionId = view.battleSessionId,
-	})
+	processingByKey[key] = true
+	task.spawn(function()
+		local slot = 1
+		while true do
+			local queue = pendingByKey[key]
+			local entry = if queue and #queue > 0 then table.remove(queue, 1) else nil
+			if not entry then
+				break
+			end
+			local slotX = HORIZONTAL_SLOTS[slot]
+			slot = (slot % #HORIZONTAL_SLOTS) + 1
+			spawnFn(entry.amount, slotX, entry.payload)
+			task.wait(QUEUE_STAGGER_SEC)
+		end
+		processingByKey[key] = nil
+	end)
+end
+
+local function enqueueAndRun(
+	key: string,
+	amount: number,
+	payload: DamageEventPayload?,
+	spawnFn: (amount: number, slotX: number, payload: DamageEventPayload?) -> ()
+)
+	pendingByKey[key] = pendingByKey[key] or {}
+	table.insert(pendingByKey[key], { amount = amount, payload = payload })
+	processQueue(key, spawnFn)
+end
+
+local function spawnOnMonsterTarget(targetId: string, amount: number, slotX: number, payload: DamageEventPayload?)
+	local view = HandSessionStore.getBattleView()
+	local row = view.enemyByTargetId[targetId]
+	local host = nil
+	if row then
+		host = MonsterEncounterHost.findMatchingHost({
+			monsterId = row.monsterId,
+			battleTargetId = row.battleTargetId,
+			battleSessionId = view.battleSessionId,
+		})
+	end
+	-- Fallback for race conditions where damage event arrives before store snapshot refresh.
+	if not host then
+		host = MonsterEncounterHost.findHostByBattleTargetIdAny(targetId, view.battleSessionId)
+	end
 	if not host then
 		return
 	end
-	DamageNumbers.spawn(host, amount, "NormalDamage", RED_TO_MONSTER)
+	local behavior = table.clone(DAMAGE_BEHAVIOR_MONSTER)
+	behavior.BaseOffsetX = slotX
+	if payload and payload.isCritical then
+		for k, v in CRITICAL_BEHAVIOR do
+			behavior[k] = v
+		end
+		DamageNumbers.spawn(host, amount, "CriticalDamage", behavior)
+	else
+		DamageNumbers.spawn(host, amount, "NormalDamage", behavior)
+	end
 end
 
-local function spawnOnPlayer(amount: number)
+local function spawnOnPlayer(amount: number, slotX: number, payload: DamageEventPayload?)
 	local char = Players.LocalPlayer.Character
 	if not char then
 		return
 	end
-	DamageNumbers.spawn(char, amount, "NormalDamage", RED_TO_PLAYER)
+	local behavior = table.clone(DAMAGE_BEHAVIOR_PLAYER)
+	behavior.BaseOffsetX = slotX
+	if payload and payload.isCritical then
+		for k, v in CRITICAL_BEHAVIOR do
+			behavior[k] = v
+		end
+		DamageNumbers.spawn(char, amount, "CriticalDamage", behavior)
+	else
+		DamageNumbers.spawn(char, amount, "NormalDamage", behavior)
+	end
 end
 
 local function start()
@@ -88,14 +182,17 @@ local function start()
 		return
 	end
 	local ev = ReplicatedStorage:WaitForChild("BattleDamageViz") :: RemoteEvent
-	conn = ev.OnClientEvent:Connect(function(target: any, amount: any)
+	conn = ev.OnClientEvent:Connect(function(target: any, amount: any, payload: any)
 		if typeof(target) ~= "string" or typeof(amount) ~= "number" then
 			return
 		end
+		local meta = if typeof(payload) == "table" then (payload :: DamageEventPayload) else nil
 		if target == "player" then
-			spawnOnPlayer(amount)
+			enqueueAndRun("player", amount, meta, spawnOnPlayer)
 		else
-			spawnOnMonsterTarget(target, amount)
+			enqueueAndRun(("monster:%s"):format(target), amount, meta, function(queuedAmount: number, slotX: number, queuedMeta: DamageEventPayload?)
+				spawnOnMonsterTarget(target, queuedAmount, slotX, queuedMeta)
+			end)
 		end
 	end)
 end

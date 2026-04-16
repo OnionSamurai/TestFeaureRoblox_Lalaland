@@ -23,6 +23,9 @@ local function randomOffset(rng: Random, radius: number): Vector3
 end
 
 function PatrolRandom.update(ctx: any, now: number)
+	if ctx.preSpawnComplete ~= true then
+		return
+	end
 	if ctx.inSession then
 		return
 	end

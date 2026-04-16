@@ -14,6 +14,7 @@ export type MonsterRuntime = {
 	janitor: any,
 	inSession: boolean,
 	escapeAt: number?,
+	preSpawnComplete: boolean,
 	--- Original part color (restored when not engaged).
 	baseColor: Color3,
 	syncWorldAppearance: (self: MonsterRuntime) -> (),
@@ -22,8 +23,6 @@ export type MonsterRuntime = {
 
 local MonsterRuntime = {}
 MonsterRuntime.__index = MonsterRuntime
-
-local ENGAGED_TINT = Color3.fromRGB(0, 220, 255)
 
 function MonsterRuntime.new(host: BasePart, opts: any): MonsterRuntime
 	local baseColor = if typeof(opts.baseColor) == "Color3" then opts.baseColor else host.Color
@@ -41,6 +40,7 @@ function MonsterRuntime.new(host: BasePart, opts: any): MonsterRuntime
 		janitor = Janitor.new(),
 		inSession = false,
 		escapeAt = nil,
+		preSpawnComplete = if opts.preSpawnComplete == true then true else false,
 		baseColor = baseColor,
 	}, MonsterRuntime)
 	return self
@@ -51,15 +51,13 @@ function MonsterRuntime:syncWorldAppearance()
 	if not host or not host:IsA("BasePart") then
 		return
 	end
-	-- Cyan from first engage through battle until world escape (despawn after escape countdown).
-	local keepEngagedTint = self.inSession or self.escapeAt ~= nil
-	if keepEngagedTint then
-		host:SetAttribute("MonsterWorldState", if self.inSession then "Engaged" else "OnSurface")
-		host.Color = ENGAGED_TINT
-	else
-		host:SetAttribute("MonsterWorldState", "Beneath")
-		host.Color = self.baseColor
+	local spriteGui = host:FindFirstChild("MonsterSpriteGui", true)
+	local img = if spriteGui then spriteGui:FindFirstChild("Sprite") else nil
+	if img and img:IsA("ImageLabel") then
+		img.ImageColor3 = Color3.new(1, 1, 1)
+		return
 	end
+	host.Color = self.baseColor
 end
 
 function MonsterRuntime:destroy()
@@ -67,3 +65,4 @@ function MonsterRuntime:destroy()
 end
 
 return MonsterRuntime
+

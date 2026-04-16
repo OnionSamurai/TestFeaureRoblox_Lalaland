@@ -15,14 +15,16 @@ local ProfileServiceBootstrap = require(ServerRoot:WaitForChild("bootstrap"):Wai
 local CatalogIndex = require(ServerRoot:WaitForChild("Data"):WaitForChild("Battle"):WaitForChild("CatalogIndex"))
 
 local BattleSession = require(script.Parent:WaitForChild("BattleSession"))
-local CardCatalog = require(script.Parent:WaitForChild("CardCatalog"))
+local CardCatalog = require(script.Parent:WaitForChild("Cards"):WaitForChild("CardCatalog"))
 local BattleProfile = require(script.Parent:WaitForChild("BattleProfile"))
-local MonsterRewardGrant = require(script.Parent:WaitForChild("MonsterRewardGrant"))
+local MonsterRewardGrant = require(script.Parent:WaitForChild("Monsters"):WaitForChild("MonsterRewardGrant"))
 local ZoneEncounterDirector = require(script.Parent:WaitForChild("ZoneEncounterDirector"))
-local ReinforcementSelector = require(script.Parent:WaitForChild("ReinforcementSelector"))
+local ReinforcementSelector = require(script.Parent:WaitForChild("Monsters"):WaitForChild("ReinforcementSelector"))
 
 local PUSH_INTERVAL = 0.12
 local PLAY_COOLDOWN = 0.15
+--- Throttle repeated BattleEnterTest (world Engage); party joins pass `joinSessionId` and skip this.
+local ENGAGE_REQUEST_COOLDOWN = 2.5
 local WORLD_HP_CURRENT_ATTR = "BattleHpCurrent"
 local WORLD_HP_MAX_ATTR = "BattleHpMax"
 local MAX_REINFORCEMENT_DEFAULT = 6
@@ -47,6 +49,7 @@ local participantsBySession: { [string]: { [Player]: boolean } } = {}
 local sincePush: { [Player]: number } = {}
 local reinforcementEvalAtBySession: { [string]: number } = {}
 local lastPlayAt: { [Player]: number } = {}
+local lastEngageRequestAt: { [Player]: number } = {}
 local _keepJanitor: any = nil
 local persistSessionEnemyHp: (session: any) -> ()
 local clearWorldTargetsSession: (session: any) -> ()
@@ -259,7 +262,7 @@ destroySessionTargetsInWorld = function(session: any)
 	for _, tid in ids do
 		local host = hostsByTarget[tid]
 		if host and host.Parent then
-			host:Destroy()
+			-- TotemBattleMutator handles layered death/despawn; avoid immediate hard-destroy here.
 		end
 	end
 end
@@ -364,11 +367,6 @@ local function destroyWorldTargetNow(battleTargetId: string, sessionId: string)
 		return
 	end
 	ZoneEncounterDirector.destroyTargets({ battleTargetId }, sessionId)
-	local hostsByTarget = collectWorldHostsByTargetId()
-	local host = hostsByTarget[battleTargetId]
-	if host and host.Parent then
-		host:Destroy()
-	end
 end
 
 local function markWorldTargetsSession(targetIds: { string }, sessionId: string)
@@ -508,7 +506,7 @@ local function tryApplyReinforcements(sessionId: string, session: any)
 	return
 end
 
-local function orientSessionEnemiesTowardPlayer(session: any)
+local function alignSessionEnemiesToPlayerSlots(session: any)
 	local char = session.player.Character
 	local hrp = if char then char:FindFirstChild("HumanoidRootPart") else nil
 	if not hrp or not hrp:IsA("BasePart") then
@@ -517,15 +515,11 @@ local function orientSessionEnemiesTowardPlayer(session: any)
 	local hostsByTarget = collectWorldHostsByTargetId()
 	local targetPos = hrp.Position
 	for _, enemy in session.enemies do
-		if enemy.hpCurrent > 0 then
-			local host = hostsByTarget[enemy.battleTargetId]
-			if host and host:IsA("BasePart") and host.Anchored then
-				local p = host.Position
-				local lookAt = Vector3.new(targetPos.X, p.Y, targetPos.Z)
-				if (lookAt - p).Magnitude > 1e-3 then
-					host.CFrame = CFrame.lookAt(p, lookAt)
-				end
-			end
+		local host = hostsByTarget[enemy.battleTargetId]
+		if enemy.hpCurrent > 0 and host and host:IsA("BasePart") and host.Anchored then
+			local p = host.Position
+			local lookAt = Vector3.new(targetPos.X, p.Y, targetPos.Z)
+			host.CFrame = CFrame.lookAt(p, lookAt)
 		end
 	end
 end
@@ -541,6 +535,22 @@ local function start()
 
 	janitor:Add(
 		battleEnterTest.OnServerEvent:Connect(function(player: Player, encounterMonsterId: any, joinOrOwner: any)
+			local joinSessionIdEarly: string? = nil
+			if typeof(joinOrOwner) == "table" then
+				local t0 = joinOrOwner :: { [string]: any }
+				if typeof(t0.joinSessionId) == "string" and t0.joinSessionId ~= "" then
+					joinSessionIdEarly = t0.joinSessionId
+				end
+			end
+			if not joinSessionIdEarly then
+				local nowReq = os.clock()
+				local prevReq = lastEngageRequestAt[player]
+				if prevReq and nowReq - prevReq < ENGAGE_REQUEST_COOLDOWN then
+					return
+				end
+				lastEngageRequestAt[player] = nowReq
+			end
+
 			local id: string? = nil
 			if typeof(encounterMonsterId) == "string" and encounterMonsterId ~= "" then
 				id = encounterMonsterId
@@ -708,7 +718,7 @@ local function start()
 					local seqBefore = session.seq
 					session:update(dt)
 					tryApplyReinforcements(sid, session)
-					orientSessionEnemiesTowardPlayer(session)
+					alignSessionEnemiesToPlayerSlots(session)
 					local participants = participantsBySession[sid]
 					if participants then
 						for p, _ in pairs(participants) do
@@ -740,6 +750,7 @@ local function start()
 		Players.PlayerRemoving:Connect(function(player: Player)
 			destroySession(player)
 			lastPlayAt[player] = nil
+			lastEngageRequestAt[player] = nil
 		end),
 		"Disconnect"
 	)

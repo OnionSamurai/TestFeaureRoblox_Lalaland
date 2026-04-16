@@ -7,24 +7,63 @@ export type CardDef = {
 	cost: number,
 	label: string,
 	type: string?,
+	--- Preferred: composable skill effect list.
+	effects: { any }?,
 	--- When set, cards apply this much damage to the encounter (after shield).
 	damage: number?,
+	--- When set (>0), card is treated as a heal skill.
+	healAmount: number?,
+	--- Client VFX routing metadata used by SkillManager.
+	targetType: string?,
+	vfxSetId: string?,
+	vfxSourcePath: string?,
 }
 
 local parent = script.Parent
 
-local sources: { CardDef } = {
-	require(parent:WaitForChild("mock_strike")) :: CardDef,
-	require(parent:WaitForChild("mock_guard")) :: CardDef,
-	require(parent:WaitForChild("mock_focus")) :: CardDef,
-	require(parent:WaitForChild("mock_spark")) :: CardDef,
-	require(parent:WaitForChild("mock_bloom")) :: CardDef,
-	require(parent:WaitForChild("mock_tap")) :: CardDef,
-}
+local function isValidCardDef(def: any): boolean
+	return type(def) == "table"
+		and type(def.id) == "string"
+		and def.id ~= ""
+		and type(def.label) == "string"
+		and def.label ~= ""
+		and type(def.cost) == "number"
+end
 
-local defs: { CardDef } = sources
+local function loadCardDefs(): { CardDef }
+	local moduleScripts: { ModuleScript } = {}
+	for _, child in parent:GetChildren() do
+		if child:IsA("ModuleScript") and child ~= script and string.match(child.Name, "^mock_") then
+			table.insert(moduleScripts, child)
+		end
+	end
+
+	table.sort(moduleScripts, function(a, b)
+		return a.Name < b.Name
+	end)
+
+	local out: { CardDef } = {}
+	for _, moduleScript in moduleScripts do
+		local ok, result = pcall(require, moduleScript)
+		if not ok then
+			warn(("[Card.Mock.Registry] Failed to require %s: %s"):format(moduleScript.Name, tostring(result)))
+			continue
+		end
+		if not isValidCardDef(result) then
+			warn(("[Card.Mock.Registry] Invalid card def in %s"):format(moduleScript.Name))
+			continue
+		end
+		table.insert(out, result :: CardDef)
+	end
+	return out
+end
+
+local defs: { CardDef } = loadCardDefs()
 local byId: { [string]: CardDef } = {}
 for _, def in defs do
+	if byId[def.id] then
+		warn(("[Card.Mock.Registry] Duplicate card id '%s' (keeping latest)"):format(def.id))
+	end
 	byId[def.id] = def
 end
 

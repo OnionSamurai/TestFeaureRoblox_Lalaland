@@ -19,20 +19,25 @@ local CardDefs = CatalogIndex.CardDefs
 local ModifierRuntime = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("Modifiers"):WaitForChild("Runtime"))
 local ModifierEvaluator = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("Modifiers"):WaitForChild("Evaluator"))
 
-local HandService = require(script.Parent:WaitForChild("HandService"))
-local CardManager = require(script.Parent:WaitForChild("CardManager"))
-local GeneratorBuild = require(script.Parent:WaitForChild("GeneratorBuild"))
+local HandService = require(script.Parent:WaitForChild("Cards"):WaitForChild("HandService"))
+local CardManager = require(script.Parent:WaitForChild("Cards"):WaitForChild("CardManager"))
+local SkillManager = require(script.Parent:WaitForChild("SkillManager"))
+local GeneratorBuild = require(script.Parent:WaitForChild("Summons"):WaitForChild("GeneratorBuild"))
 local EquipmentDefs = CatalogIndex.EquipmentDefs
 local PlayerProfileSheet = require(script.Parent:WaitForChild("PlayerProfileSheet"))
 
-local function fireBattleDamageViz(player: Player, target: string, amount: number)
+type DamageVizPayload = {
+	isCritical: boolean?,
+}
+
+local function fireBattleDamageViz(player: Player, target: string, amount: number, payload: DamageVizPayload?)
 	if amount <= 0 then
 		return
 	end
 	local ev = ReplicatedStorage:FindFirstChild("BattleDamageViz")
 	if ev and ev:IsA("RemoteEvent") then
 		local n = math.max(1, math.floor(amount + 0.5))
-		ev:FireClient(player, target, n)
+		ev:FireClient(player, target, n, payload)
 	end
 end
 
@@ -80,6 +85,10 @@ export type BattleSession = {
 	playerHpMax: number,
 	playerDefeated: boolean,
 	monsterAtk: number,
+	monsterAttackAnimationSec: number,
+	monsterCritChance: number,
+	monsterCritMultiplier: number,
+	enemyPendingReleaseAtByTargetId: { [string]: number },
 	rewardClaimedByTargetId: { [string]: boolean },
 	onEnemyDefeated: ((EnemyKillRewardPayload) -> ())?,
 	addEnemyTarget: (self: BattleSession, enemyRow: Types.EnemySnapshot) -> boolean,
@@ -87,6 +96,7 @@ export type BattleSession = {
 
 local BattleSession = {}
 BattleSession.__index = BattleSession
+local DEFAULT_MONSTER_ATTACK_ANIMATION_SEC = 0.45
 
 local function cloneCards(cards: { Types.CardInstance }): { Types.CardInstance }
 	local out = table.create(#cards)
@@ -260,6 +270,18 @@ function BattleSession.new(
 	local hpMax = math.max(1, eff.hp)
 	local monsterAtk = math.max(0, eff.atk)
 	local actionCd = math.max(0.5, monsterDef.actionCooldownSec)
+	local attackAnimSec = if typeof(monsterDef.attackAnimationSec) == "number" and monsterDef.attackAnimationSec >= 0
+		then monsterDef.attackAnimationSec
+		else DEFAULT_MONSTER_ATTACK_ANIMATION_SEC
+	local monsterCritChance = math.clamp(
+		if typeof(monsterDef.critChance) == "number" then monsterDef.critChance else 0,
+		0,
+		1
+	)
+	local monsterCritMultiplier = math.max(
+		1,
+		if typeof(monsterDef.critMultiplier) == "number" then monsterDef.critMultiplier else 1.5
+	)
 	local playerHpMax = math.max(1, mockSheet.playerBattleHpMax)
 	local seededPlayerHp = if typeof(mockSheet.playerBattleHpCurrent) == "number" then mockSheet.playerBattleHpCurrent else playerHpMax
 	local playerHpCurrent = math.clamp(seededPlayerHp, 0, playerHpMax)
@@ -309,6 +331,7 @@ function BattleSession.new(
 			shieldCurrent = shield0,
 			shieldMax = shield0,
 			actionCooldownSec = actionCd,
+			-- nextActionServerTime marks cooldown completion (attack charge starts after this).
 			nextActionServerTime = now + actionCd,
 		}
 		table.insert(enemies, enemyRow)
@@ -341,6 +364,10 @@ function BattleSession.new(
 		playerHpMax = playerHpMax,
 		playerDefeated = false,
 		monsterAtk = monsterAtk,
+		monsterAttackAnimationSec = attackAnimSec,
+		monsterCritChance = monsterCritChance,
+		monsterCritMultiplier = monsterCritMultiplier,
+		enemyPendingReleaseAtByTargetId = {},
 		rewardClaimedByTargetId = {},
 		onEnemyDefeated = if opts then opts.onEnemyDefeated else nil,
 	}, BattleSession)
@@ -593,17 +620,33 @@ function BattleSession:_monsterCombatTick()
 	local now = Workspace:GetServerTimeNow()
 	local attacked = false
 	for _, enemy in self.enemies do
-		if enemy.hpCurrent > 0 and now >= enemy.nextActionServerTime then
+		if enemy.hpCurrent <= 0 then
+			self.enemyPendingReleaseAtByTargetId[enemy.battleTargetId] = nil
+			continue
+		end
+		local targetId = enemy.battleTargetId
+		local pendingReleaseAt = self.enemyPendingReleaseAtByTargetId[targetId]
+		if pendingReleaseAt then
+			if now < pendingReleaseAt then
+				continue
+			end
+			local isCrit = self.monsterCritChance > 0 and math.random() < self.monsterCritChance
+			local hit = if isCrit then math.floor(self.monsterAtk * self.monsterCritMultiplier + 0.5) else self.monsterAtk
 			local hpBefore = self.playerHpCurrent
-			self.playerHpCurrent = math.max(0, self.playerHpCurrent - self.monsterAtk)
+			self.playerHpCurrent = math.max(0, self.playerHpCurrent - hit)
 			local dealt = hpBefore - self.playerHpCurrent
-			fireBattleDamageViz(self.player, "player", dealt)
+			fireBattleDamageViz(self.player, "player", dealt, { isCritical = isCrit })
+			self.enemyPendingReleaseAtByTargetId[targetId] = nil
+			-- Cooldown starts only after charge/release completes.
 			enemy.nextActionServerTime = now + enemy.actionCooldownSec
 			attacked = attacked or dealt > 0
 			if self.playerHpCurrent <= 0 then
 				self.playerDefeated = true
 				break
 			end
+		elseif now >= enemy.nextActionServerTime then
+			-- Cooldown filled: begin attack charge/release phase.
+			self.enemyPendingReleaseAtByTargetId[targetId] = now + self.monsterAttackAnimationSec
 		end
 	end
 	if attacked then
@@ -687,17 +730,29 @@ function BattleSession:tryPlayCard(instanceId: string, targetIdOrName: string, c
 		end
 	end
 
+	local cardDef = CardDefs.get(card.defId)
+	local isSkillCard = SkillManager.canHandleCard(cardDef)
 	local target = resolvePlayableTarget(self, targetIdOrName)
-	if not target then
+	if not isSkillCard and not target then
 		return { ok = false, reason = "bad_target" }
 	end
 
-	local cardDef = CardDefs.get(card.defId)
-	local damage = if cardDef and cardDef.damage ~= nil then cardDef.damage else 12 + card.cost * 15
-	local dealt = self:_applyDamageToTarget(target, damage)
-	fireBattleDamageViz(self.player, target.battleTargetId, dealt)
-	if target.hpCurrent <= 0 then
-		self:_maybeDispatchEnemyKill(target, contributorUserId)
+	if isSkillCard and cardDef then
+		SkillManager.playCardSkill(self, cardDef, {
+			player = self.player,
+			battleSessionId = self.battleSessionId,
+			requestedTargetId = if target then target.battleTargetId else nil,
+		})
+	else
+		if not target then
+			return { ok = false, reason = "bad_target" }
+		end
+		local damage = if cardDef and cardDef.damage ~= nil then cardDef.damage else 12 + card.cost * 15
+		local dealt = self:_applyDamageToTarget(target, damage)
+		fireBattleDamageViz(self.player, target.battleTargetId, dealt)
+		if target.hpCurrent <= 0 then
+			self:_maybeDispatchEnemyKill(target, contributorUserId)
+		end
 	end
 
 	self.currentEnergy -= card.cost

@@ -39,18 +39,16 @@ local function buildPlayerEngageState(player: Player): any
 	local all = TotemRegistry.getAllRecords()
 	local gathered = TotemLogic.gatherAllEngageTargetsSorted(player, nil, all)
 	local nearestSpawnTotem = TotemLogic.findNearestTotemEligibleForSpawn(player, nil, all)
-	local nearestInActivation = TotemLogic.findNearestTotemInActivation(player, nil, all)
 	local canSpawnHere = nearestSpawnTotem ~= nil
 		and nearestSpawnTotem.totemPart ~= nil
 		and nearestSpawnTotem.totemPart.Parent ~= nil
-	local totemPausedByFlee = nearestInActivation ~= nil and TotemLogic.isTotemSpawnSuppressedByFleeingNear(nearestInActivation)
 	local engageReady = (#gathered > 0) or canSpawnHere
 	if not engageReady then
-		return { engageReady = false, totemPausedByFlee = totemPausedByFlee }
+		return { engageReady = false }
 	end
 	local focusRec = if #gathered > 0 then gathered[1].sourceRec else nearestSpawnTotem
 	if not focusRec then
-		return { engageReady = false, totemPausedByFlee = totemPausedByFlee }
+		return { engageReady = false }
 	end
 	local ids: { string } = {}
 	local nearest = gathered[1]
@@ -66,7 +64,6 @@ local function buildPlayerEngageState(player: Player): any
 		candidateTargetIds = if #ids > 0 then ids else nil,
 		candidateCount = #ids,
 		canSpawnHere = canSpawnHere,
-		totemPausedByFlee = totemPausedByFlee,
 	}
 end
 
@@ -79,7 +76,6 @@ local function maybePushState(player: Player, state: any)
 		and prev.candidateCount == state.candidateCount
 		and prev.totemSpawnId == state.totemSpawnId
 		and prev.canSpawnHere == state.canSpawnHere
-		and prev.totemPausedByFlee == state.totemPausedByFlee
 	then
 		return
 	end

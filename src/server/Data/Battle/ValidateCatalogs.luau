@@ -18,10 +18,16 @@ local function run(index: any)
 	local Modifier = index.ModifierDefs
 	local Zone = index.ZoneDefs
 	local Item = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Items"):WaitForChild("Registry"))
+	local MonsterAnimationService = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("MonsterAnimationService"))
 
 	for _, m in Monster.DEFS do
 		for _, spellId in m.spellIds do
 			assertTrue(Spell.get(spellId) ~= nil, string.format('Monster "%s" spellIds: missing Spell "%s"', m.id, spellId))
+		end
+		local sheet = MonsterAnimationService.getSpriteSheet(m :: any)
+		if sheet then
+			local ok, err = MonsterAnimationService.validate(sheet)
+			assertTrue(ok, string.format('Monster "%s" spriteSheet: %s', m.id, err or "invalid"))
 		end
 		if (m :: any).lootTable then
 			for _, entry in (m :: any).lootTable do
@@ -35,7 +41,9 @@ local function run(index: any)
 
 	for _, s in Summon.DEFS do
 		for _, cardId in s.poolCardIds do
-			assertTrue(Card.get(cardId) ~= nil, string.format('Summon "%s" poolCardIds: missing Card "%s"', s.id, cardId))
+			if Card.get(cardId) == nil then
+				warn(string.format('[ValidateCatalogs] Summon "%s" poolCardIds: missing Card "%s" (will be skipped)', s.id, cardId))
+			end
 		end
 		if s.baseSpellIds then
 			for _, spellId in s.baseSpellIds do

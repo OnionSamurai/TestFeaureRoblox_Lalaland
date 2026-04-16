@@ -179,6 +179,32 @@ local function findMatchingHost(mp: MonsterPreviewLike?): Instance?
 	return nil
 end
 
+--- Fallback host lookup that does not require CollectionService `monster` tag.
+--- Useful during death/despawn windows where tag is removed before visuals are fully gone.
+local function findHostByBattleTargetIdAny(targetId: string, battleSessionId: string?): Instance?
+	if targetId == "" then
+		return nil
+	end
+	local taggedTry = findMatchingHost({
+		monsterId = "",
+		battleTargetId = targetId,
+		battleSessionId = battleSessionId,
+	})
+	if taggedTry then
+		return taggedTry
+	end
+	for _, inst in workspace:GetDescendants() do
+		local host = resolveHostFromTagged(inst)
+		if host and readAttrChain(host, "BattleTargetId") == targetId then
+			local sid = readAttrChain(host, "BattleSessionId")
+			if battleSessionId == nil or battleSessionId == "" or sid == nil or sid == battleSessionId then
+				return host
+			end
+		end
+	end
+	return nil
+end
+
 --- Every tagged monster **host** whose attrs match the session (not only the first). Fallback: same as `findMatchingHost`.
 local function collectSessionMonsterIncludeRoots(mp: MonsterPreviewLike?): { Instance }
 	if not mp then
@@ -223,6 +249,7 @@ return {
 	collectSessionMonsterIncludeRoots = collectSessionMonsterIncludeRoots,
 	hostContainingPartAmong = hostContainingPartAmong,
 	findMatchingHost = findMatchingHost,
+	findHostByBattleTargetIdAny = findHostByBattleTargetIdAny,
 	getAdorneeBasePart = getAdorneeBasePart,
 	getMonsterHudAdornee = getMonsterHudAdornee,
 }

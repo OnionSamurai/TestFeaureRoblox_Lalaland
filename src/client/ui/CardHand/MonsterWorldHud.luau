@@ -1,6 +1,7 @@
 --[[
 	3D Billboard above the tagged world `monster`: HP / shield block + ATK cooldown wheel.
-	**Size each group** in CardHandMaster: `MONSTER_HUD_HP_GROUP_SCALE`, `MONSTER_HUD_WHEEL_GROUP_SCALE`.
+	Hover-only HP was unreliable across PC resolutions / mouse vs viewport space; HP is **always** shown here.
+	Fixed pixel scale via CardHandMaster (not card-hand UIScale).
 ]]
 
 local RunService = game:GetService("RunService")
@@ -12,6 +13,7 @@ local MonsterEncounterHost = require(script.Parent:WaitForChild("MonsterEncounte
 
 type HudRefs = {
 	billboard: BillboardGui,
+	hpBlock: Frame,
 	hpFill: Frame,
 	shieldFill: Frame,
 	cdFill: Frame,
@@ -324,6 +326,7 @@ local function buildHud(adornee: BasePart, L: Layout): HudRefs?
 
 	return {
 		billboard = bb,
+		hpBlock = hpBlock,
 		hpFill = hpFill,
 		shieldFill = shFill,
 		cdFill = cdFill,
@@ -346,6 +349,8 @@ local function tickHud()
 	end
 
 	local L = layoutScaled()
+
+	local fullHudH = billboardHeightPx(L)
 
 	local hostCount = #MonsterEncounterHost.collectTaggedHosts()
 	if hostCount == 0 and not warnedNoMonsterTag then
@@ -388,6 +393,9 @@ local function tickHud()
 					end
 				end
 				if r then
+					r.hpBlock.Visible = true
+					r.billboard.Size = UDim2.fromOffset(L.bbWidth, fullHudH)
+
 					r.nameLabel.Text = row.displayName
 					local hpRatio = if row.hpMax > 0 then math.clamp(row.hpCurrent / row.hpMax, 0, 1) else 0
 					r.hpFill.Size = UDim2.new(hpRatio, 0, 1, 0)
