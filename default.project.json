@@ -18,6 +18,9 @@
       },
       "ServerPackages": {
         "$path": "ServerPackages"
+      },
+      "Mocktest": {
+        "$path": "src/server_mocktest"
       }
     },
 
@@ -25,6 +28,9 @@
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
+        },
+        "Mocktest": {
+          "$path": "src/client_mocktest"
         }
       }
     },

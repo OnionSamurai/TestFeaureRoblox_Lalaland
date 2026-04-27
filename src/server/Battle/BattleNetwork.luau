@@ -19,7 +19,10 @@ local CardCatalog = require(script.Parent:WaitForChild("Cards"):WaitForChild("Ca
 local BattleProfile = require(script.Parent:WaitForChild("BattleProfile"))
 local MonsterRewardGrant = require(script.Parent:WaitForChild("Monsters"):WaitForChild("MonsterRewardGrant"))
 local ZoneEncounterDirector = require(script.Parent:WaitForChild("ZoneEncounterDirector"))
+local ProximityBattleBridge = require(script.Parent:WaitForChild("ProximityBattleBridge"))
 local ReinforcementSelector = require(script.Parent:WaitForChild("Monsters"):WaitForChild("ReinforcementSelector"))
+local BattleTargetResolver = require(script.Parent:WaitForChild("Targeting"):WaitForChild("TargetResolver"))
+local SummonWorldVisuals = require(script.Parent:WaitForChild("SummonWorldVisuals"))
 
 local PUSH_INTERVAL = 0.12
 local PLAY_COOLDOWN = 0.15
@@ -54,6 +57,7 @@ local _keepJanitor: any = nil
 local persistSessionEnemyHp: (session: any) -> ()
 local clearWorldTargetsSession: (session: any) -> ()
 local destroySessionTargetsInWorld: (session: any) -> ()
+local buildSnapshotForParticipant: (sessionId: string, player: Player, session: any) -> any
 
 local function getRemote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild(name) :: RemoteEvent
@@ -64,7 +68,7 @@ local function endSession(sessionId: string, reason: string)
 	if not session then
 		return
 	end
-	if reason == "victory" or reason == "escape" or reason == "defeat_escape" then
+	if reason == "victory" or reason == "escape" or reason == "defeat_escape" or reason == "defeat_disconnect" then
 		destroySessionTargetsInWorld(session)
 	else
 		persistSessionEnemyHp(session)
@@ -100,6 +104,41 @@ local function endSession(sessionId: string, reason: string)
 	end
 	sessionsById[sessionId] = nil
 	session:destroy()
+end
+
+local function removeParticipantFromSession(sessionId: string, player: Player)
+	local participants = participantsBySession[sessionId]
+	if not participants then
+		return
+	end
+	participants[player] = nil
+	sessionByPlayer[player] = nil
+	sessions[player] = nil
+	sincePush[player] = nil
+	if next(participants) == nil then
+		participantsBySession[sessionId] = nil
+	end
+end
+
+local function handleDisconnect(player: Player)
+	local sid = sessionByPlayer[player]
+	if not sid then
+		return
+	end
+	local session = sessionsById[sid]
+	if not session then
+		sessionByPlayer[player] = nil
+		sessions[player] = nil
+		sincePush[player] = nil
+		return
+	end
+	if session.player == player then
+		session.playerHpCurrent = 0
+		session.playerDefeated = true
+		endSession(sid, "defeat_disconnect")
+		return
+	end
+	removeParticipantFromSession(sid, player)
 end
 
 local function destroySession(player: Player)
@@ -401,15 +440,15 @@ local function startSession(
 		requestedTargetIds: { string }?,
 		requestedZoneId: string?,
 	}?
-)
+): string?
 	destroySession(player)
 	if joinSessionId and joinSessionId ~= "" then
 		local existing = sessionsById[joinSessionId]
 		local participants = participantsBySession[joinSessionId]
 		if existing and participants then
 			addParticipant(joinSessionId, player, existing)
-			getRemote("BattleStateUpdated"):FireClient(player, existing:buildSnapshot())
-			return
+			getRemote("BattleStateUpdated"):FireClient(player, buildSnapshotForParticipant(joinSessionId, player, existing))
+			return joinSessionId
 		end
 	end
 
@@ -432,7 +471,7 @@ local function startSession(
 		warn("[BattleNetwork] startSession aborted: no zone encounter targets")
 		-- Reject startup so client tears down pre-mounted battle UI.
 		getRemote("BattleSessionEnded"):FireClient(player, "no_targets", nil)
-		return
+		return nil
 	end
 	local seedHpByTargetId = collectSeedHpByTargetId(requestedTargetIds)
 	print(
@@ -488,7 +527,8 @@ local function startSession(
 
 	local battleStateUpdated = getRemote("BattleStateUpdated")
 	-- Opening hand + starters: see BattleSession + Devlog Battle-Starter-Tuning.md
-	battleStateUpdated:FireClient(player, session:buildSnapshot())
+	battleStateUpdated:FireClient(player, buildSnapshotForParticipant(sessionId, player, session))
+	return sessionId
 end
 
 local function pushIfNeeded(player: Player, session: any, dt: number, seqBefore: number)
@@ -498,8 +538,31 @@ local function pushIfNeeded(player: Player, session: any, dt: number, seqBefore:
 		if due then
 			sincePush[player] = 0
 		end
-		getRemote("BattleStateUpdated"):FireClient(player, session:buildSnapshot())
+		local sid = sessionByPlayer[player]
+		if sid and sid ~= "" then
+			getRemote("BattleStateUpdated"):FireClient(player, buildSnapshotForParticipant(sid, player, session))
+		else
+			getRemote("BattleStateUpdated"):FireClient(player, session:buildSnapshot())
+		end
 	end
+end
+
+buildSnapshotForParticipant = function(sessionId: string, player: Player, session: any): any
+	local snapshot = session:buildSnapshot()
+	local participants = participantsBySession[sessionId]
+	if not participants then
+		return snapshot
+	end
+	local allyUserIds: { number } = {}
+	for p, _ in pairs(participants) do
+		if p ~= player then
+			table.insert(allyUserIds, p.UserId)
+		end
+	end
+	if #allyUserIds > 0 then
+		snapshot.allyUserIds = allyUserIds
+	end
+	return snapshot
 end
 
 local function tryApplyReinforcements(sessionId: string, session: any)
@@ -632,8 +695,8 @@ local function start()
 	)
 
 	janitor:Add(
-		battlePlayCard.OnServerEvent:Connect(function(player: Player, requestId: any, cardInstanceId: any, targetName: any)
-			if typeof(requestId) ~= "string" or typeof(cardInstanceId) ~= "string" or typeof(targetName) ~= "string" then
+		battlePlayCard.OnServerEvent:Connect(function(player: Player, requestId: any, cardInstanceId: any, targetRequestRaw: any)
+			if typeof(requestId) ~= "string" or typeof(cardInstanceId) ~= "string" then
 				return
 			end
 			local now = os.clock()
@@ -652,9 +715,14 @@ local function start()
 				return
 			end
 
-			local result = session:tryPlayCard(cardInstanceId, targetName, player.UserId)
+			local normalizedTargetRequest = BattleTargetResolver.normalizeRequest(targetRequestRaw)
+			if not normalizedTargetRequest then
+				return
+			end
+			local result =
+				session:tryPlayCard(cardInstanceId, normalizedTargetRequest, player.UserId, player, participantsBySession[sid])
 			if result.ok then
-				battleStateUpdated:FireClient(player, session:buildSnapshot())
+				battleStateUpdated:FireClient(player, buildSnapshotForParticipant(sid, player, session))
 			else
 				warn("[BattleNetwork] play rejected:", player.Name, result.reason, requestId)
 			end
@@ -685,7 +753,7 @@ local function start()
 
 			local result = session:tryCastSpell(spellId, player.UserId)
 			if result.ok then
-				battleStateUpdated:FireClient(player, session:buildSnapshot())
+				battleStateUpdated:FireClient(player, buildSnapshotForParticipant(sid, player, session))
 			else
 				warn("[BattleNetwork] spell rejected:", player.Name, result.reason, requestId, spellId)
 			end
@@ -748,12 +816,38 @@ local function start()
 
 	janitor:Add(
 		Players.PlayerRemoving:Connect(function(player: Player)
-			destroySession(player)
+			handleDisconnect(player)
 			lastPlayAt[player] = nil
 			lastEngageRequestAt[player] = nil
 		end),
 		"Disconnect"
 	)
+
+	SummonWorldVisuals.configure({
+		eachBattleSession = function(cb: (string, any) -> ())
+			for sid, sess in pairs(sessionsById) do
+				cb(sid, sess)
+			end
+		end,
+		isPlayerInBattle = function(p: Player): boolean
+			return sessionByPlayer[p] ~= nil
+		end,
+	})
+	SummonWorldVisuals.start()
+
+	ProximityBattleBridge.tryStartSessionFromRadiusSpawn = function(winner: Player, encounterMonsterId: string?, startHint: any): string?
+		return startSession(winner, encounterMonsterId, nil, "player", tostring(winner.UserId), startHint)
+	end
+	ProximityBattleBridge.isPlayerInBattle = function(player: Player): boolean
+		return sessionByPlayer[player] ~= nil
+	end
+	ProximityBattleBridge.buildSnapshotForWinner = function(sessionId: string, winner: Player): any
+		local session = sessionsById[sessionId]
+		if not session or session.destroyed then
+			return nil
+		end
+		return buildSnapshotForParticipant(sessionId, winner, session)
+	end
 
 	_keepJanitor = janitor
 end

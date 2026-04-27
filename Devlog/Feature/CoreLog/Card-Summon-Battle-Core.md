@@ -8,6 +8,10 @@ This doc is the single place to align **gameplay intent**, **server rules**, and
 
 **Starter tuning (energy regen, hand 4, full open hand, two generators):** [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md).
 
+**Targeting (enemy / ally / self / free + summon ally id):** [Battle-Targeting-Reorg-Architecture.md](Battle-Targeting-Reorg-Architecture.md).
+
+**Run roster + active summon switching rules (authoritative v1):** [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md).
+
 ---
 
 ## 0. Scope: battle-only UI (not lobby / default join)
@@ -22,7 +26,7 @@ The client bootstrap should **not** start the card-hand React root on generic `P
 
 **Update (2026-04-08):** Inventory UI is **non-battle** and is allowed to mount in default join. It uses a small bottom-right **Bag** button; it auto-hides during battle.
 
-**Dev test:** `src/client/BattleModeTest.client.luau` — CollectionService tags **`battle`** (ProximityPrompt → mount hand) and **`battleE`** (→ `CardHand.stop()`). Remove or disable that script when battle flow is production-ready.
+**Dev test:** `src/client/BattleModeTest.client.luau` — CollectionService tags **`battleradius`** (ProximityPrompt → mount hand) and **`battleE`** (→ `CardHand.stop()`). Remove or disable that script when battle flow is production-ready.
 
 ---
 
@@ -76,6 +80,35 @@ We avoid calling generator output a classic 60-card **deck** unless you add shuf
 
 - **Effective generator stats:** cycle duration, **cards per cycle** (or rate), weights.
 - **Runtime fields for sync/UI:** normalized wheel progress, **ready state** (cycle complete, waiting for hand space), **`readyCompletedAt`** (ordering), draw index for RNG.
+
+### 2.6 Combat summon unit — what exists vs not yet (2026-04-18)
+
+This subsection tracks **authoritative battle summons** (HP, ally heals, snapshot) separately from **generator / card-pool “summon”** (§2.5, pet wheels). Cross-link: **[Battle-Targeting-Reorg-Architecture.md](Battle-Targeting-Reorg-Architecture.md)** — `summonEntityId` ally payloads and client ray rules.
+
+For v1 interaction rules between roster switching, owner-bound cards, and enemy retarget behavior, use **[Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md)** as the source of truth.
+
+#### Implemented (in repo)
+
+| Area | Detail |
+|------|--------|
+| **Data** | `SummonDef` extended with optional `combatHpMax`, `innateRegenPerSec`, `innateAbilityId`, `visualRigAssetId` (`src/server/Data/Battle/Summon/Registry.luau` + per-def modules). Example: `summon_starter_fox` — 120 HP, 3 HP/s regen, `innateAbilityId = "fox_vigor"`. |
+| **Session** | On battle start, one summon row is created from the owning player sheet’s `activeSummonId` (`BattleSession`): `summonEntityId`, `ownerUserId`, HP, replicated in snapshot as `summons[]`. Innate regen ticks in `BattleSession:update` (seq bumps when integer HP changes). |
+| **Types / snapshot** | `Types.SummonSnapshot`, `BattleStatePayload.summons` (`src/shared/Battle/Types.luau`). |
+| **Ally targeting + heals** | Payload `summonEntityId` + `selectionKind = "ally"`; `TargetResolver` resolves party-owned or self-owned summon; `StateManager.applyHealToResolvedTarget` applies heal to summon HP (`mock_heal` + `Self+Allies` works on summon orb). |
+| **Client UX** | `HandSessionStore`: `summons`, `summonByEntityId`, `summonHealIdSet` (self + party `allyUserIds` owners so **teammates can heal friendly summons** when party data is present). `ClientTargetSystem.resolveFriendlySummonUnderMouse` — ray vs tag **`summon`** + attributes (not tag `ally`, to stay distinct from dev mocktest ally-tag). `HandApp` pick order: player ally → summon → optional mocktest ally-tag. |
+| **Visual (replicated)** | `SummonWorldVisuals` (server) + `SummonFollowerLayout` (shared math) — `Workspace.SummonWorldVisuals` parts replicate to **all** clients; ambient `ambient_<userId>` when not in battle; battle uses live `session.summons` ids. |
+
+#### Not implemented yet (design intent or follow-ups)
+
+| Area | Detail |
+|------|--------|
+| **Party multi-owner** | Only the **session owner’s** `activeSummonId` is spawned today. Merging **each participant’s** summon when `BattleNetwork` builds a party session (multiple sheets / profiles) is still open. |
+| **Damage / enemy skills vs summons** | No `enemyTargetId`-style resolution onto summons; monsters still use `enemyByTargetId` only. PvP / “enemy summon” faction targeting not wired. |
+| **Innate beyond regen** | `innateAbilityId` is stored and replicated; no separate passive executor (buffs, procs, cooldowns) besides numeric regen from def. |
+| **Real rig + animations** | `visualRigAssetId` reserved; no `InsertService` / preload pipeline or `Animator` hookup yet (placeholder **server** ball only). |
+| **Streaming / LOD** | Orbs are always parented `Workspace`; with heavy streaming, consider anchoring near owners or throttling updates for far players. |
+| **Range / LoS for summon heals** | Same gap as §12 for players — not enforced for summon picks yet. |
+| **Summon death / defeat semantics** | HP can hit 0 (server-driven transparency on orb); no reward/kill hook or encounter logic tied to summon death. |
 
 ---
 
@@ -227,6 +260,11 @@ If the only behavior is logging “use card,” a single **PlayCard** function i
 - [ ] Exact `f(base, extra)` for each stat line on player and summon sheets.
 - [ ] **Encounter scaling mode:** all-matched-enemies active vs **active+reserve** (recommended for readability/perf).
 
+Resolved by spec link (do not reopen without explicit revision):
+- Roster carries multiple summons per run but battle uses one **Active** summon at a time.
+- Switching uses cost/cooldown and does not create implicit null enemy attacks.
+- Owner-bound cards for benched summon are dormant by default.
+
 ---
 
 ## 12. Targeting: identity, server validation, and UX
@@ -270,7 +308,8 @@ Replicate or derive **“legal target set”** or **focus index** from the serve
 
 ### 12.4 Relationship to [Keypointv1.md](Keypointv1.md)
 
-Keypoint v1 **accepts** name/string targeting for speed of mock; **§3.1** there summarizes the same upgrade path. Implement **§12** when moving past internal playtest or adding PvP / monetized integrity requirements.
+`Keypointv1.md` keeps the name/string targeting note as historical checkpoint context only.  
+For current design and implementation direction, use this section (§12) and [Battle-Targeting-Reorg-Architecture.md](Battle-Targeting-Reorg-Architecture.md) as authoritative.
 
 ---
 
@@ -286,3 +325,4 @@ Keypoint v1 **accepts** name/string targeting for speed of mock; **§3.1** there
 | 2026-04-04 | Intro link to [Progression-Loop-And-Battle-Stacks.md](Progression-Loop-And-Battle-Stacks.md) (progression + stacks). |
 | 2026-04-06 | **§1–2:** character + pet generators, **§2.2–2.3** starter energy/hand/opening deal; link [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md); **§3.3** multi-generator wording; terminology table tweak. |
 | 2026-04-07 | Runtime checkpoint: world-authored target id hint on enter, multi-enemy `enemies[]` snapshots, per-target play validation + per-target damage viz; added open decision for active+reserve encounter scaling. |
+| 2026-04-18 | **§2.6 Combat summon unit:** snapshot `summons[]`, server HP + innate regen, ally heal via `summonEntityId`, client `summon` ray; **visuals** on **server** `SummonWorldVisuals` + shared `SummonFollowerLayout` (replicated orbs for all players; ambient + battle). Gaps: party merge, damage to summon, real rig/preload, passives beyond regen. |

@@ -1,5 +1,8 @@
 --[[
-	ZoneEncounterDirector: totem register + engage replication + delegates to TotemLogic / TotemBattleMutator.
+	ZoneEncounterDirector: register encounter anchors, engage replication, world tick.
+
+	Tags: **`battleradius`** (preferred) and legacy **`battle`** both register the same way.
+	Zone defs categorize monsters + pack rules; world anchors only carry `ZoneId` + geometry.
 ]]
 
 local Players = game:GetService("Players")
@@ -10,6 +13,10 @@ local CollectionService = game:GetService("CollectionService")
 local TotemRegistry = require(script.Parent:WaitForChild("TotemRegistry"))
 local TotemLogic = require(script.Parent:WaitForChild("TotemLogic"))
 local TotemBattleMutator = require(script.Parent:WaitForChild("TotemBattleMutator"))
+
+--- Preferred CollectionService tag for encounter anchors; `battle` kept for older Studio maps.
+local BATTLERADIUS_WORLD_TAG = "battleradius"
+local LEGACY_BATTLE_WORLD_TAG = "battle"
 
 local ZoneEncounterDirector = {}
 
@@ -22,16 +29,16 @@ local function getRemote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild(name) :: RemoteEvent
 end
 
-local function hookTotemCleanup(taggedRoot: Instance)
+local function hookBattleradiusAnchorCleanup(taggedRoot: Instance)
 	taggedRoot.Destroying:Connect(function()
 		TotemRegistry.unregisterByTaggedRoot(taggedRoot)
 	end)
 end
 
-local function registerTaggedTotem(inst: Instance)
+local function registerTaggedBattleradiusAnchor(inst: Instance)
 	local sid = TotemRegistry.register(inst)
 	if sid then
-		hookTotemCleanup(inst)
+		hookBattleradiusAnchorCleanup(inst)
 	end
 end
 
@@ -152,10 +159,14 @@ end
 
 function ZoneEncounterDirector.start()
 	engageRemote = getRemote("BattleEngageStateUpdated")
-	for _, inst in CollectionService:GetTagged("battle") do
-		registerTaggedTotem(inst)
+	for _, inst in CollectionService:GetTagged(BATTLERADIUS_WORLD_TAG) do
+		registerTaggedBattleradiusAnchor(inst)
 	end
-	CollectionService:GetInstanceAddedSignal("battle"):Connect(registerTaggedTotem)
+	for _, inst in CollectionService:GetTagged(LEGACY_BATTLE_WORLD_TAG) do
+		registerTaggedBattleradiusAnchor(inst)
+	end
+	CollectionService:GetInstanceAddedSignal(BATTLERADIUS_WORLD_TAG):Connect(registerTaggedBattleradiusAnchor)
+	CollectionService:GetInstanceAddedSignal(LEGACY_BATTLE_WORLD_TAG):Connect(registerTaggedBattleradiusAnchor)
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		for _, rec in TotemRegistry.getAllRecords() do

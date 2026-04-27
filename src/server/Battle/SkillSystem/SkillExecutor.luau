@@ -6,6 +6,7 @@ export type SkillContext = {
 	player: Player,
 	battleSessionId: string,
 	requestedTargetId: string?,
+	resolvedTarget: any?,
 	cardDefId: string?,
 }
 

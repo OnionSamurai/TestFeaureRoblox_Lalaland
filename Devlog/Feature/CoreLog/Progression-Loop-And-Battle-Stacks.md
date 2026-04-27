@@ -10,7 +10,7 @@
 
 ## 1. Player fantasy in one paragraph
 
-The player **collects summons**—each summon is a **combat identity** with its own **card pool** and (in combat) often a **dedicated generator** alongside the **player character pool**. They **upgrade** favorite summons to make them **faster and truer** (more signature cards, stronger signature effects). They **unlock or craft** new summons to answer **new enemy rules**. **Harder enemies** and **epic bosses** sit at the top of a **content ladder** that rewards both **raw power** and **the right tool**. Combat stays **real-time**: energy, hand cap, **staggered generator wheels** (product default: **character + pet**), and **meaningful target/stack decisions** in the moment.
+The player **collects summons**—each summon is a **combat identity** with its own **card pool** and (in combat) a **dedicated generator when Active** alongside the **player character pool**. They **upgrade** favorite summons to make them **faster and truer** (more signature cards, stronger signature effects). They **unlock or craft** new summons to answer **new enemy rules**. **Harder enemies** and **epic bosses** sit at the top of a **content ladder** that rewards both **raw power** and **the right tool**. Combat stays **real-time**: energy, hand cap, **staggered generator wheels** (product default: **character + Active summon**), and **meaningful target/stack decisions** in the moment.
 
 **Starter pacing:** [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md).
 

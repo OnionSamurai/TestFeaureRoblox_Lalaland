@@ -43,8 +43,35 @@ local HandChrome = require(script.Parent:WaitForChild("HandChrome"))
 local SpriteSheetHighlight = require(script.Parent:WaitForChild("SpriteSheetHighlight"))
 
 local HandSessionStore = require(script.Parent:WaitForChild("HandSessionStore"))
+local SessionStoreContext = require(script.Parent:WaitForChild("SessionStoreContext"))
+local ClientTargetSystem = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("Targeting"):WaitForChild("ClientTargetSystem")
+)
+local OptionalMocktestClientHooks = require(script.Parent:WaitForChild("OptionalMocktestClientHooks"))
 
 local MonsterEncounterHost = require(script.Parent:WaitForChild("MonsterEncounterHost"))
+
+--- Client-only smooth orb (`SummonVisualSmoother`); server orb uses `LocalTransparencyModifier = 1` so Highlight must use this.
+local function summonSmoothGhostForHighlight(entityId: string): Instance?
+	local smooth = Workspace:FindFirstChild("_SummonVisualSmoothLocal")
+	if not smooth then
+		return nil
+	end
+	local byName = smooth:FindFirstChild("SummonSmooth_" .. entityId)
+	if byName then
+		return byName
+	end
+	for _, ch in smooth:GetChildren() do
+		local a = ch:GetAttribute("SummonEntityId")
+		if typeof(a) == "string" and a == entityId then
+			return ch
+		end
+		if typeof(a) == "number" and tostring(a) == entityId then
+			return ch
+		end
+	end
+	return nil
+end
 
 export type DragPayload = {
 
@@ -56,6 +83,8 @@ export type DragPayload = {
 
 	label: string,
 
+	targetMode: string?,
+
 	inputType: Enum.UserInputType,
 
 }
@@ -66,9 +95,11 @@ local function toScreenPos(inputOrPos: any): Vector2
 	if typeof(inputOrPos) == "Vector2" then
 		return inputOrPos
 	end
-	if typeof(inputOrPos) == "InputObject" then
-		local p = inputOrPos.Position
-		return Vector2.new(p.X, p.Y)
+	local ok, pos = pcall(function()
+		return inputOrPos.Position
+	end)
+	if ok and typeof(pos) == "Vector3" then
+		return Vector2.new(pos.X, pos.Y)
 	end
 	return UserInputService:GetMouseLocation()
 end
@@ -87,116 +118,6 @@ local function blendedPickRayOriginDir(cam: Camera, screenPx: Vector2): (Vector3
 	local origin = rayScreen.Origin:Lerp(rayViewport.Origin, towardViewport)
 	local direction = (rayScreen.Direction:Lerp(rayViewport.Direction, towardViewport)).Unit
 	return origin, direction
-end
-
---- Hit parts for the **active encounter** only (avoids every `monster`-tagged prop in the game sharing one allowlist).
-local function sessionMonsterHitParts(): { BasePart }
-	local all = MonsterEncounterHost.collectMonsterHitParts()
-	local view = HandSessionStore.getBattleView()
-	if #all == 0 then
-		return all
-	end
-	local roots: { Instance } = {}
-	local seenRoots: { [Instance]: boolean } = {}
-	for _, e in view.enemies do
-		local r = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
-			monsterId = e.monsterId,
-			battleTargetId = e.battleTargetId,
-			battleSessionId = view.battleSessionId,
-		})
-		for _, h in r do
-			if not seenRoots[h] then
-				seenRoots[h] = true
-				table.insert(roots, h)
-			end
-		end
-	end
-	if #roots == 0 then
-		local mp = view.monsterPreview
-		if mp then
-			roots = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
-				monsterId = mp.monsterId,
-				battleTargetId = mp.battleTargetId,
-				battleSessionId = view.battleSessionId,
-			})
-		end
-	end
-	if #roots == 0 then
-		return all
-	end
-	local filtered: { BasePart } = {}
-	for _, p in all do
-		if MonsterEncounterHost.hostContainingPartAmong(p, roots) then
-			table.insert(filtered, p)
-		end
-	end
-	if #filtered > 0 then
-		return filtered
-	end
-	return all
-end
-
-local function monsterRayHitUnderMouse(screenPos: any): (string?, BasePart?)
-	local cam = Workspace.CurrentCamera
-	if not cam then
-		return nil, nil
-	end
-
-	local mouse = toScreenPos(screenPos)
-	local origin, direction = blendedPickRayOriginDir(cam, mouse)
-	local maxDist = Config.DRAG_RAY_LENGTH
-
-	local view = HandSessionStore.getBattleView()
-	local roots: { Instance } = {}
-	local seenRoots: { [Instance]: boolean } = {}
-	for _, e in view.enemies do
-		local r = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
-			monsterId = e.monsterId,
-			battleTargetId = e.battleTargetId,
-			battleSessionId = view.battleSessionId,
-		})
-		for _, h in r do
-			if not seenRoots[h] then
-				seenRoots[h] = true
-				table.insert(roots, h)
-			end
-		end
-	end
-	if #roots > 0 then
-		return Config.raycastSessionMonsterIncludesFirst(origin, direction, maxDist, roots)
-	end
-	local mp = view.monsterPreview
-	if mp then
-		local legacyRoots = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
-			monsterId = mp.monsterId,
-			battleTargetId = mp.battleTargetId,
-			battleSessionId = view.battleSessionId,
-		})
-		if #legacyRoots > 0 then
-			return Config.raycastSessionMonsterIncludesFirst(origin, direction, maxDist, legacyRoots)
-		end
-	end
-
-	local hitParts = sessionMonsterHitParts()
-	if #hitParts == 0 then
-		return nil, nil
-	end
-
-	local allow: { [BasePart]: boolean } = {}
-	for _, p in hitParts do
-		allow[p] = true
-	end
-
-	local paramsExclude = RaycastParams.new()
-	paramsExclude.FilterType = Enum.RaycastFilterType.Exclude
-	local ignore: { Instance } = {}
-	local char = Players.LocalPlayer.Character
-	if char then
-		table.insert(ignore, char)
-	end
-	paramsExclude.FilterDescendantsInstances = ignore
-
-	return Config.raycastFirstAllowlistedMonsterPart(origin, direction, maxDist, allow, paramsExclude)
 end
 
 --- Single-part outline only when the hit is on a **session encounter** include root and resolves a `monster` tag.
@@ -234,53 +155,6 @@ local function dragTargetHighlightAdornee(
 	return part
 end
 
---- Map ray hit → session `battleTargetId`: prefer attribute id when it matches snapshot; else infer from which session include-root contains the hit part (fixes id mismatch / release-frame misses).
-local function resolveSessionTargetFromRay(rayTargetId: string?, part: BasePart?): string?
-	local view = HandSessionStore.getBattleView()
-	if rayTargetId and rayTargetId ~= "" then
-		local row = view.enemyByTargetId[rayTargetId]
-		if row and row.hpCurrent > 0 then
-			return rayTargetId
-		end
-	end
-	if not part then
-		return nil
-	end
-	local matched: { string } = {}
-	for _, e in view.enemies do
-		if e.hpCurrent <= 0 then
-			continue
-		end
-		local roots = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
-			monsterId = e.monsterId,
-			battleTargetId = e.battleTargetId,
-			battleSessionId = view.battleSessionId,
-		})
-		if MonsterEncounterHost.hostContainingPartAmong(part, roots) then
-			table.insert(matched, e.battleTargetId)
-		end
-	end
-	if #matched == 0 then
-		return nil
-	end
-	if #matched == 1 then
-		return matched[1]
-	end
-	-- Overlapping hosts: keep ray id if it identifies one of the matches.
-	if rayTargetId then
-		for _, id in matched do
-			if id == rayTargetId then
-				return id
-			end
-		end
-	end
-	return matched[1]
-end
-
-local function resolvePlayTargetFromDrag(screenPos: any): string?
-	local rayResolved, part = monsterRayHitUnderMouse(screenPos)
-	return resolveSessionTargetFromRay(rayResolved, part)
-end
 
 local activeCameraTween: Tween? = nil
 local activeCameraValueConn: RBXScriptConnection? = nil
@@ -435,7 +309,162 @@ end
 
 local function HandApp()
 
-	local battle0 = HandSessionStore.getBattleView()
+	local store = React.useContext(SessionStoreContext.Context)
+
+	local function sessionMonsterHitParts(): { BasePart }
+		local all = MonsterEncounterHost.collectMonsterHitParts()
+		local view = store.getBattleView()
+		if #all == 0 then
+			return all
+		end
+		local roots: { Instance } = {}
+		local seenRoots: { [Instance]: boolean } = {}
+		for _, e in view.enemies do
+			local r = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
+				monsterId = e.monsterId,
+				battleTargetId = e.battleTargetId,
+				battleSessionId = view.battleSessionId,
+			})
+			for _, h in r do
+				if not seenRoots[h] then
+					seenRoots[h] = true
+					table.insert(roots, h)
+				end
+			end
+		end
+		if #roots == 0 then
+			local mp = view.monsterPreview
+			if mp then
+				roots = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
+					monsterId = mp.monsterId,
+					battleTargetId = mp.battleTargetId,
+					battleSessionId = view.battleSessionId,
+				})
+			end
+		end
+		if #roots == 0 then
+			return all
+		end
+		local filtered: { BasePart } = {}
+		for _, p in all do
+			if MonsterEncounterHost.hostContainingPartAmong(p, roots) then
+				table.insert(filtered, p)
+			end
+		end
+		if #filtered > 0 then
+			return filtered
+		end
+		return all
+	end
+
+	local function monsterRayHitUnderMouse(screenPos: any): (string?, BasePart?)
+		local cam = Workspace.CurrentCamera
+		if not cam then
+			return nil, nil
+		end
+		local mouse = toScreenPos(screenPos)
+		local origin, direction = blendedPickRayOriginDir(cam, mouse)
+		local maxDist = Config.DRAG_RAY_LENGTH
+		local view = store.getBattleView()
+		local roots: { Instance } = {}
+		local seenRoots: { [Instance]: boolean } = {}
+		for _, e in view.enemies do
+			local r = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
+				monsterId = e.monsterId,
+				battleTargetId = e.battleTargetId,
+				battleSessionId = view.battleSessionId,
+			})
+			for _, h in r do
+				if not seenRoots[h] then
+					seenRoots[h] = true
+					table.insert(roots, h)
+				end
+			end
+		end
+		if #roots > 0 then
+			return Config.raycastSessionMonsterIncludesFirst(origin, direction, maxDist, roots)
+		end
+		local mp = view.monsterPreview
+		if mp then
+			local legacyRoots = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
+				monsterId = mp.monsterId,
+				battleTargetId = mp.battleTargetId,
+				battleSessionId = view.battleSessionId,
+			})
+			if #legacyRoots > 0 then
+				return Config.raycastSessionMonsterIncludesFirst(origin, direction, maxDist, legacyRoots)
+			end
+		end
+		local hitParts = sessionMonsterHitParts()
+		if #hitParts == 0 then
+			return nil, nil
+		end
+		local allow: { [BasePart]: boolean } = {}
+		for _, p in hitParts do
+			allow[p] = true
+		end
+		local paramsExclude = RaycastParams.new()
+		paramsExclude.FilterType = Enum.RaycastFilterType.Exclude
+		local ignore: { Instance } = {}
+		local char = Players.LocalPlayer.Character
+		if char then
+			table.insert(ignore, char)
+		end
+		local smoothLocal = Workspace:FindFirstChild("_SummonVisualSmoothLocal")
+		if smoothLocal then
+			table.insert(ignore, smoothLocal)
+		end
+		paramsExclude.FilterDescendantsInstances = ignore
+		return Config.raycastFirstAllowlistedMonsterPart(origin, direction, maxDist, allow, paramsExclude)
+	end
+
+	local function resolveSessionTargetFromRay(rayTargetId: string?, part: BasePart?): string?
+		local view = store.getBattleView()
+		if rayTargetId and rayTargetId ~= "" then
+			local row = view.enemyByTargetId[rayTargetId]
+			if row and row.hpCurrent > 0 then
+				return rayTargetId
+			end
+		end
+		if not part then
+			return nil
+		end
+		local matched: { string } = {}
+		for _, e in view.enemies do
+			if e.hpCurrent <= 0 then
+				continue
+			end
+			local roots = MonsterEncounterHost.collectSessionMonsterIncludeRoots({
+				monsterId = e.monsterId,
+				battleTargetId = e.battleTargetId,
+				battleSessionId = view.battleSessionId,
+			})
+			if MonsterEncounterHost.hostContainingPartAmong(part, roots) then
+				table.insert(matched, e.battleTargetId)
+			end
+		end
+		if #matched == 0 then
+			return nil
+		end
+		if #matched == 1 then
+			return matched[1]
+		end
+		if rayTargetId then
+			for _, id in matched do
+				if id == rayTargetId then
+					return id
+				end
+			end
+		end
+		return matched[1]
+	end
+
+	local function resolvePlayTargetFromDrag(screenPos: any): string?
+		local rayResolved, part = monsterRayHitUnderMouse(screenPos)
+		return resolveSessionTargetFromRay(rayResolved, part)
+	end
+
+	local battle0 = store.getBattleView()
 
 	local battle, setBattle = React.useState(battle0)
 
@@ -460,6 +489,8 @@ local function HandApp()
 	local prevIdSetRef = React.useRef({} :: { [string]: boolean })
 	--- Card ids seen on the previous render; used so mid-game deals don’t replay the full-hand draw on new instances.
 	local renderIdsRef = React.useRef({} :: { [string]: boolean })
+	--- When `battleSessionId` changes (e.g. UI preview → real session), clear id memory so the next hand is treated as empty→full.
+	local lastRenderedBattleSessionIdRef = React.useRef(nil :: string?)
 
 	local handCards = battle.cards
 
@@ -468,6 +499,55 @@ local function HandApp()
 	local handMax = math.max(1, battle.handMax)
 
 	local uiScale, setUiScale = React.useState(1)
+	local uiScaleLiveRef = React.useRef(uiScale)
+	uiScaleLiveRef.current = uiScale
+
+	local handTiltYPx, setHandTiltYPx = React.useBinding(0)
+	local handTiltSmoothRef = React.useRef(0)
+
+	React.useEffect(function()
+		if Config.Master.HAND_TILT_VIEW_ENABLED ~= true then
+			return function() end
+		end
+		--- Mobile / touch-first: always full hand (no cursor-based peek). `TouchEnabled` + `PreferredInput` covers most devices.
+		if UserInputService.TouchEnabled or UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+			return function() end
+		end
+		local conn = RunService.RenderStepped:Connect(function(dt)
+			local cam = Workspace.CurrentCamera
+			if not cam then
+				return
+			end
+			local vh = cam.ViewportSize.Y
+			if vh < 2 then
+				return
+			end
+			local mouse = UserInputService:GetMouseLocation()
+			local distFromBottom = math.clamp(vh - mouse.Y, 0, vh)
+			local lo = vh * Config.Master.HAND_TILT_FULL_SHOW_BELOW_VP_FRAC
+			local hi = math.max(lo + 1e-3, vh * Config.Master.HAND_TILT_FULL_PEEK_ABOVE_VP_FRAC)
+			local hide01 = 0
+			if draggingRef.current == nil then
+				if distFromBottom <= lo then
+					hide01 = 0
+				elseif distFromBottom >= hi then
+					hide01 = 1
+				else
+					hide01 = (distFromBottom - lo) / (hi - lo)
+				end
+			end
+			local targetY = hide01 * Config.Master.HAND_TILT_MAX_HIDE_PX * uiScaleLiveRef.current
+			local k = math.min(1, dt * Config.Master.HAND_TILT_SMOOTH_SPEED)
+			local s = handTiltSmoothRef.current + (targetY - handTiltSmoothRef.current) * k
+			handTiltSmoothRef.current = s
+			setHandTiltYPx(s)
+		end)
+		return function()
+			conn:Disconnect()
+			handTiltSmoothRef.current = 0
+			setHandTiltYPx(0)
+		end
+	end, {})
 
 	React.useEffect(function()
 		local function refreshScale()
@@ -505,15 +585,13 @@ local function HandApp()
 
 	React.useEffect(function()
 
-		local unsubscribe = HandSessionStore.subscribe(function()
-
-			setBattle(HandSessionStore.getBattleView())
-
+		local unsubscribe = store.subscribe(function()
+			setBattle(store.getBattleView())
 		end)
 
 		return unsubscribe
 
-	end, {})
+	end, { store })
 
 	local focusedSessionIdRef = React.useRef(nil :: string?)
 	local cameraFocusAttemptTokenRef = React.useRef(0)
@@ -538,7 +616,7 @@ local function HandApp()
 			if token ~= cameraFocusAttemptTokenRef.current then
 				return
 			end
-			local latest = HandSessionStore.getBattleView()
+			local latest = store.getBattleView()
 			if latest.battleSessionId ~= sid then
 				return
 			end
@@ -580,7 +658,7 @@ local function HandApp()
 		highlight.Enabled = false
 		highlight.Adornee = nil
 		highlight.FillTransparency = 1
-		highlight.OutlineColor = Color3.fromRGB(120, 255, 170)
+		highlight.OutlineColor = Color3.fromRGB(255, 95, 95)
 		highlight.OutlineTransparency = 0.25
 		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 		highlight.Parent = Workspace
@@ -591,7 +669,12 @@ local function HandApp()
 				if not draggingRef.current then
 					return
 				end
-				local view = HandSessionStore.getBattleView()
+				local dragPayload = draggingRef.current
+				if not dragPayload then
+					return
+				end
+				local allowedKinds = ClientTargetSystem.parseAllowedSelectionKinds(dragPayload.targetMode)
+				local view = store.getBattleView()
 				local sessionRoots: { Instance } = {}
 				local seenRoots: { [Instance]: boolean } = {}
 				for _, e in view.enemies do
@@ -608,30 +691,86 @@ local function HandApp()
 					end
 				end
 				local mousePos = UserInputService:GetMouseLocation()
-				local rawId, part = monsterRayHitUnderMouse(mousePos)
-				local resolvedId = resolveSessionTargetFromRay(rawId, part)
-				pushDragRayDebug(resolvedId)
-				local adornee = dragTargetHighlightAdornee(resolvedId or rawId, part, sessionRoots, #sessionRoots > 0)
-				local hoverHost = if adornee then MonsterEncounterHost.hostContainingPartAmong(adornee, sessionRoots) else nil
-				local useSpriteTint = hoverHost ~= nil and hoverHost:IsA("BasePart")
-				if useSpriteTint then
-					SpriteSheetHighlight.setHost(hoverHost :: BasePart)
-					if highlight.Enabled then
-						highlight.Enabled = false
+				local didHighlight = false
+				if allowedKinds.enemy == true then
+					local rawId, part = monsterRayHitUnderMouse(mousePos)
+					local resolvedId = resolveSessionTargetFromRay(rawId, part)
+					pushDragRayDebug(resolvedId)
+					local adornee = dragTargetHighlightAdornee(resolvedId or rawId, part, sessionRoots, #sessionRoots > 0)
+					local hoverHost = if adornee then MonsterEncounterHost.hostContainingPartAmong(adornee, sessionRoots) else nil
+					local useSpriteTint = hoverHost ~= nil and hoverHost:IsA("BasePart")
+					if useSpriteTint then
+						SpriteSheetHighlight.setHost(hoverHost :: BasePart)
+						if highlight.Enabled then
+							highlight.Enabled = false
+						end
+						if highlight.Adornee ~= nil then
+							highlight.Adornee = nil
+						end
+						didHighlight = true
+					elseif adornee then
+						SpriteSheetHighlight.clear()
+						highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+						highlight.OutlineColor = Color3.fromRGB(255, 95, 95)
+						if highlight.Adornee ~= adornee then
+							highlight.Adornee = adornee
+						end
+						if not highlight.Enabled then
+							highlight.Enabled = true
+						end
+						didHighlight = true
 					end
-					if highlight.Adornee ~= nil then
-						highlight.Adornee = nil
+				end
+				if not didHighlight and allowedKinds.ally == true then
+					local healSet = view.summonHealIdSet
+					local allyTarget, summonPick = ClientTargetSystem.resolveAllyOrFriendlySummonUnderMouse(
+						mousePos,
+						view,
+						if healSet then healSet else {},
+						Config.DRAG_RAY_LENGTH
+					)
+					pushDragRayDebug(if summonPick then "summon_target" elseif allyTarget then "ally_target" else nil)
+					--- Server orb uses `LocalTransparencyModifier = 1` locally; outline the visible smooth clone when present.
+					local summonAdornee: Instance? = nil
+					if summonPick and typeof(summonPick.summonEntityId) == "string" then
+						summonAdornee = summonSmoothGhostForHighlight(summonPick.summonEntityId)
+						if not summonAdornee then
+							--- Fallback: replicated orb (outline may be faint while `LocalTransparencyModifier` hides it).
+							summonAdornee = summonPick.hitPart
+						end
 					end
-				elseif adornee then
-					SpriteSheetHighlight.clear()
-					if highlight.Adornee ~= adornee then
-						highlight.Adornee = adornee
-					end
-					if not highlight.Enabled then
+					if summonPick and summonAdornee then
+						SpriteSheetHighlight.clear()
+						--- Occluded depth often hides outlines on small or partially covered targets; ally/summon use on-top.
+						highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+						highlight.OutlineColor = Color3.fromRGB(120, 255, 170)
+						highlight.Adornee = summonAdornee
 						highlight.Enabled = true
+						didHighlight = true
+					elseif allyTarget and allyTarget.adornee then
+						SpriteSheetHighlight.clear()
+						highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+						highlight.OutlineColor = Color3.fromRGB(120, 255, 170)
+						highlight.Adornee = allyTarget.adornee
+						highlight.Enabled = true
+						didHighlight = true
 					end
-				else
+				end
+				if not didHighlight and allowedKinds.self == true then
+					if ClientTargetSystem.isSelfHovered(mousePos, Config.DRAG_RAY_LENGTH) then
+						pushDragRayDebug("self")
+						SpriteSheetHighlight.clear()
+						highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+						highlight.OutlineColor = Color3.fromRGB(120, 255, 170)
+						highlight.Adornee = Players.LocalPlayer.Character
+						highlight.Enabled = true
+						didHighlight = true
+					end
+				end
+				if not didHighlight then
+					pushDragRayDebug(nil)
 					SpriteSheetHighlight.clear()
+					highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 					if highlight.Enabled then
 						highlight.Enabled = false
 					end
@@ -663,6 +802,10 @@ local function HandApp()
 		end
 		defeatHandledRef.current = true
 		task.defer(function()
+			local sid = store.getBattleView().battleSessionId
+			if typeof(sid) ~= "string" or string.sub(sid, 1, 3) ~= "bs_" then
+				return
+			end
 			local clientBootstrap = script.Parent.Parent.Parent:WaitForChild("bootstrap")
 			local cardHand = require(clientBootstrap:WaitForChild("CardHand"))
 			cardHand.stop()
@@ -683,7 +826,7 @@ local function HandApp()
 			if not spellId then
 				return
 			end
-			if not HandSessionStore.getBattleView().monsterPreview then
+			if not store.getBattleView().monsterPreview then
 				return
 			end
 			local r = ReplicatedStorage:FindFirstChild("BattleCastSpell")
@@ -759,7 +902,7 @@ local function HandApp()
 		if #newIds > 0 then
 			task.delay(Config.SHIFT_THEN_DRAW_GAP_SECONDS, function()
 				for _, id in newIds do
-					HandSessionStore.bumpSoloIntroFor(id)
+					store.bumpSoloIntroFor(id)
 				end
 			end)
 		end
@@ -780,22 +923,81 @@ local function HandApp()
 				return
 			end
 
-			local targetId = resolvePlayTargetFromDrag(screenPos)
-			if not targetId then
-				-- Release-frame ray can miss by a few pixels. Reuse the last valid drag hover target.
-				local fallbackTarget = dragRayDebugRef.current
-				local view = HandSessionStore.getBattleView()
-				if fallbackTarget and view.enemyByTargetId[fallbackTarget] then
-					targetId = fallbackTarget
+			local battle = store.getBattleView()
+			local allowedKinds = ClientTargetSystem.parseAllowedSelectionKinds(payload.targetMode)
+			local playTargetPayload: { [string]: any }? = nil
+			if allowedKinds.enemy == true then
+				local targetId = resolvePlayTargetFromDrag(screenPos)
+				if not targetId then
+					-- Release-frame ray can miss by a few pixels. Reuse the last valid drag hover target.
+					local fallbackTarget = dragRayDebugRef.current
+					if fallbackTarget and battle.enemyByTargetId[fallbackTarget] then
+						targetId = fallbackTarget
+					end
+				end
+				if targetId then
+					playTargetPayload = {
+						selectionKind = "enemy",
+						enemyTargetId = targetId,
+					}
 				end
 			end
-			if targetId then
+			if not playTargetPayload and allowedKinds.ally == true then
+				local healSet = battle.summonHealIdSet
+				local allyTarget, summonPick = ClientTargetSystem.resolveAllyOrFriendlySummonUnderMouse(
+					screenPos,
+					battle,
+					if healSet then healSet else {},
+					Config.DRAG_RAY_LENGTH
+				)
+				if not allyTarget and not summonPick then
+					allyTarget = OptionalMocktestClientHooks.tryResolveAllyTaggedWorldUnderMouse(
+						screenPos,
+						battle,
+						Config.DRAG_RAY_LENGTH
+					)
+				end
+				if summonPick then
+					playTargetPayload = {
+						selectionKind = "ally",
+						summonEntityId = summonPick.summonEntityId,
+						allyUserId = summonPick.ownerUserId,
+						allyWorldCenter = summonPick.worldCenter,
+						allyIsHumanoid = false,
+					}
+				elseif allyTarget then
+					playTargetPayload = {
+						selectionKind = "ally",
+						allyUserId = allyTarget.allyUserId,
+						allyWorldCenter = allyTarget.worldCenter,
+						allyIsHumanoid = allyTarget.isHumanoid,
+					}
+				end
+			end
+			if not playTargetPayload and allowedKinds.self == true then
+				playTargetPayload = {
+					selectionKind = "self",
+					allyUserId = Players.LocalPlayer.UserId,
+				}
+			end
+			if not playTargetPayload and allowedKinds.free == true then
+				local cam = Workspace.CurrentCamera
+				if cam then
+					local origin, direction = blendedPickRayOriginDir(cam, screenPos)
+					playTargetPayload = {
+						selectionKind = "free",
+						freeOrigin = origin,
+						freeDirection = direction,
+					}
+				end
+			end
+			if playTargetPayload then
 				print("[CardHand] destroy anim placeholder (client) | card:", payload.label)
-				print("[CardHand] play |", payload.label, "→ target:", targetId)
+				print("[CardHand] play |", payload.label, "→ kind:", playTargetPayload.selectionKind)
 
 				local play = ReplicatedStorage:FindFirstChild("BattlePlayCard")
 				if play and play:IsA("RemoteEvent") then
-					(play :: RemoteEvent):FireServer(HttpService:GenerateGUID(false), payload.cardId, targetId)
+					(play :: RemoteEvent):FireServer(HttpService:GenerateGUID(false), payload.cardId, playTargetPayload)
 				else
 					warn("[HandApp] BattlePlayCard remote missing")
 				end
@@ -852,6 +1054,13 @@ local function HandApp()
 
 
 	local function onBeginDrag(index: number, cardId: string, label: string, inputType: Enum.UserInputType)
+		local cardTargetMode: string? = nil
+		for _, entry in handCards do
+			if entry.id == cardId then
+				cardTargetMode = entry.targetMode
+				break
+			end
+		end
 
 		setDragging({
 
@@ -860,6 +1069,8 @@ local function HandApp()
 			cardId = cardId,
 
 			label = label,
+
+			targetMode = cardTargetMode,
 
 			inputType = inputType,
 
@@ -873,6 +1084,12 @@ local function HandApp()
 
 	local deckBatchEpoch = battle.drawWaveEpoch
 	local soloIntroMap = battle.cardSoloIntroSerial
+
+	local sessionId = battle.battleSessionId
+	if lastRenderedBattleSessionIdRef.current ~= sessionId then
+		lastRenderedBattleSessionIdRef.current = sessionId
+		renderIdsRef.current = {}
+	end
 
 	local prevRenderIds = renderIdsRef.current
 	local emptyToFull = handCount > 0 and not next(prevRenderIds)
@@ -1010,7 +1227,9 @@ local function HandApp()
 
 			AnchorPoint = Vector2.new(0.5, 1),
 
-			Position = UDim2.new(0.5, 0, 1, 0),
+			Position = handTiltYPx:map(function(y: number): UDim2
+				return UDim2.new(0.5, 0, 1, y)
+			end),
 
 			Size = UDim2.fromOffset(handBarWidthFor(handMax), Config.HAND_BAR_HEIGHT),
 

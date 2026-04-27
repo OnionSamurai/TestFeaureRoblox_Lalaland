@@ -27,20 +27,20 @@
 
 ---
 
-## 3. Accepted limitations (risk / scope controls)
+## 3. Accepted limitations (historical checkpoint)
 
 These are **intentional** for v1; document upgrades before scaling or shipping broadly.
 
 | Area | v1 choice | Risk | Upgrade path |
 |------|-----------|------|--------------|
-| **Target validation** | Target identified by **name** (or string from client raycast) | Duplicate names, weak cheat resistance | **Unique attribute** on monster model (e.g. `MonsterId`) + server registry; later optional server-side raycast / range checks |
+| **Target validation** | **Historical prototype:** target by name/string from client raycast | Duplicate names, weak cheat resistance | **Resolved direction (current):** unique target id (`MonsterId`/`BattleTargetId`) + server registry validation |
 | **Snapshot payload** | **Full hand** on each material update | Bandwidth / apply cost if updates get frequent or hands grow large | **Deltas** + monotonic **`seq`**; coalesce ticks; throttle non-hand fields |
 | **Session tick** | **`RunService.Heartbeat`** (or stepped accumulator) per mock session | Many simultaneous sessions could add frame cost | **Per-player session table**; stagger or cap work per frame; fixed step for generators/regen |
 | **Rate limiting** | Light or TODO in prototype | Remote spam | Per-player caps on `BattlePlayCard` / enter |
 
-### 3.1 Targeting upgrade path (full spec)
+### 3.1 Targeting upgrade path (now adopted)
 
-The table row above is the **summary**. Full design (stable id, registry checks, optional range/LoS, client UX for clutter) lives in [Card-Summon-Battle-Core.md §12](Card-Summon-Battle-Core.md#12-targeting-identity-server-validation-and-ux).
+The historical row above is for traceability only. Current design (stable id, registry checks, optional range/LoS, client UX for clutter) is locked in [Card-Summon-Battle-Core.md §12](Card-Summon-Battle-Core.md#12-targeting-identity-server-validation-and-ux).
 
 **In short:**
 
@@ -188,7 +188,7 @@ Legend: **Done** = matches v1 intent enough to test · **Partial** = exists but 
 | Store: `seq`, `handMax`, `defId`/`cost`, energy, `nextEnergyServerTime`, wheels, `drawWave` | **Done** | [`HandSessionStore.luau`](../../../src/client/ui/CardHand/HandSessionStore.luau) |
 | Opening hand from server | **Done** | `BattleSessionMock` fills hand to `handMax` at enter; client has no local deal |
 | Enter / exit `FireServer` | **Done** | `CardHand.start` / `CardHand.stop` |
-| Drag release → `BattlePlayCard` (instanceId + target name) | **Done** | [`HandApp.luau`](../../../src/client/ui/CardHand/HandApp.luau) |
+| Drag release → `BattlePlayCard` (instanceId + target id payload) | **Done** | [`HandApp.luau`](../../../src/client/ui/CardHand/HandApp.luau) |
 | Per-card cost UI (top-left) | **Done** | [`HandCard.luau`](../../../src/client/ui/CardHand/HandCard.luau) |
 | Energy regen ring | **Done** | [`HandChrome.luau`](../../../src/client/ui/CardHand/HandChrome.luau) |
 | Generator wheels (snapshot-driven count) | **Done** | `HandChrome` top row |

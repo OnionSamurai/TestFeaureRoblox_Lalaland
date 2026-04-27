@@ -41,6 +41,7 @@ local cardHandFolder = script.Parent.Parent:WaitForChild("ui"):WaitForChild("Car
 local HandApp = require(cardHandFolder:WaitForChild("HandApp"))
 
 local HandSessionStore = require(cardHandFolder:WaitForChild("HandSessionStore"))
+local SessionStoreContext = require(cardHandFolder:WaitForChild("SessionStoreContext"))
 
 local MonsterWorldHud = require(cardHandFolder:WaitForChild("MonsterWorldHud"))
 
@@ -60,20 +61,27 @@ local function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 
+	do
+		local prevMod = script.Parent:FindFirstChild("CardHandPreview")
+		if prevMod and prevMod:IsA("ModuleScript") then
+			local ok, m = pcall(function()
+				return require(prevMod :: ModuleScript)
+			end)
+			if ok and type(m) == "table" and m.stop then
+				m.stop()
+			end
+		end
+	end
 
-
-	if playerGui:FindFirstChild(SCREEN_GUI_NAME) then
-
-		return
-
+	local existingGui = playerGui:FindFirstChild(SCREEN_GUI_NAME)
+	if existingGui then
+		stop({ suppressServerExit = true })
 	end
 
 	if activeJanitor then
 		activeJanitor:Destroy()
 		activeJanitor = nil
 	end
-
-
 
 	HandSessionStore.resetBattle()
 
@@ -101,7 +109,9 @@ local function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 
 	local root = ReactRoblox.createRoot(screenGui)
 
-	root:render(React.createElement(HandApp))
+	root:render(React.createElement(SessionStoreContext.Provider :: any, {
+		value = HandSessionStore :: any,
+	}, React.createElement(HandApp)))
 
 
 
@@ -162,14 +172,18 @@ local function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 	BattleDamageVizClient.start()
 	BattleSkillVfxClient.start()
 
-
-
-	if encounterMonsterId and encounterMonsterId ~= "" then
-		battleEnterTest:FireServer(encounterMonsterId, enterHint)
-	else
-		battleEnterTest:FireServer(nil, enterHint)
+	if enterHint and typeof(enterHint.initialBattleSnapshot) == "table" then
+		HandSessionStore.applySnapshot(enterHint.initialBattleSnapshot :: any)
 	end
 
+	local suppressBattleEnter = enterHint and enterHint.suppressBattleEnterTest == true
+	if not suppressBattleEnter then
+		if encounterMonsterId and encounterMonsterId ~= "" then
+			battleEnterTest:FireServer(encounterMonsterId, enterHint)
+		else
+			battleEnterTest:FireServer(nil, enterHint)
+		end
+	end
 end
 
 

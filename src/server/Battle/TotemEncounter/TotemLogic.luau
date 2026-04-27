@@ -321,6 +321,49 @@ function TotemLogic.resolveEncounterForEngage(player: Player, requestedZoneId: s
 	}
 end
 
+--- Fresh pack spawn from a **specific** registry record (pillar still alive). Used for battleradius
+--- proximity activation with deterministic race winner — does not walk "nearest totem" globally.
+function TotemLogic.resolveFreshSpawnForSpawnRecord(player: Player, rec: any, maxDistance: number): EncounterPayload?
+	if not rec or not rec.totemPart or not rec.totemPart.Parent or not rec.taggedRoot or not rec.taggedRoot.Parent then
+		return nil
+	end
+	local d = TotemLogic.playerDistanceToTotem(player, rec)
+	if not d or d > maxDistance then
+		return nil
+	end
+	local slots = TotemLogic.spawnSlotsRemaining(rec)
+	if slots <= 0 then
+		return nil
+	end
+	local totemPart = rec.totemPart
+	local char = player.Character
+	local hrp = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	local slotRoot = if hrp and hrp:IsA("BasePart") then hrp else nil
+	local minPick = math.max(1, math.min(rec.zoneDef.packSizeMin, 4))
+	local maxPick = math.max(minPick, math.min(rec.zoneDef.packSizeMax, 4))
+	local count = math.min(slots, math.random(minPick, maxPick))
+	local pack = PackRuntime.spawn(rec.zoneDef, totemPart, count, rec.spawnId, slotRoot)
+	table.insert(rec.packs, pack)
+	local ids: { string } = {}
+	local monsterId: string? = nil
+	for _, rt in pack.monsterRuntimes do
+		table.insert(ids, rt.battleTargetId)
+		if not monsterId then
+			monsterId = rt.monsterId
+		end
+	end
+	local taggedRoot = rec.taggedRoot
+	if taggedRoot and taggedRoot.Parent then
+		taggedRoot:Destroy()
+	end
+	return {
+		zoneId = rec.zoneDef.zoneId,
+		targetIds = ids,
+		monsterId = monsterId,
+		totemSpawnId = rec.spawnId,
+	}
+end
+
 -- ——— World tick ———
 
 function TotemLogic.stepTotemRecord(rec: any, now: number)

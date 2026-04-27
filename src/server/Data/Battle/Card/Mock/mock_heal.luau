@@ -3,6 +3,7 @@ return {
 	cost = 1,
 	label = "Heal",
 	type = "heal",
+	targetMode = "Self+Allies",
 	effects = {
 		{
 			type = "heal_flat",
@@ -12,9 +13,9 @@ return {
 			type = "play_vfx",
 			targetType = "self",
 			vfxSetId = "TaggedVfxOrchestrator",
-			sourcePath = "VFXasset/VFXset/Skills/Heal",
+			sourcePath = "Assets/VFXs/VFXset/Skills/Heal",
 			includeTrail = true,
-			trailSourcePath = "VFXasset/VFXset/Skills/Heal",
+			trailSourcePath = "Assets/VFXs/VFXset/Skills/Heal",
 		},
 	},
 }

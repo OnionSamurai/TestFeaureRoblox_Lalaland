@@ -5,6 +5,7 @@
 	Percard intro: `bumpSoloIntroFor` after shift delay when a new instance id appears.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("Types"))
@@ -14,6 +15,7 @@ export type CardEntry = {
 	defId: string,
 	label: string,
 	cost: number,
+	targetMode: string?,
 }
 
 export type WheelEntry = {
@@ -45,6 +47,16 @@ export type SpellCooldownView = {
 	cooldownEndsAtServerTime: number,
 }
 
+export type SummonPreviewView = {
+	summonEntityId: string,
+	ownerUserId: number,
+	summonDefId: string,
+	label: string,
+	hpCurrent: number,
+	hpMax: number,
+	innateAbilityId: string?,
+}
+
 export type BattleView = {
 	battleSessionId: string?,
 	ownerKind: "player" | "party"?,
@@ -67,6 +79,12 @@ export type BattleView = {
 	spellCooldowns: { SpellCooldownView }?,
 	playerHpCurrent: number,
 	playerHpMax: number,
+	allyUserIds: { number },
+	allyUserIdSet: { [number]: boolean },
+	summons: { SummonPreviewView },
+	summonByEntityId: { [string]: SummonPreviewView },
+	--- Summon ids the local player may target with ally heals (self + party owners).
+	summonHealIdSet: { [string]: boolean },
 }
 
 type Listener = () -> ()
@@ -91,6 +109,11 @@ local rewardPreview: RewardPreviewView? = nil
 local spellCooldowns: { SpellCooldownView }? = nil
 local playerHpCurrent = 100
 local playerHpMax = 100
+local allyUserIds: { number } = {}
+local allyUserIdSet: { [number]: boolean } = {}
+local summons: { SummonPreviewView } = {}
+local summonByEntityId: { [string]: SummonPreviewView } = {}
+local summonHealIdSet: { [string]: boolean } = {}
 local cardSoloIntroSerial: { [string]: number } = {}
 --- After reset: first server snapshot with cards triggers batch deck draw (like opening deal).
 local openingDeckIntroPending = true
@@ -137,6 +160,11 @@ local function getBattleView(): BattleView
 		spellCooldowns = spellCooldowns,
 		playerHpCurrent = playerHpCurrent,
 		playerHpMax = playerHpMax,
+		allyUserIds = allyUserIds,
+		allyUserIdSet = allyUserIdSet,
+		summons = summons,
+		summonByEntityId = summonByEntityId,
+		summonHealIdSet = summonHealIdSet,
 	}
 end
 
@@ -198,6 +226,11 @@ local function resetBattle()
 	spellCooldowns = nil
 	-- Keep last known player HP until first snapshot of next session arrives.
 	-- This avoids a visible flash from default 100/100 on re-enter.
+	allyUserIds = {}
+	allyUserIdSet = {}
+	summons = {}
+	summonByEntityId = {}
+	summonHealIdSet = {}
 	cardSoloIntroSerial = {}
 	openingDeckIntroPending = true
 	notify()
@@ -223,6 +256,7 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 			defId = c.defId,
 			label = c.label,
 			cost = c.cost,
+			targetMode = c.targetMode,
 		}
 	end
 	cards = nextCards
@@ -319,6 +353,53 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 		spellCooldowns = nextSc
 	else
 		spellCooldowns = nil
+	end
+
+	local nextAllyIds: { number } = {}
+	local nextAllySet: { [number]: boolean } = {}
+	local rawAllyIds = payload.allyUserIds
+	if rawAllyIds then
+		for _, uid in rawAllyIds do
+			if typeof(uid) == "number" then
+				local n = math.floor(uid)
+				table.insert(nextAllyIds, n)
+				nextAllySet[n] = true
+			end
+		end
+	end
+	allyUserIds = nextAllyIds
+	allyUserIdSet = nextAllySet
+
+	local sumRows = payload.summons
+	if sumRows and #sumRows > 0 then
+		local nextSummons: { SummonPreviewView } = table.create(#sumRows)
+		local nextById: { [string]: SummonPreviewView } = {}
+		local healSet: { [string]: boolean } = {}
+		local lp = Players.LocalPlayer
+		local myUid = lp.UserId
+		for i, s in sumRows do
+			local row: SummonPreviewView = {
+				summonEntityId = s.summonEntityId,
+				ownerUserId = s.ownerUserId,
+				summonDefId = s.summonDefId,
+				label = s.label,
+				hpCurrent = s.hpCurrent,
+				hpMax = s.hpMax,
+				innateAbilityId = s.innateAbilityId,
+			}
+			nextSummons[i] = row
+			nextById[row.summonEntityId] = row
+			if row.ownerUserId == myUid or nextAllySet[row.ownerUserId] == true then
+				healSet[row.summonEntityId] = true
+			end
+		end
+		summons = nextSummons
+		summonByEntityId = nextById
+		summonHealIdSet = healSet
+	else
+		summons = {}
+		summonByEntityId = {}
+		summonHealIdSet = {}
 	end
 
 	notify()

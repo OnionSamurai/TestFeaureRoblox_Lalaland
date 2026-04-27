@@ -21,6 +21,7 @@ type SkillContext = {
 	player: Player,
 	battleSessionId: string,
 	requestedTargetId: string?,
+	resolvedTarget: any?,
 }
 
 type SkillSession = {
@@ -31,7 +32,7 @@ type SkillSession = {
 local VFX_REMOTE_NAME = "BattlePlayVfx"
 local DEFAULT_HEAL_TARGET_TYPE = "self"
 local DEFAULT_HEAL_VFX_SET_ID = "TaggedVfxOrchestrator"
-local DEFAULT_HEAL_SOURCE_PATH = "VFXasset/VFXset/Skills/Heal"
+local DEFAULT_HEAL_SOURCE_PATH = "Assets/VFXs/VFXset/Skills/Heal"
 
 local SkillManager = {}
 
@@ -94,6 +95,7 @@ function SkillManager.playCardSkill(session: SkillSession, cardDef: CardSkillDef
 		player = ctx.player,
 		battleSessionId = ctx.battleSessionId,
 		requestedTargetId = ctx.requestedTargetId,
+		resolvedTarget = ctx.resolvedTarget,
 		cardDefId = cardDef.id,
 	})
 	for _, vfxPayload in result.vfxEvents do

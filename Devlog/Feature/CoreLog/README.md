@@ -8,5 +8,6 @@ Design notes for the **core card / summon / battle** loop (generation, hand, ene
 
 - [Hand-Drag-And-Card-Add.md](Hand-Drag-And-Card-Add.md) — drag / hover / hand mutations during drag; adding cards + draw animation; dynamic hand cap notes.
 - [Keypointv1.md](Keypointv1.md) — **Version 1** battle-mock scope, remotes/snapshot summary, accepted risks, and real-testing success criteria.
+- [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md) — authoritative v1 rules for multi-summon run roster, single active summon, switch cost/cooldown, owner-bound card dormancy, and cast-lock redirect.
 
 Add new CoreLog entries here as separate `.md` files and link them from this README if the feature splits further.

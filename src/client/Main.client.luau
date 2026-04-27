@@ -11,8 +11,12 @@ local InventoryUIBootstrap = require(bootstrap:WaitForChild("InventoryUI"))
 local IceSlideBootstrap = require(
 	bootstrap:WaitForChild("World"):WaitForChild("Environmment"):WaitForChild("IceSlide")
 )
+local CardHandBootstrap = require(bootstrap:WaitForChild("CardHand"))
+local CardHandPreviewBootstrap = require(bootstrap:WaitForChild("CardHandPreview"))
+local SummonVisualSmoother = require(bootstrap:WaitForChild("SummonVisualSmoother"))
 -- Card hand + hand-bar HUD are battle-only; see Devlog/Feature/CoreLog/Card-Summon-Battle-Core.md §0.
 -- Mount with: require(bootstrap:WaitForChild("CardHand")).start() when battle session begins (teardown via ScreenGui destroy / janitor).
+-- Isolated hand UI dev: toggle in `bootstrap/CardHandPreview.luau` (`ENABLE_CARD_HAND_PREVIEW_AUTOSTART`).
 
 local function spawnAll(modules: { any })
 	for _, module in ipairs(modules) do
@@ -27,6 +31,7 @@ local function startGameplay()
 	spawnAll({
 		IceSlideBootstrap,
 	})
+	SummonVisualSmoother.start()
 end
 
 local function startUI()
@@ -34,6 +39,7 @@ local function startUI()
 		CoinsUIBootstrap,
 		InventoryUIBootstrap,
 	})
+	CardHandPreviewBootstrap.autostartIfEnabled()
 end
 
 startCore()

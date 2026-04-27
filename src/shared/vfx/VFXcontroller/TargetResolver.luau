@@ -146,7 +146,18 @@ function TargetResolver.resolveFollowRoot(instanceWithTargetAttr: Instance): Bas
 	return hrp
 end
 
-function TargetResolver.resolveSpawnCFrame(instanceWithTargetAttr: Instance, snapshotCFrame: CFrame?): CFrame?
+function TargetResolver.resolveSpawnCFrame(
+	instanceWithTargetAttr: Instance,
+	snapshotCFrame: CFrame?,
+	preferSnapshotCFrame: boolean?
+): CFrame?
+	if preferSnapshotCFrame == true and snapshotCFrame then
+		debugLog(
+			"SpawnCFrame forced from payload snapshot for",
+			instanceWithTargetAttr:GetFullName()
+		)
+		return snapshotCFrame
+	end
 	local targetMode, sourceInstance = resolveTargetModeFromAncestry(instanceWithTargetAttr)
 	if not targetMode then
 		debugLog("SpawnCFrame skipped: no valid Target mode on", instanceWithTargetAttr:GetFullName())

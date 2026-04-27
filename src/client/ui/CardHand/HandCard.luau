@@ -4,7 +4,9 @@
 	drag-to-target (card stays in hand).
 ]]
 
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local React = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("react"))
 local Flipper = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("flipper"))
@@ -12,6 +14,41 @@ local Flipper = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild(
 local Config = require(script.Parent:WaitForChild("CardHandConfig"))
 local CardBorderSprite = require(script.Parent:WaitForChild("CardBorderSprite"))
 local CardSlotMotion = require(script.Parent:WaitForChild("CardSlotMotion"))
+
+local DRAW_CARD_SFX_PATH = { "Assets", "SFX", "Drawcard" }
+local drawCardTemplateRef: Sound? = nil
+
+local function getDrawCardSfxTemplate(): Sound?
+	local cur = drawCardTemplateRef
+	if cur and cur.Parent then
+		return cur
+	end
+	local inst: Instance? = ReplicatedStorage
+	for _, name in DRAW_CARD_SFX_PATH do
+		if not inst then
+			return nil
+		end
+		inst = inst:FindFirstChild(name)
+	end
+	if inst and inst:IsA("Sound") then
+		drawCardTemplateRef = inst
+		return inst
+	end
+	return nil
+end
+
+--- One clone per draw so staggered / overlapping deals do not cancel each other.
+local function playDrawCardSfx()
+	local template = getDrawCardSfxTemplate()
+	if not template then
+		return
+	end
+	local sound = template:Clone()
+	sound.Parent = SoundService
+	sound:Play()
+	local tail = if template.TimeLength > 0 then template.TimeLength + 1 else 30
+	Debris:AddItem(sound, tail)
+end
 
 export type CardProps = {
 	index: number,
@@ -223,6 +260,7 @@ local function HandCard(props: CardProps)
 				return
 			end
 			setDrawVisible(false)
+			playDrawCardSfx()
 			CardSlotMotion.playDrawIntoSlot({
 				travelMotor = tm,
 				jiggleMotor = jm,
@@ -252,6 +290,7 @@ local function HandCard(props: CardProps)
 			return
 		end
 		setDrawVisible(false)
+		playDrawCardSfx()
 		CardSlotMotion.playDrawIntoSlot({
 			travelMotor = tm,
 			jiggleMotor = jm,

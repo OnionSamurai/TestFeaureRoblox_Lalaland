@@ -9,6 +9,7 @@ export type CardInstance = {
 	defId: CardDefId,
 	label: string,
 	cost: number,
+	targetMode: string?,
 }
 
 export type HandSnapshot = {
@@ -53,6 +54,17 @@ export type EnemySnapshot = {
 	nextActionServerTime: number,
 }
 
+--- Authoritative party summon (combat HP; visuals driven client-side from snapshot).
+export type SummonSnapshot = {
+	summonEntityId: string,
+	ownerUserId: number,
+	summonDefId: string,
+	label: string,
+	hpCurrent: number,
+	hpMax: number,
+	innateAbilityId: string?,
+}
+
 --- Post-reward multipliers (bounded; not raw modifier tables).
 export type RewardPreview = {
 	goldGainMul: number,
@@ -95,8 +107,22 @@ export type BattleStatePayload = {
 	--- Player battle HP (orb); at 0 the client exits battle UI.
 	playerHpCurrent: number,
 	playerHpMax: number,
+	allyUserIds: { number }?,
+	--- Active summons for this battle (party members when wired; solo = owner's active summon).
+	summons: { SummonSnapshot }?,
 	rewardPreview: RewardPreview?,
 	spellCooldowns: { SpellCooldownRow }?,
+}
+
+export type BattlePlayTargetPayload = {
+	selectionKind: "enemy" | "ally" | "self" | "free",
+	enemyTargetId: string?,
+	allyUserId: number?,
+	--- When set with selectionKind ally, targets a friendly summon (teammate or self).
+	summonEntityId: string?,
+	freeOrigin: Vector3?,
+	freeDirection: Vector3?,
+	freeRange: number?,
 }
 
 return {}

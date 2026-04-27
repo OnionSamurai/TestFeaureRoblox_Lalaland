@@ -8,6 +8,12 @@ export type SummonDef = {
 	defaultCycleDuration: number,
 	poolCardIds: { string },
 	baseSpellIds: { string }?,
+	--- Battle summon unit (optional; defaults applied in BattleSession when absent).
+	combatHpMax: number?,
+	innateRegenPerSec: number?,
+	innateAbilityId: string?,
+	--- Future: rbxassetid for InsertService / AssetService rig load.
+	visualRigAssetId: number?,
 }
 
 local parent = script.Parent

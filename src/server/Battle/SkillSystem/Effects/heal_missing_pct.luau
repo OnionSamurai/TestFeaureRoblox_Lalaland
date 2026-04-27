@@ -2,7 +2,7 @@
 
 local HealMissingPct = {}
 
-function HealMissingPct.apply(effect: any, session: any, stateManager: any, _ctx: any): { [string]: any }
+function HealMissingPct.apply(effect: any, session: any, stateManager: any, ctx: any): { [string]: any }
 	local pct = if type(effect.pct) == "number" then effect.pct else 0
 	if pct <= 0 then
 		return {}
@@ -12,7 +12,7 @@ function HealMissingPct.apply(effect: any, session: any, stateManager: any, _ctx
 		return {}
 	end
 	local amount = math.max(0, missing * pct)
-	stateManager.applyHealToPlayer(session, amount)
+	stateManager.applyHealToResolvedTarget(session, amount, if ctx then ctx.resolvedTarget else nil)
 	return {}
 end
 

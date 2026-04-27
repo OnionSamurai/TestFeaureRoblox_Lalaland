@@ -118,6 +118,18 @@ local Master = {
 	DRAG_EDGE_WIGGLE_PX = 3,
 	DRAG_EDGE_PULSE_SPEED = 5,
 
+	--- Hand "tilt view": mouse near **bottom** of screen = full hand; toward **center** = row slides **down**
+	--- so only the top edge peeks (mimic glancing forward vs looking at cards). Design px × `UIScale`.
+	--- **Disabled on touch / touch-preferred clients** — hand stays full (see `HandApp` tilt effect).
+	HAND_TILT_VIEW_ENABLED = true,
+	HAND_TILT_MAX_HIDE_PX = 132,
+	--- `distFromBottom = viewportY - mouseY`: below this (as fraction of viewport height) = full hand.
+	HAND_TILT_FULL_SHOW_BELOW_VP_FRAC = 0.14,
+	--- Above this fraction (still measured from bottom) = max peek / hide.
+	HAND_TILT_FULL_PEEK_ABOVE_VP_FRAC = 0.40,
+	--- Lerp speed toward target offset (higher = snappier).
+	HAND_TILT_SMOOTH_SPEED = 11,
+
 	-- Engage camera focus
 	ENGAGE_CAMERA_TWEEN_SEC = 0.32,
 	ENGAGE_CAMERA_HEIGHT_OFFSET = 0,

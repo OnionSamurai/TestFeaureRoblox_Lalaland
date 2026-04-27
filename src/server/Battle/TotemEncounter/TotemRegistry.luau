@@ -1,5 +1,8 @@
 --[[
-	Tagged "battle" instances → one record each (zone, packs, spawn id). Zone/part resolve inlined (was TotemDefResolve).
+	Tagged **battleradius** or legacy **battle** instances → one record each (spawn id, packs, anchor).
+
+	Design: **Zone** data (via instance `ZoneId`) owns the monster set and pack rules.
+	World anchors here are only spawn execution: resolve `zoneDef`, anchor geometry, registry.
 ]]
 
 local HttpService = game:GetService("HttpService")

@@ -14,6 +14,7 @@ type Payload = {
 	tagName: string?,
 	sourcePath: string?,
 	spawnCFrame: CFrame?,
+	preferResolvedTarget: boolean?,
 	playDelay: number?,
 	includeTrail: boolean?,
 	trailTagName: string?,
@@ -167,14 +168,19 @@ local function cloneIntoWorkspace(source: Instance, tagName: string, payload: Pa
 		clone.Enabled = false
 	end
 
-	local followRoot = TargetResolver.resolveFollowRoot(source)
-	local shouldFollow = followRoot ~= nil and TargetResolver.shouldFollowTarget(source)
+	local preferResolvedTarget = payload and payload.preferResolvedTarget == true
+	local followRoot = if preferResolvedTarget then nil else TargetResolver.resolveFollowRoot(source)
+	local shouldFollow = (not preferResolvedTarget) and followRoot ~= nil and TargetResolver.shouldFollowTarget(source)
 	if shouldFollow then
 		clone.Parent = followRoot
 	else
 		clone.Parent = Workspace
 	end
-	local spawnCF = TargetResolver.resolveSpawnCFrame(source, payload and payload.spawnCFrame or nil)
+	local spawnCF = TargetResolver.resolveSpawnCFrame(
+		source,
+		payload and payload.spawnCFrame or nil,
+		preferResolvedTarget
+	)
 	if spawnCF then
 		if clone:IsA("Model") then
 			clone:PivotTo(spawnCF)
@@ -192,7 +198,10 @@ local function cloneIntoWorkspace(source: Instance, tagName: string, payload: Pa
 	return clone
 end
 
-local function bindRealtimeFollow(cloneRoot: Instance, source: Instance)
+local function bindRealtimeFollow(cloneRoot: Instance, source: Instance, payload: Payload?)
+	if payload and payload.preferResolvedTarget == true then
+		return
+	end
 	if not TargetResolver.shouldFollowTarget(source) then
 		return
 	end
@@ -209,7 +218,7 @@ local function bindRealtimeFollow(cloneRoot: Instance, source: Instance)
 			end
 			return
 		end
-		local followCF = TargetResolver.resolveSpawnCFrame(source, nil)
+		local followCF = TargetResolver.resolveSpawnCFrame(source, nil, false)
 		if not followCF then
 			local followRoot = TargetResolver.resolveFollowRoot(source)
 			if not followRoot then
@@ -237,7 +246,7 @@ local function bindRealtimeFollow(cloneRoot: Instance, source: Instance)
 end
 
 local function playClone(cloneRoot: Instance, source: Instance, payload: Payload?)
-	bindRealtimeFollow(cloneRoot, source)
+	bindRealtimeFollow(cloneRoot, source, payload)
 	local emitters = collectParticleEmitters(cloneRoot)
 	local sounds = collectSounds(cloneRoot)
 	if #emitters == 0 and #sounds == 0 then
@@ -383,6 +392,7 @@ function TaggedVfxOrchestrator.play(payload: Payload?)
 			tagName = payload.trailTagName or payload.tagName,
 			sourcePath = payload.trailSourcePath or payload.sourcePath,
 			spawnCFrame = payload.spawnCFrame,
+			preferResolvedTarget = payload.preferResolvedTarget,
 		})
 	end
 end

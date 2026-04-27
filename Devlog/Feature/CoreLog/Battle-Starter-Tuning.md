@@ -11,9 +11,11 @@
 | Source | Role | Notes |
 |--------|------|--------|
 | **Character pool** | Player identity — sustain, guards, pivots, generic kit | One generator wheel in UI |
-| **Summon pet pool** | Signature pressure — themed attacks, setup, ultimate-adjacent | One generator wheel in UI |
+| **Summon pet pool** | Signature pressure — themed attacks, setup, ultimate-adjacent | One generator wheel in UI (from the current **Active summon** only) |
 
 **Delivery:** same rules as multi-generator hand pipeline: **hand cap clips** `min(N, S)`; when both are **armed** and a slot opens, **server-defined order** (e.g. `readyCompletedAt`, or fixed priority **Character → Pet** / reverse — document one rule in session code). Mock uses **round-robin** on `deliveryTurnOrder`.
+
+Roster note: players may carry multiple summons per run, but v1 battle uses a single Active summon at a time. See [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md).
 
 ---
 

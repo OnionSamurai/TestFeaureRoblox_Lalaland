@@ -1,3 +1,8 @@
+--[[
+	Zone catalog: each entry defines the **monster set and encounter rules** for that zone.
+	Encounter anchors (CollectionService tag `battleradius`) reference a zone by `ZoneId`; they do not duplicate pool/pack config per pillar.
+]]
+
 export type ZoneDef = {
 	id: string,
 	label: string,

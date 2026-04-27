@@ -14,6 +14,7 @@ local EffectiveStats = require(ReplicatedStorage:WaitForChild("Shared"):WaitForC
 local CatalogIndex = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("Battle"):WaitForChild("CatalogIndex"))
 local ModifierDefs = CatalogIndex.ModifierDefs
 local MonsterDefs = CatalogIndex.MonsterDefs
+local SummonDefs = CatalogIndex.SummonDefs
 local SpellDefs = CatalogIndex.SpellDefs
 local CardDefs = CatalogIndex.CardDefs
 local ModifierRuntime = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("Modifiers"):WaitForChild("Runtime"))
@@ -22,6 +23,8 @@ local ModifierEvaluator = require(ReplicatedStorage:WaitForChild("Shared"):WaitF
 local HandService = require(script.Parent:WaitForChild("Cards"):WaitForChild("HandService"))
 local CardManager = require(script.Parent:WaitForChild("Cards"):WaitForChild("CardManager"))
 local SkillManager = require(script.Parent:WaitForChild("SkillManager"))
+local BattleTargetResolver = require(script.Parent:WaitForChild("Targeting"):WaitForChild("TargetResolver"))
+local OptionalMocktestTargetHook = require(script.Parent:WaitForChild("Targeting"):WaitForChild("OptionalMocktestTargetHook"))
 local GeneratorBuild = require(script.Parent:WaitForChild("Summons"):WaitForChild("GeneratorBuild"))
 local EquipmentDefs = CatalogIndex.EquipmentDefs
 local PlayerProfileSheet = require(script.Parent:WaitForChild("PlayerProfileSheet"))
@@ -78,6 +81,8 @@ export type BattleSession = {
 	--- Encounter targets (v2): one or more enemies with unique target ids.
 	enemies: { Types.EnemySnapshot },
 	enemyByTargetId: { [string]: Types.EnemySnapshot },
+	summons: { Types.SummonSnapshot },
+	summonById: { [string]: Types.SummonSnapshot },
 	devBypassOwnership: boolean,
 	ownedCardIdSet: any,
 	spellCooldownUntil: { [string]: number },
@@ -101,11 +106,13 @@ local DEFAULT_MONSTER_ATTACK_ANIMATION_SEC = 0.45
 local function cloneCards(cards: { Types.CardInstance }): { Types.CardInstance }
 	local out = table.create(#cards)
 	for i, c in cards do
+		local cardDef = CardDefs.get(c.defId)
 		out[i] = {
 			instanceId = c.instanceId,
 			defId = c.defId,
 			label = c.label,
 			cost = c.cost,
+			targetMode = if cardDef and typeof(cardDef.targetMode) == "string" then cardDef.targetMode else nil,
 		}
 	end
 	return out
@@ -338,6 +345,31 @@ function BattleSession.new(
 		enemyByTargetId[tid] = enemyRow
 	end
 
+	local summons: { Types.SummonSnapshot } = {}
+	local summonById: { [string]: Types.SummonSnapshot } = {}
+	local activeSummonId = mockSheet.activeSummonId
+	if type(activeSummonId) == "string" and activeSummonId ~= "" then
+		local sdef = SummonDefs.get(activeSummonId)
+		if sdef then
+			local hpM = (sdef :: any).combatHpMax
+			local hpMax = if type(hpM) == "number" then math.max(1, math.floor(hpM)) else 100
+			local inn = (sdef :: any).innateAbilityId
+			local innateAbilityId = if type(inn) == "string" and inn ~= "" then inn else nil
+			local sumId = ("sum_%s"):format(HttpService:GenerateGUID(false))
+			local row: Types.SummonSnapshot = {
+				summonEntityId = sumId,
+				ownerUserId = player.UserId,
+				summonDefId = sdef.id,
+				label = sdef.label,
+				hpCurrent = hpMax,
+				hpMax = hpMax,
+				innateAbilityId = innateAbilityId,
+			}
+			table.insert(summons, row)
+			summonById[sumId] = row
+		end
+	end
+
 	local self = setmetatable({
 		player = player,
 		battleSessionId = if opts and opts.battleSessionId ~= "" then opts.battleSessionId else ("bs_%s"):format(HttpService:GenerateGUID(false)),
@@ -357,6 +389,8 @@ function BattleSession.new(
 		destroyed = false,
 		enemies = enemies,
 		enemyByTargetId = enemyByTargetId,
+		summons = summons,
+		summonById = summonById,
 		devBypassOwnership = mockSheet.devBypassOwnership,
 		ownedCardIdSet = ownedSet,
 		spellCooldownUntil = {},
@@ -425,12 +459,28 @@ local function getFirstAliveEnemy(self: BattleSession): Types.EnemySnapshot?
 	return nil
 end
 
-local function resolvePlayableTarget(self: BattleSession, requestedTargetId: string): Types.EnemySnapshot?
-	local requested = self.enemyByTargetId[requestedTargetId]
-	if requested and requested.hpCurrent > 0 then
-		return requested
+local function parseAllowedKindsFromTargetMode(targetMode: any): { [string]: boolean }?
+	if typeof(targetMode) ~= "string" or targetMode == "" then
+		return nil
 	end
-	return nil
+	local normalized = string.lower(string.gsub(targetMode, "%s+", ""))
+	local allowed: { [string]: boolean } = {}
+	if string.find(normalized, "enemy", 1, true) then
+		allowed.enemy = true
+	end
+	if string.find(normalized, "all", 1, true) then
+		allowed.ally = true
+	end
+	if string.find(normalized, "self", 1, true) then
+		allowed.self = true
+	end
+	if string.find(normalized, "free", 1, true) then
+		allowed.free = true
+	end
+	if next(allowed) == nil then
+		return nil
+	end
+	return allowed
 end
 
 function BattleSession:isCleared(): boolean
@@ -526,7 +576,36 @@ function BattleSession:buildSnapshot(): Types.BattleStatePayload
 			expGainMul = mult.expGain,
 		},
 		spellCooldowns = if #spellRows > 0 then spellRows else nil,
+		summons = if #self.summons > 0 then self.summons else nil,
 	}
+end
+
+function BattleSession:_tickSummonInnates(dt: number)
+	if #self.summons == 0 then
+		return
+	end
+	local bumped = false
+	for _, sum in self.summons do
+		if sum.hpCurrent <= 0 or sum.hpCurrent >= sum.hpMax then
+			continue
+		end
+		local def = SummonDefs.get(sum.summonDefId)
+		if not def then
+			continue
+		end
+		local rate = (def :: any).innateRegenPerSec
+		if type(rate) ~= "number" or rate <= 0 then
+			continue
+		end
+		local beforeI = math.floor(sum.hpCurrent)
+		sum.hpCurrent = math.min(sum.hpMax, sum.hpCurrent + rate * dt)
+		if math.floor(sum.hpCurrent) ~= beforeI then
+			bumped = true
+		end
+	end
+	if bumped then
+		self.seq += 1
+	end
 end
 
 function BattleSession:_scheduleEnergyRegenIfNeeded()
@@ -659,6 +738,7 @@ function BattleSession:update(dt: number)
 		return
 	end
 	self:_energyTick()
+	self:_tickSummonInnates(dt)
 	self:_monsterCombatTick()
 	for _, g in self.generators do
 		self:_advanceGenerator(g, dt)
@@ -712,7 +792,13 @@ function BattleSession:_maybeDispatchEnemyKill(target: Types.EnemySnapshot, cont
 	})
 end
 
-function BattleSession:tryPlayCard(instanceId: string, targetIdOrName: string, contributorUserId: number?): PlayResult
+function BattleSession:tryPlayCard(
+	instanceId: string,
+	targetRequestRaw: any,
+	contributorUserId: number?,
+	sourcePlayer: Player?,
+	participantSet: { [Player]: boolean }?
+): PlayResult
 	local card = self.hand:findByInstanceId(instanceId)
 	if not card then
 		return { ok = false, reason = "not_in_hand" }
@@ -732,16 +818,43 @@ function BattleSession:tryPlayCard(instanceId: string, targetIdOrName: string, c
 
 	local cardDef = CardDefs.get(card.defId)
 	local isSkillCard = SkillManager.canHandleCard(cardDef)
-	local target = resolvePlayableTarget(self, targetIdOrName)
-	if not isSkillCard and not target then
+	local targetRequest = BattleTargetResolver.normalizeRequest(targetRequestRaw)
+	if not targetRequest then
+		return { ok = false, reason = "bad_target_payload" }
+	end
+	local actor = if sourcePlayer then sourcePlayer else self.player
+	local allowKinds = if cardDef then parseAllowedKindsFromTargetMode((cardDef :: any).targetMode) else nil
+	if not isSkillCard then
+		allowKinds = { enemy = true }
+	end
+	local resolveParams = {
+		session = self,
+		sourcePlayer = actor,
+		targetRequest = targetRequest,
+		participantSet = participantSet,
+		allowKinds = allowKinds,
+	}
+	local resolvedTarget = BattleTargetResolver.resolve(resolveParams)
+	if not resolvedTarget then
+		resolvedTarget = OptionalMocktestTargetHook.tryResolve(resolveParams)
+	end
+	if not resolvedTarget then
 		return { ok = false, reason = "bad_target" }
 	end
+	local target = resolvedTarget.enemySnapshot
 
 	if isSkillCard and cardDef then
+		local requestedSkillTargetId: string? = nil
+		if target then
+			requestedSkillTargetId = target.battleTargetId
+		elseif resolvedTarget.summonEntityId then
+			requestedSkillTargetId = resolvedTarget.summonEntityId
+		end
 		SkillManager.playCardSkill(self, cardDef, {
 			player = self.player,
 			battleSessionId = self.battleSessionId,
-			requestedTargetId = if target then target.battleTargetId else nil,
+			requestedTargetId = requestedSkillTargetId,
+			resolvedTarget = resolvedTarget,
 		})
 	else
 		if not target then

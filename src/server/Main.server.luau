@@ -23,7 +23,7 @@ ValidateCatalogs.run(CatalogIndex)
 
 local BattleNetwork = require(BattleFolder:WaitForChild("BattleNetwork"))
 local ZoneEncounterDirector = require(BattleFolder:WaitForChild("ZoneEncounterDirector"))
-local TotemSpawnMocktest = require(BattleFolder:WaitForChild("TotemSpawnMocktest"))
+local BattleradiusProximityBattleStarter = require(BattleFolder:WaitForChild("BattleradiusProximityBattleStarter"))
 
 local function spawnAll(modules: { any })
 	for _, module in ipairs(modules) do
@@ -41,7 +41,7 @@ end
 local function startGameplay()
 	ZoneEncounterDirector.start()
 	BattleNetwork.start()
-	TotemSpawnMocktest.start()
+	BattleradiusProximityBattleStarter.start()
 	spawnAll({})
 end
 

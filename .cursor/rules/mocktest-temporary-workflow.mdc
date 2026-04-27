@@ -19,3 +19,4 @@ When the user says **mocktest** (for example: "spawn monster mocktest"), treat i
 
 - Do not silently convert mocktest code into permanent systems without user confirmation.
 - Do not keep stale temporary scripts after the user requests cleanup/removal.
+- Always update `Feature/Mocktest/Featurelist.md` whenever mocktests are added, modified, removed, or converted; keep entries short but trackable.

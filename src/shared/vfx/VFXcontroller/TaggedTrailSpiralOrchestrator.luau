@@ -12,6 +12,7 @@ type Payload = {
 	tagName: string?,
 	sourcePath: string?,
 	spawnCFrame: CFrame?,
+	preferResolvedTarget: boolean?,
 }
 
 local DEFAULT_TAG_NAME = "VFXset"
@@ -234,13 +235,18 @@ local function spawnTrailFromProfile(profile: Instance, rootTagName: string, pay
 	removeTagRecursively(clone, rootTagName)
 	copyAttributes(profile, clone)
 	TargetResolver.applyResolvedTargetAttributes(profile, clone)
-	local followRoot = TargetResolver.resolveFollowRoot(profile)
+	local preferResolvedTarget = payload and payload.preferResolvedTarget == true
+	local followRoot = if preferResolvedTarget then nil else TargetResolver.resolveFollowRoot(profile)
 	if followRoot and TargetResolver.shouldFollowTarget(profile) then
 		clone.Parent = followRoot
 	else
 		clone.Parent = Workspace
 	end
-	local spawnCF = TargetResolver.resolveSpawnCFrame(profile, payload and payload.spawnCFrame or nil)
+	local spawnCF = TargetResolver.resolveSpawnCFrame(
+		profile,
+		payload and payload.spawnCFrame or nil,
+		preferResolvedTarget
+	)
 	if spawnCF then
 		clone:PivotTo(spawnCF)
 	else

@@ -34,6 +34,8 @@ ensureRemote("BattleCastSpell", "RemoteEvent")
 ensureRemote("BattleDamageViz", "RemoteEvent")
 ensureRemote("BattlePlayVfx", "RemoteEvent")
 ensureRemote("BattleEngageStateUpdated", "RemoteEvent")
-ensureRemote("TotemSpawnMocktest", "RemoteEvent")
+ensureRemote("BattleradiusProximityRaceResult", "RemoteEvent")
+ensureRemote("BattleradiusProximityWinnerBattle", "RemoteEvent")
+ensureRemote("BattleRadiusSpawnMocktest", "RemoteEvent")
 
 return {}

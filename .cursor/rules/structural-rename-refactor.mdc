@@ -1,0 +1,15 @@
+---
+description: On move/rename of scripts or folders, update all references and project sync paths
+alwaysApply: true
+---
+
+# Structural rename / move / path refactor
+
+When the user asks to **rename**, **move**, **change folder**, **change directory**, or **refactor paths** for a script, module, or folder:
+
+1. **Apply the new layout** — place or rename files as requested (do not only describe steps).
+2. **Chase every reference** — search the repo for the old path, old `require`/import targets, string module ids, and config entries; update them to match the new location.
+3. **Sync Rojo** — if paths appear in `default.project.json` (or `production.project.json` when relevant), update those mappings so Studio sync stays correct.
+4. **Verify** — re-search for stale old paths; fix leftovers until nothing breaks the new structure.
+
+Treat a path change as **incomplete** until consumers and project files agree with the new directory. Prefer one coherent pass over a partial move.

@@ -15,6 +15,7 @@ export type CardDef = {
 	healAmount: number?,
 	--- Client VFX routing metadata used by SkillManager.
 	targetType: string?,
+	targetMode: string?,
 	vfxSetId: string?,
 	vfxSourcePath: string?,
 }
