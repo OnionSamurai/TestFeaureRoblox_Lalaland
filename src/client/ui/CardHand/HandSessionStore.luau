@@ -16,6 +16,8 @@ export type CardEntry = {
 	label: string,
 	cost: number,
 	targetMode: string?,
+	--- Server: `pool_character` vs `pool_pet`; used for player-pool (red) styling.
+	sourceGeneratorId: string?,
 }
 
 export type WheelEntry = {
@@ -85,6 +87,11 @@ export type BattleView = {
 	summonByEntityId: { [string]: SummonPreviewView },
 	--- Summon ids the local player may target with ally heals (self + party owners).
 	summonHealIdSet: { [string]: boolean },
+	rosterSummonDefIds: { string },
+	activeSummonEntityId: string?,
+	benchSummonEntityIds: { string },
+	switchCooldownRemaining: number,
+	switchEnergyCost: number,
 }
 
 type Listener = () -> ()
@@ -114,6 +121,11 @@ local allyUserIdSet: { [number]: boolean } = {}
 local summons: { SummonPreviewView } = {}
 local summonByEntityId: { [string]: SummonPreviewView } = {}
 local summonHealIdSet: { [string]: boolean } = {}
+local rosterSummonDefIds: { string } = {}
+local activeSummonEntityId: string? = nil
+local benchSummonEntityIds: { string } = {}
+local switchCooldownRemaining = 0
+local switchEnergyCost = 1
 local cardSoloIntroSerial: { [string]: number } = {}
 --- After reset: first server snapshot with cards triggers batch deck draw (like opening deal).
 local openingDeckIntroPending = true
@@ -165,6 +177,11 @@ local function getBattleView(): BattleView
 		summons = summons,
 		summonByEntityId = summonByEntityId,
 		summonHealIdSet = summonHealIdSet,
+		rosterSummonDefIds = rosterSummonDefIds,
+		activeSummonEntityId = activeSummonEntityId,
+		benchSummonEntityIds = benchSummonEntityIds,
+		switchCooldownRemaining = switchCooldownRemaining,
+		switchEnergyCost = switchEnergyCost,
 	}
 end
 
@@ -231,6 +248,11 @@ local function resetBattle()
 	summons = {}
 	summonByEntityId = {}
 	summonHealIdSet = {}
+	rosterSummonDefIds = {}
+	activeSummonEntityId = nil
+	benchSummonEntityIds = {}
+	switchCooldownRemaining = 0
+	switchEnergyCost = 1
 	cardSoloIntroSerial = {}
 	openingDeckIntroPending = true
 	notify()
@@ -257,6 +279,7 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 			label = c.label,
 			cost = c.cost,
 			targetMode = c.targetMode,
+			sourceGeneratorId = c.sourceGeneratorId,
 		}
 	end
 	cards = nextCards
@@ -400,6 +423,23 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 		summons = {}
 		summonByEntityId = {}
 		summonHealIdSet = {}
+	end
+
+	local roster = payload.summonRoster
+	if roster then
+		rosterSummonDefIds = if roster.rosterSummonDefIds then table.clone(roster.rosterSummonDefIds) else {}
+		activeSummonEntityId = roster.activeSummonEntityId
+		benchSummonEntityIds = if roster.benchSummonEntityIds then table.clone(roster.benchSummonEntityIds) else {}
+		switchCooldownRemaining = if typeof(roster.switchCooldownRemaining) == "number"
+			then math.max(0, roster.switchCooldownRemaining)
+			else 0
+		switchEnergyCost = if typeof(roster.switchEnergyCost) == "number" then math.max(0, roster.switchEnergyCost) else 1
+	else
+		rosterSummonDefIds = {}
+		activeSummonEntityId = nil
+		benchSummonEntityIds = {}
+		switchCooldownRemaining = 0
+		switchEnergyCost = 1
 	end
 
 	notify()

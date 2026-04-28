@@ -1,15 +1,20 @@
 --[[
 	Per-player battle session: energy regen, opening hand, two generators (character + summon pools),
 	encounter HP with enemyMonster modifiers, spell cooldowns (server time), play validation.
+
+	Battle **start** uses fixed `BATTLE_START_ENERGY` + `BATTLE_START_DRAW_COUNT` (not "fill all hand slots"),
+	so larger `handMax` from equipment does not change the opening 3 energy / 4 cards baseline.
 ]]
 
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
 
 local Sift = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("sift"))
 
 local Types = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("Types"))
+local PrdCoin = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("PrdCoin"))
 local EffectiveStats = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("EffectiveStats"))
 local CatalogIndex = require(script.Parent.Parent:WaitForChild("Data"):WaitForChild("Battle"):WaitForChild("CatalogIndex"))
 local ModifierDefs = CatalogIndex.ModifierDefs
@@ -24,7 +29,7 @@ local HandService = require(script.Parent:WaitForChild("Cards"):WaitForChild("Ha
 local CardManager = require(script.Parent:WaitForChild("Cards"):WaitForChild("CardManager"))
 local SkillManager = require(script.Parent:WaitForChild("SkillManager"))
 local BattleTargetResolver = require(script.Parent:WaitForChild("Targeting"):WaitForChild("TargetResolver"))
-local OptionalMocktestTargetHook = require(script.Parent:WaitForChild("Targeting"):WaitForChild("OptionalMocktestTargetHook"))
+local SummonSwitchCooldown = require(script.Parent:WaitForChild("SummonSwitchCooldown"))
 local GeneratorBuild = require(script.Parent:WaitForChild("Summons"):WaitForChild("GeneratorBuild"))
 local EquipmentDefs = CatalogIndex.EquipmentDefs
 local PlayerProfileSheet = require(script.Parent:WaitForChild("PlayerProfileSheet"))
@@ -83,6 +88,10 @@ export type BattleSession = {
 	enemyByTargetId: { [string]: Types.EnemySnapshot },
 	summons: { Types.SummonSnapshot },
 	summonById: { [string]: Types.SummonSnapshot },
+	rosterSummonDefIds: { string },
+	activeSummonEntityId: string?,
+	benchSummonEntityIds: { string },
+	switchEnergyCost: number,
 	devBypassOwnership: boolean,
 	ownedCardIdSet: any,
 	spellCooldownUntil: { [string]: number },
@@ -102,6 +111,15 @@ export type BattleSession = {
 local BattleSession = {}
 BattleSession.__index = BattleSession
 local DEFAULT_MONSTER_ATTACK_ANIMATION_SEC = 0.45
+local PET_GENERATOR_ID = "pool_pet"
+local CHARACTER_GENERATOR_ID = "pool_character"
+local DEFAULT_SWITCH_ENERGY_COST = 1
+
+--- Battle **open** only: fixed values so roster/switch logic and larger `handMax` never change this baseline.
+local BATTLE_START_ENERGY = 3
+local BATTLE_START_DRAW_COUNT = 4
+--- Nominal chance each opening card is drawn from the summon (pet) pool vs character pool (PRD smooths streaks).
+local OPENING_SUMMON_POOL_NOMINAL = 0.5
 
 local function cloneCards(cards: { Types.CardInstance }): { Types.CardInstance }
 	local out = table.create(#cards)
@@ -113,6 +131,8 @@ local function cloneCards(cards: { Types.CardInstance }): { Types.CardInstance }
 			label = c.label,
 			cost = c.cost,
 			targetMode = if cardDef and typeof(cardDef.targetMode) == "string" then cardDef.targetMode else nil,
+			sourceGeneratorId = c.sourceGeneratorId,
+			summonOwnerEntityId = c.summonOwnerEntityId,
 		}
 	end
 	return out
@@ -130,6 +150,15 @@ local function buildUnionPool(generators: { GeneratorRuntime }): { string }
 		end
 	end
 	return out
+end
+
+local function generatorPoolDefIds(generators: { GeneratorRuntime }, generatorId: string): { string }
+	for _, g in generators do
+		if g.generatorId == generatorId then
+			return g.poolDefIds
+		end
+	end
+	return {}
 end
 
 local function appendModifierInstancesFromEquipment(
@@ -183,6 +212,135 @@ local function filterCharacterPool(
 	return out
 end
 
+--- Drops unknown ids (summon data can drift from CardDefs); keeps order, dedupes.
+local function filterDefIdsToCatalog(
+	catalog: { get: (string) -> any? },
+	ids: { string },
+	context: string
+): { string }
+	local out: { string } = {}
+	local seen: { [string]: boolean } = {}
+	for _, id in ids do
+		if type(id) ~= "string" or id == "" or seen[id] then
+			continue
+		end
+		seen[id] = true
+		if catalog.get(id) then
+			table.insert(out, id)
+		else
+			warn(('[BattleSession] %s: skipped unknown card def "%s"'):format(context, id))
+		end
+	end
+	return out
+end
+
+local function resolveRosterLoadout(mockSheet: PlayerProfileSheet.PlayerBattleSheet): { string }
+	local out: { string } = {}
+	local seen: { [string]: boolean } = {}
+	local source = mockSheet.summonLoadoutIds
+	if source then
+		for _, summonDefId in source do
+			if type(summonDefId) == "string" and summonDefId ~= "" and not seen[summonDefId] then
+				seen[summonDefId] = true
+				table.insert(out, summonDefId)
+				if #out >= 3 then
+					break
+				end
+			end
+		end
+	end
+	local active = mockSheet.activeSummonId
+	if #out == 0 and type(active) == "string" and active ~= "" then
+		table.insert(out, active)
+	elseif type(active) == "string" and active ~= "" then
+		local found = false
+		for _, id in out do
+			if id == active then
+				found = true
+				break
+			end
+		end
+		if not found and #out < 3 then
+			table.insert(out, 1, active)
+			if #out > 3 then
+				table.remove(out)
+			end
+		end
+	end
+	return out
+end
+
+local function rebuildBenchEntityIds(self: BattleSession)
+	local nextBench: { string } = {}
+	for _, row in self.summons do
+		if row.summonEntityId ~= self.activeSummonEntityId then
+			table.insert(nextBench, row.summonEntityId)
+		end
+	end
+	self.benchSummonEntityIds = nextBench
+end
+
+local function refreshPetGeneratorFromActiveSummon(self: BattleSession)
+	local activeEntityId = self.activeSummonEntityId
+	if not activeEntityId then
+		return
+	end
+	local activeRow = self.summonById[activeEntityId]
+	if not activeRow then
+		return
+	end
+	local sdef = SummonDefs.get(activeRow.summonDefId)
+	if not sdef then
+		return
+	end
+	for _, g in self.generators do
+		if g.generatorId == PET_GENERATOR_ID then
+			local nextCycle = (sdef :: any).defaultCycleDuration
+			local nextPool = (sdef :: any).poolCardIds
+			g.label = sdef.label
+			g.cycleDuration = if type(nextCycle) == "number" and nextCycle > 0 then nextCycle else g.cycleDuration
+			if type(nextPool) == "table" and #nextPool > 0 then
+				local filtered = filterDefIdsToCatalog(self.catalog, nextPool, ('petGen refresh "%s"'):format(sdef.id))
+				if #filtered > 0 then
+					g.poolDefIds = filtered
+				else
+					warn(
+						('[BattleSession] petGen refresh "%s": all pool ids invalid; falling back to full catalog'):format(
+							sdef.id
+						)
+					)
+					g.poolDefIds = filterDefIdsToCatalog(self.catalog, self.catalog.allDefIds(), "petGen catalog fallback")
+				end
+			end
+			g.progress01 = 0
+			g.armed = false
+			break
+		end
+	end
+end
+
+local function currentActiveSummonDefId(self: BattleSession): string?
+	local activeEntityId = self.activeSummonEntityId
+	if not activeEntityId then
+		return nil
+	end
+	local row = self.summonById[activeEntityId]
+	if not row then
+		return nil
+	end
+	return row.summonDefId
+end
+
+local function buildPoolSet(pool: { string }?): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	if pool then
+		for _, defId in pool do
+			out[defId] = true
+		end
+	end
+	return out
+end
+
 function BattleSession.new(
 	player: Player,
 	catalog: any,
@@ -207,8 +365,10 @@ function BattleSession.new(
 		characterPool = catalog.allDefIds()
 	end
 
+	local rosterSummonDefIds = resolveRosterLoadout(mockSheet)
+	local generatorSummonDefId = if #rosterSummonDefIds > 0 then rosterSummonDefIds[1] else mockSheet.activeSummonId
 	local genConfigs = GeneratorBuild.build({
-		activeSummonId = mockSheet.activeSummonId,
+		activeSummonId = generatorSummonDefId,
 		characterPoolCardIds = characterPool,
 	})
 
@@ -347,9 +507,10 @@ function BattleSession.new(
 
 	local summons: { Types.SummonSnapshot } = {}
 	local summonById: { [string]: Types.SummonSnapshot } = {}
-	local activeSummonId = mockSheet.activeSummonId
-	if type(activeSummonId) == "string" and activeSummonId ~= "" then
-		local sdef = SummonDefs.get(activeSummonId)
+	local activeSummonEntityId: string? = nil
+	local preferredActiveDefId = generatorSummonDefId
+	for _, summonDefId in rosterSummonDefIds do
+		local sdef = SummonDefs.get(summonDefId)
 		if sdef then
 			local hpM = (sdef :: any).combatHpMax
 			local hpMax = if type(hpM) == "number" then math.max(1, math.floor(hpM)) else 100
@@ -367,7 +528,13 @@ function BattleSession.new(
 			}
 			table.insert(summons, row)
 			summonById[sumId] = row
+			if not activeSummonEntityId and sdef.id == preferredActiveDefId then
+				activeSummonEntityId = sumId
+			end
 		end
+	end
+	if not activeSummonEntityId and #summons > 0 then
+		activeSummonEntityId = summons[1].summonEntityId
 	end
 
 	local self = setmetatable({
@@ -379,7 +546,7 @@ function BattleSession.new(
 		drawWave = 0,
 		hand = HandService.new(handMax),
 		catalog = catalog,
-		currentEnergy = mockSheet.startingEnergy,
+		currentEnergy = BATTLE_START_ENERGY,
 		maxEnergy = mockSheet.maxEnergy,
 		regenPeriod = mockSheet.regenPeriod,
 		nextEnergyServerTime = 0,
@@ -391,6 +558,10 @@ function BattleSession.new(
 		enemyByTargetId = enemyByTargetId,
 		summons = summons,
 		summonById = summonById,
+		rosterSummonDefIds = rosterSummonDefIds,
+		activeSummonEntityId = activeSummonEntityId,
+		benchSummonEntityIds = {},
+		switchEnergyCost = DEFAULT_SWITCH_ENERGY_COST,
 		devBypassOwnership = mockSheet.devBypassOwnership,
 		ownedCardIdSet = ownedSet,
 		spellCooldownUntil = {},
@@ -405,6 +576,8 @@ function BattleSession.new(
 		rewardClaimedByTargetId = {},
 		onEnemyDefeated = if opts then opts.onEnemyDefeated else nil,
 	}, BattleSession)
+	rebuildBenchEntityIds(self)
+	refreshPetGeneratorFromActiveSummon(self)
 
 	self:_fillOpeningHand()
 	self.seq += 1
@@ -503,22 +676,156 @@ function BattleSession:addEnemyTarget(enemyRow: Types.EnemySnapshot): boolean
 end
 
 function BattleSession:_fillOpeningHand()
-	local pool = buildUnionPool(self.generators)
-	if #pool == 0 then
-		return
+	local rawUnion = buildUnionPool(self.generators)
+	local fallbackUnion = filterDefIdsToCatalog(self.catalog, rawUnion, "openingHand union")
+	local charPool = filterDefIdsToCatalog(
+		self.catalog,
+		generatorPoolDefIds(self.generators, CHARACTER_GENERATOR_ID),
+		"openingHand char"
+	)
+	local petPool = filterDefIdsToCatalog(
+		self.catalog,
+		generatorPoolDefIds(self.generators, PET_GENERATOR_ID),
+		"openingHand pet"
+	)
+	local charSet: { [string]: boolean } = {}
+	local petSet: { [string]: boolean } = {}
+	for _, g in self.generators do
+		if g.generatorId == CHARACTER_GENERATOR_ID then
+			charSet = buildPoolSet(g.poolDefIds)
+		elseif g.generatorId == PET_GENERATOR_ID then
+			petSet = buildPoolSet(g.poolDefIds)
+		end
 	end
-	while self.hand:emptySlots() > 0 do
-		local defId = CardManager.pickRandomDefId(pool)
-		if not defId then
+	local prd = if #charPool > 0 and #petPool > 0 then PrdCoin.new(OPENING_SUMMON_POOL_NOMINAL) else nil
+	local fromChar, fromPet = 0, 0
+	local toDeal = math.min(BATTLE_START_DRAW_COUNT, self.hand.handMax)
+	local nilCreates = 0
+	local attempts = 0
+	local maxAttempts = math.max(toDeal * 8, 32)
+	while #self.hand.cards < toDeal and self.hand:emptySlots() > 0 and attempts < maxAttempts do
+		attempts += 1
+		local usePet: boolean
+		if #petPool == 0 and #charPool == 0 then
+			break
+		elseif #petPool == 0 then
+			usePet = false
+		elseif #charPool == 0 then
+			usePet = true
+		else
+			usePet = prd ~= nil and PrdCoin.roll(prd)
+		end
+		local sourcePool = if usePet then petPool else charPool
+		if #sourcePool == 0 then
+			sourcePool = if usePet then charPool else petPool
+			usePet = not usePet
+		end
+		if #sourcePool == 0 then
+			sourcePool = fallbackUnion
+		end
+		if #sourcePool == 0 then
+			sourcePool = filterDefIdsToCatalog(self.catalog, self.catalog.allDefIds(), "openingHand catalog fallback")
+		end
+		if #sourcePool == 0 then
+			warn("[BattleSession] openingHand: no drawable card defs (empty catalog?)")
 			break
 		end
-		local card = CardManager.createInstanceFromDef(self.catalog, defId)
-		if not card then
+		local defId = CardManager.pickRandomDefId(sourcePool)
+		if not defId then
+			warn("[BattleSession] openingHand: pickRandomDefId returned nil (empty pool during deal)")
 			break
+		end
+		local inPet = petSet[defId] == true
+		local inChar = charSet[defId] == true
+		if sourcePool == petPool then
+			fromPet += 1
+		elseif sourcePool == charPool then
+			fromChar += 1
+		else
+			-- Union / full-catalog fallback: attribute count by membership.
+			if inPet and not inChar then
+				fromPet += 1
+			else
+				fromChar += 1
+			end
+		end
+		local meta: { sourceGeneratorId: string?, summonOwnerEntityId: string? }
+		if sourcePool == petPool then
+			-- Chosen summon pool for this draw: tag as pet for UI + switch, even if def also exists in character pool.
+			meta = { sourceGeneratorId = PET_GENERATOR_ID, summonOwnerEntityId = self.activeSummonEntityId }
+		elseif sourcePool == charPool then
+			meta = { sourceGeneratorId = CHARACTER_GENERATOR_ID, summonOwnerEntityId = nil }
+		else
+			-- Union / full-catalog fallback only: infer by membership (overlap → character).
+			if inPet and not inChar then
+				meta = { sourceGeneratorId = PET_GENERATOR_ID, summonOwnerEntityId = self.activeSummonEntityId }
+			elseif inChar and not inPet then
+				meta = { sourceGeneratorId = CHARACTER_GENERATOR_ID, summonOwnerEntityId = nil }
+			elseif inPet and inChar then
+				meta = { sourceGeneratorId = CHARACTER_GENERATOR_ID, summonOwnerEntityId = nil }
+			else
+				meta = { sourceGeneratorId = CHARACTER_GENERATOR_ID, summonOwnerEntityId = nil }
+			end
+		end
+		local card = CardManager.createInstanceFromDef(self.catalog, defId, meta)
+		if not card then
+			nilCreates += 1
+			warn(('[BattleSession] openingHand: createInstanceFromDef nil for "%s" (unexpected after filter)'):format(defId))
+			continue
 		end
 		if not self.hand:tryAddOne(card) then
+			if RunService:IsStudio() then
+				print("[BattleSession] openingHand: tryAddOne failed (hand full?)")
+			end
 			break
 		end
+	end
+	if attempts >= maxAttempts and #self.hand.cards < toDeal then
+		warn(
+			("[BattleSession] openingHand: hit maxAttempts=%d (possible infinite-miss loop) got=%d want=%d"):format(
+				maxAttempts,
+				#self.hand.cards,
+				toDeal
+			)
+		)
+	end
+	local got = #self.hand.cards
+	if toDeal > 0 and got < toDeal then
+		warn(
+			("[BattleSession] openingHand SHORT want=%d got=%d handMax=%d charPool=%d petPool=%d rawUnion=%d nilCreates=%d attempts=%d session=%s"):format(
+				toDeal,
+				got,
+				self.hand.handMax,
+				#charPool,
+				#petPool,
+				#rawUnion,
+				nilCreates,
+				attempts,
+				self.battleSessionId
+			)
+		)
+	elseif RunService:IsStudio() and toDeal > 0 then
+		local taggedPet, taggedChar = 0, 0
+		for _, c in self.hand.cards do
+			if c.sourceGeneratorId == PET_GENERATOR_ID then
+				taggedPet += 1
+			else
+				taggedChar += 1
+			end
+		end
+		print(
+			("[BattleSession] openingHand ok want=%d got=%d branchChar=%d branchPet=%d taggedChar=%d taggedPet=%d charPool=%d petPool=%d session=%s"):format(
+				toDeal,
+				got,
+				fromChar,
+				fromPet,
+				taggedChar,
+				taggedPet,
+				#charPool,
+				#petPool,
+				self.battleSessionId
+			)
+		)
 	end
 end
 
@@ -527,6 +834,7 @@ function BattleSession:destroy()
 end
 
 function BattleSession:buildSnapshot(): Types.BattleStatePayload
+	local switchCooldownRemaining = SummonSwitchCooldown.remainingSec(self.player)
 	local empty = self.hand:emptySlots()
 	local wheels: { Types.GeneratorWheelSnapshot } = table.create(#self.generators)
 	for _, g in self.generators do
@@ -577,6 +885,13 @@ function BattleSession:buildSnapshot(): Types.BattleStatePayload
 		},
 		spellCooldowns = if #spellRows > 0 then spellRows else nil,
 		summons = if #self.summons > 0 then self.summons else nil,
+		summonRoster = {
+			rosterSummonDefIds = self.rosterSummonDefIds,
+			activeSummonEntityId = self.activeSummonEntityId,
+			benchSummonEntityIds = self.benchSummonEntityIds,
+			switchCooldownRemaining = switchCooldownRemaining,
+			switchEnergyCost = self.switchEnergyCost,
+		},
 	}
 end
 
@@ -650,6 +965,10 @@ function BattleSession:_deliverArmedGenerator(g: GeneratorRuntime): boolean
 	local card = CardManager.createInstanceFromDef(self.catalog, defId)
 	if not card then
 		return false
+	end
+	card.sourceGeneratorId = g.generatorId
+	if g.generatorId == PET_GENERATOR_ID then
+		card.summonOwnerEntityId = self.activeSummonEntityId
 	end
 	if not self.hand:tryAddOne(card) then
 		return false
@@ -748,6 +1067,86 @@ end
 
 export type PlayResult = { ok: boolean, reason: string? }
 
+function BattleSession:trySwitchSummon(targetSummonEntityId: string): PlayResult
+	if type(targetSummonEntityId) ~= "string" or targetSummonEntityId == "" then
+		return { ok = false, reason = "bad_switch_payload" }
+	end
+	if self.playerDefeated or self.playerHpCurrent <= 0 then
+		return { ok = false, reason = "player_defeated" }
+	end
+	if self.activeSummonEntityId == targetSummonEntityId then
+		return { ok = false, reason = "already_active" }
+	end
+	local targetRow = self.summonById[targetSummonEntityId]
+	if not targetRow then
+		return { ok = false, reason = "summon_not_found" }
+	end
+	if targetRow.hpCurrent <= 0 then
+		return { ok = false, reason = "summon_unavailable" }
+	end
+	if self.currentEnergy < self.switchEnergyCost then
+		return { ok = false, reason = "not_enough_energy_for_switch" }
+	end
+
+	local oldActiveEntityId = self.activeSummonEntityId
+
+	self.currentEnergy -= self.switchEnergyCost
+	self.activeSummonEntityId = targetSummonEntityId
+	rebuildBenchEntityIds(self)
+	refreshPetGeneratorFromActiveSummon(self)
+
+	--- Only cards tied to the outgoing active summon (exact count = redraw from new summon pool).
+	local removedCount = 0
+	do
+		local kept: { Types.CardInstance } = {}
+		for _, card in self.hand.cards do
+			local ownedByOldActive = oldActiveEntityId ~= nil and card.summonOwnerEntityId == oldActiveEntityId
+			if ownedByOldActive then
+				removedCount += 1
+			else
+				table.insert(kept, card)
+			end
+		end
+		self.hand.cards = kept
+	end
+
+	if removedCount > 0 then
+		local activeDefId = currentActiveSummonDefId(self)
+		local activeDef = if activeDefId then SummonDefs.get(activeDefId) else nil
+		local rawPool = if activeDef and type((activeDef :: any).poolCardIds) == "table" then (activeDef :: any).poolCardIds else nil
+		local activePool = if rawPool and #rawPool > 0
+			then filterDefIdsToCatalog(self.catalog, rawPool, ("switch redraw %s"):format(activeDefId or "?"))
+			else nil
+		if rawPool and #rawPool > 0 and (not activePool or #activePool == 0) then
+			warn(
+				('[BattleSession] switch redraw: summon "%s" pool had no valid catalog defs'):format(activeDefId or "?")
+			)
+		end
+		if activePool and #activePool > 0 then
+			for _ = 1, removedCount do
+				if self.hand:emptySlots() <= 0 then
+					break
+				end
+				local defId = CardManager.pickRandomDefId(activePool)
+				if not defId then
+					break
+				end
+				local card = CardManager.createInstanceFromDef(self.catalog, defId, {
+					sourceGeneratorId = PET_GENERATOR_ID,
+					summonOwnerEntityId = self.activeSummonEntityId,
+				})
+				if not card or not self.hand:tryAddOne(card) then
+					break
+				end
+			end
+		end
+	end
+
+	self:_scheduleEnergyRegenIfNeeded()
+	self.seq += 1
+	return { ok = true }
+end
+
 --- Total effective damage applied to one target (shield absorption + HP lost).
 function BattleSession:_applyDamageToTarget(target: Types.EnemySnapshot, rawDamage: number): number
 	local incoming = math.max(0, rawDamage)
@@ -835,9 +1234,6 @@ function BattleSession:tryPlayCard(
 		allowKinds = allowKinds,
 	}
 	local resolvedTarget = BattleTargetResolver.resolve(resolveParams)
-	if not resolvedTarget then
-		resolvedTarget = OptionalMocktestTargetHook.tryResolve(resolveParams)
-	end
 	if not resolvedTarget then
 		return { ok = false, reason = "bad_target" }
 	end

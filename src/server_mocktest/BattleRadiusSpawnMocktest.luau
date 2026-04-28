@@ -1,22 +1,20 @@
 --[[
-	Temporary mocktest utility (dev Rojo tree only — see production.project.json):
+	Temporary mocktest wiring (dev Rojo tree only — see production.project.json):
 	- Listens for BattleRadiusSpawnMocktest remote
-	- Spawns a ring of CollectionService-tagged `battleradius` markers around requesting player
+	- Delegates marker geometry to `Shared.Mocktest.MocktestBattleRadiusMarkers`
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Janitor = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("janitor"))
 local MocktestPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
+local MocktestBattleRadiusMarkers = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mocktest"):WaitForChild("MocktestBattleRadiusMarkers")
+)
 
 local REMOTE_NAME = "BattleRadiusSpawnMocktest"
-local BATTLERADIUS_TAG = "battleradius"
-local DEFAULT_ZONE_ID = "zone_forest_1"
-local MARKER_COUNT = 6
-local RADIUS = 14
 
 local rootFolder: Folder? = nil
 local spawnedByPlayer: { [Player]: { BasePart } } = {}
@@ -35,7 +33,7 @@ local function ensureRootFolder(): Folder
 	created.Name = "MocktestBattleRadiusMarkers"
 	created.Parent = Workspace
 	rootFolder = created
-	return created
+	return folder
 end
 
 local function clearPlayerMarkers(player: Player)
@@ -70,35 +68,10 @@ local function spawnForPlayer(player: Player)
 	end
 
 	clearPlayerMarkers(player)
-	local out: { BasePart } = {}
 	local folder = ensureRootFolder()
 	local center = hrp.Position
-
-	for i = 1, MARKER_COUNT do
-		local angle = ((i - 1) / MARKER_COUNT) * math.pi * 2
-		local offset = Vector3.new(math.cos(angle) * RADIUS, 0, math.sin(angle) * RADIUS)
-		local pos = center + offset
-
-		local p = Instance.new("Part")
-		p.Name = ("MocktestBattleRadius_%d"):format(i)
-		p.Anchored = true
-		p.CanCollide = false
-		p.Size = Vector3.new(2.5, 8, 2.5)
-		p.Material = Enum.Material.Neon
-		p.Color = Color3.fromRGB(163, 106, 255)
-		p.Shape = Enum.PartType.Cylinder
-		p.Orientation = Vector3.new(0, 0, 90)
-		p.CFrame = CFrame.new(pos + Vector3.new(0, 4, 0))
-		p:SetAttribute("ZoneId", DEFAULT_ZONE_ID)
-		p:SetAttribute("MocktestBattleRadius", true)
-		p:SetAttribute("MocktestOwnerUserId", player.UserId)
-		p.Parent = folder
-
-		CollectionService:AddTag(p, BATTLERADIUS_TAG)
-		table.insert(out, p)
-	end
-
-	spawnedByPlayer[player] = out
+	local parts = MocktestBattleRadiusMarkers.createRingMarkers(folder, center, player.UserId, nil)
+	spawnedByPlayer[player] = parts
 end
 
 local BattleRadiusSpawnMocktest = {}
@@ -108,7 +81,7 @@ function BattleRadiusSpawnMocktest.start()
 	local remote = ReplicatedStorage:WaitForChild(REMOTE_NAME) :: RemoteEvent
 
 	janitor:Add(remote.OnServerEvent:Connect(function(player: Player)
-		if not MocktestPolicy.enabled() then
+		if not MocktestPolicy.enabled() or not MocktestPolicy.featureEnabled(MocktestPolicy.Features.BattleRadiusSpawn) then
 			return
 		end
 		spawnForPlayer(player)

@@ -54,15 +54,19 @@ local function blendedPickRayOriginDir(cam: Camera, screenPx: Vector2): (Vector3
 	return origin, direction
 end
 
-local function buildRaycastIgnore(excludeLocalCharacter: boolean?): { Instance }
+--- When `includeSmoothSummonVisuals` is true, `_SummonVisualSmoothLocal` is **not** excluded so rays can hit
+--- local `CanQuery` mesh tagged `ally` (`SummonVisualSmoother`). Default false keeps prior behavior for pierce-to-orb targeting.
+local function buildRaycastIgnore(excludeLocalCharacter: boolean?, includeSmoothSummonVisuals: boolean?): { Instance }
 	local ignore: { Instance } = {}
 	local localCharacter = Players.LocalPlayer.Character
 	if excludeLocalCharacter ~= false and localCharacter then
 		table.insert(ignore, localCharacter)
 	end
-	local smoothLocal = Workspace:FindFirstChild(SMOOTH_SUMMON_FOLDER)
-	if smoothLocal then
-		table.insert(ignore, smoothLocal)
+	if includeSmoothSummonVisuals ~= true then
+		local smoothLocal = Workspace:FindFirstChild(SMOOTH_SUMMON_FOLDER)
+		if smoothLocal then
+			table.insert(ignore, smoothLocal)
+		end
 	end
 	return ignore
 end
@@ -146,7 +150,8 @@ end
 function ClientTargetSystem.raycastUnderMouse(
 	screenPos: any,
 	maxDistance: number,
-	excludeLocalCharacter: boolean?
+	excludeLocalCharacter: boolean?,
+	includeSmoothSummonVisuals: boolean?
 ): BasePart?
 	local cam = Workspace.CurrentCamera
 	if not cam then
@@ -156,7 +161,7 @@ function ClientTargetSystem.raycastUnderMouse(
 	local origin, direction = blendedPickRayOriginDir(cam, mouse)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = buildRaycastIgnore(excludeLocalCharacter)
+	params.FilterDescendantsInstances = buildRaycastIgnore(excludeLocalCharacter, includeSmoothSummonVisuals)
 	local ray = Workspace:Raycast(origin, direction * maxDistance, params)
 	local part = if ray then ray.Instance else nil
 	if not part or not part:IsA("BasePart") then

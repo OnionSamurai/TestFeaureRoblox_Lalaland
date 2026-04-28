@@ -47,21 +47,21 @@ local SessionStoreContext = require(script.Parent:WaitForChild("SessionStoreCont
 local ClientTargetSystem = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("Targeting"):WaitForChild("ClientTargetSystem")
 )
-local OptionalMocktestClientHooks = require(script.Parent:WaitForChild("OptionalMocktestClientHooks"))
+local AllyTaggedSummonPickClient = require(script.Parent:WaitForChild("AllyTaggedSummonPickClient"))
 
 local MonsterEncounterHost = require(script.Parent:WaitForChild("MonsterEncounterHost"))
 
---- Client-only smooth orb (`SummonVisualSmoother`); server orb uses `LocalTransparencyModifier = 1` so Highlight must use this.
+--- Client-only smooth summon display (`SummonVisualSmoother` clone or sphere); server anchor uses `LocalTransparencyModifier = 1` so Highlight uses this.
 local function summonSmoothGhostForHighlight(entityId: string): Instance?
 	local smooth = Workspace:FindFirstChild("_SummonVisualSmoothLocal")
 	if not smooth then
 		return nil
 	end
-	local byName = smooth:FindFirstChild("SummonSmooth_" .. entityId)
+	local byName = smooth:FindFirstChild("SummonSmooth_" .. entityId, true)
 	if byName then
 		return byName
 	end
-	for _, ch in smooth:GetChildren() do
+	for _, ch in smooth:GetDescendants() do
 		local a = ch:GetAttribute("SummonEntityId")
 		if typeof(a) == "string" and a == entityId then
 			return ch
@@ -951,7 +951,7 @@ local function HandApp()
 					Config.DRAG_RAY_LENGTH
 				)
 				if not allyTarget and not summonPick then
-					allyTarget = OptionalMocktestClientHooks.tryResolveAllyTaggedWorldUnderMouse(
+					allyTarget = AllyTaggedSummonPickClient.tryResolveAllyTaggedSummonUnderMouse(
 						screenPos,
 						battle,
 						Config.DRAG_RAY_LENGTH
@@ -966,12 +966,17 @@ local function HandApp()
 						allyIsHumanoid = false,
 					}
 				elseif allyTarget then
-					playTargetPayload = {
+					local allyPl: { [string]: any } = {
 						selectionKind = "ally",
 						allyUserId = allyTarget.allyUserId,
 						allyWorldCenter = allyTarget.worldCenter,
 						allyIsHumanoid = allyTarget.isHumanoid,
 					}
+					local sumId = (allyTarget :: any).summonEntityId
+					if typeof(sumId) == "string" and sumId ~= "" then
+						allyPl.summonEntityId = sumId
+					end
+					playTargetPayload = allyPl
 				end
 			end
 			if not playTargetPayload and allowedKinds.self == true then
@@ -1135,6 +1140,8 @@ local function HandApp()
 			label = entry.label,
 
 			energyCost = entry.cost,
+
+			isPlayerPoolCard = entry.sourceGeneratorId == "pool_character",
 
 			affordable = affordable,
 

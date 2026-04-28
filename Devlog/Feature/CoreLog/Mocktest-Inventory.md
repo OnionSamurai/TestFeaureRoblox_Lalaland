@@ -2,7 +2,7 @@
 
 Reference list of **mocktest inputs**, **temporary mocktest scripts**, **environment policy**, and **supporting code paths** so we can find them later. Last updated: **2026-04-18** (ally-tag mocktest isolated; production **battle summon** unit is separate — see [Card-Summon-Battle-Core.md §2.6](Card-Summon-Battle-Core.md)).
 
-To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMocktest`, `battleradius`, `AllyTaggedWorldTargetMocktest`.
+To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMocktest`, `battleradius`, `AllyTaggedSummonPickClient`.
 
 ---
 
@@ -21,8 +21,6 @@ To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMockte
 
 - `src/server_mocktest/BattleRadiusSpawnMocktest.luau` — ignores `BattleRadiusSpawnMocktest` remote when disabled (only synced in dev Rojo profile).
 - `src/client_mocktest/BattleRadiusSpawnMocktest.client.luau` — script exits immediately when disabled (no `G` listener).
-- `src/client_mocktest/AllyTaggedWorldTargetMocktestClient.luau` — no tagged-`ally` pick when disabled.
-- `src/server_mocktest/AllyTaggedWorldTargetMocktestServer.luau` — no self-proxy world ally resolve when disabled.
 
 **Production live place**
 
@@ -45,14 +43,12 @@ To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMockte
 
 **Folders (`*_mocktest`)**
 
-- `src/client_mocktest/` — client-only mocktest scripts (battle-radius spawn input, ally-tag resolver, …).
+- `src/client_mocktest/` — client-only mocktest scripts (battle-radius spawn input, summon switch, highlight hover, …).
 - `src/server_mocktest/` — server-only mocktest (`MocktestEntry.server.luau` starts what must run at boot; other modules may be loaded lazily).
 
 **Production main tree (no mocktest payload fields)**
 
-- Shared targeting (`ClientTargetSystem`, `TargetPayloadSchema`, `TargetResolver`) handles **real** ally/enemy/self/free only.
-- `HandApp` uses `OptionalMocktestClientHooks` to call into `StarterPlayerScripts.Mocktest` **if that folder exists** (default Rojo only).
-- `BattleSession` uses `OptionalMocktestTargetHook` to call into `ServerScriptService.Mocktest` **if that folder exists**. In prod Rojo profiles without Mocktest, those hooks are no-ops and the ally-tag path **cannot** run.
+- Shared targeting (`ClientTargetSystem`, `TargetPayloadSchema`, `TargetResolver`) handles ally/enemy/self/free; ally summon mesh picks use **`AllyTaggedSummonPickClient`** + **`SummonVisualSmoother`** (`ally` tag on local smooth display). No mocktest bridge on `BattleSession`.
 
 **Remote**
 
@@ -74,24 +70,20 @@ To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMockte
 
 ---
 
-## Ally world-tag mocktest (isolated modules)
+## Ally summon targeting (production — not mocktest)
 
-Use CollectionService tag **`ally`** (singular) on a world model/part. Dev profile only.
+CollectionService tag **`ally`** on the **local player's** smooth summon clone (`SummonVisualSmoother`). **`AllyTaggedSummonPickClient`** ray-picks after `ClientTargetSystem`; **`HandApp`** sends `summonEntityId` + `allyWorldCenter`; **`TargetResolver`** resolves heal server-side.
 
-| Piece | Path | Role |
-|-------|------|------|
-| Client pick | `src/client_mocktest/AllyTaggedWorldTargetMocktestClient.luau` | After normal `ClientTargetSystem.resolveAllyTargetUnderMouse` misses: ray + tagged `ally` → payload shape `allyUserId = local player`, `allyIsHumanoid = false`, `allyWorldCenter` set. Gated by `MocktestPolicy`. |
-| Client bridge | `src/client/ui/CardHand/OptionalMocktestClientHooks.luau` | `require` of `StarterPlayerScripts.Mocktest.AllyTaggedWorldTargetMocktestClient` when folder exists. |
-| Server resolve | `src/server_mocktest/AllyTaggedWorldTargetMocktestServer.luau` | After main `TargetResolver.resolve` fails: accepts the self + non-humanoid + `allyWorldCenter` contract; gated by `MocktestPolicy`. |
-| Server bridge | `src/server/Battle/Targeting/OptionalMocktestTargetHook.luau` | `require` of `ServerScriptService.Mocktest.AllyTaggedWorldTargetMocktestServer` when folder exists. |
-| Session | `src/server/Battle/BattleSession.luau` | Calls optional hook only after main resolver returns nil. |
-| VFX | `src/client/ui/CardHand/BattleSkillVfxClient.luau` | Uses `resolvedAllyWorldCenter` when `resolvedAllyIsHumanoid == false` (works for any server-valid world anchor). |
-
-**Wire format:** there is **no** `mocktestAlliesTagHit` (or other mocktest-only) field on `BattlePlayCard` payloads — only normal ally fields with a tight server-side contract inside `server_mocktest`.
+| Piece | Path |
+|-------|------|
+| Client pick | `src/client/ui/CardHand/AllyTaggedSummonPickClient.luau` |
+| Smooth visual + tag | `src/client/bootstrap/SummonVisualSmoother.luau` |
+| Hand wiring | `src/client/ui/CardHand/HandApp.luau` |
+| Server | `src/server/Battle/Targeting/TargetResolver.luau` |
 
 ### Doc vs code (tag name)
 
-- Older devlog prose may say **`allies`**; **runtime** uses tag **`ally`** in `AllyTaggedWorldTargetMocktestClient.luau`.
+- Older devlog prose may say **`allies`**; **runtime** uses tag **`ally`** on summon mesh picks.
 
 ---
 
@@ -107,7 +99,5 @@ Use CollectionService tag **`ally`** (singular) on a world model/part. Dev profi
 mocktest
 Mocktest
 BattleRadiusSpawnMocktest
-AllyTaggedWorldTargetMocktest
-OptionalMocktestTargetHook
-OptionalMocktestClientHooks
+AllyTaggedSummonPickClient
 ```

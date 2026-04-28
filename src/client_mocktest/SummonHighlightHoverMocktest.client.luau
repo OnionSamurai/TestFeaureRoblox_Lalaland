@@ -9,6 +9,8 @@
 	in `SummonVisualSmoother`) so the outline reads as a normal part highlight.
 
 	Dev Rojo: `StarterPlayerScripts.Mocktest`.
+
+	Disable: Workspace `Mocktest_SummonHighlightHover` = false (`MocktestPolicy`).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -57,10 +59,7 @@ local function buildRaycastIgnore(): { Instance }
 	if char then
 		table.insert(ignore, char)
 	end
-	local smooth = Workspace:FindFirstChild(SMOOTH_SUMMON_FOLDER)
-	if smooth then
-		table.insert(ignore, smooth)
-	end
+	--- Include `_SummonVisualSmoothLocal`: `ally` is on the smooth clone (`SummonVisualSmoother`), not RS templates.
 	return ignore
 end
 
@@ -169,7 +168,7 @@ local function pickHighlightAdorneeUnderMouse(screenPx: Vector2): Instance?
 	return nil
 end
 
-if not MocktestPolicy.enabled() then
+if not MocktestPolicy.enabled() or not MocktestPolicy.featureEnabled(MocktestPolicy.Features.SummonHighlightHover) then
 	return
 end
 

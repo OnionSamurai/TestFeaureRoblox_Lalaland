@@ -10,8 +10,6 @@ local SummonFollowerConfig = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("SummonFollowerConfig")
 )
 
-export type SummonFollowMotionKind = "battle" | "ambient"
-
 local SummonFollowerLayout = {}
 
 function SummonFollowerLayout.hashSeed(id: string): number
@@ -33,14 +31,9 @@ function SummonFollowerLayout.wigglePhaseRad(id: string): number
 	return math.fmod(n * 0.6180339887498949, TAU)
 end
 
-function SummonFollowerLayout.computeIdealCFrame(
-	hrp: BasePart,
-	summonEntityId: string,
-	clock: number,
-	motionKind: SummonFollowMotionKind?
-): CFrame
+function SummonFollowerLayout.computeIdealCFrame(hrp: BasePart, summonEntityId: string, clock: number): CFrame
 	local cfg = SummonFollowerConfig.get()
-	local motion = if motionKind == "battle" then cfg.motionBattle else cfg.motionAmbient
+	local motion = cfg.motion
 	local look = hrp.CFrame.LookVector
 	local right = hrp.CFrame.RightVector
 	local up = hrp.CFrame.UpVector
@@ -67,8 +60,15 @@ function SummonFollowerLayout.computeIdealCFrame(
 		+ right * cfg.anchorRightStuds
 	local targetPos = basePos + drift + jitter
 
-	local lookAt = hrp.Position + up * cfg.lookAtUpStuds
-	return CFrame.lookAt(targetPos, lookAt)
+	-- Face with player yaw only: keep summon "front" aligned to player's front on Y axis.
+	-- This intentionally ignores pitch/roll from path/motion so orientation stays readable in combat.
+	local flatLook = Vector3.new(look.X, 0, look.Z)
+	if flatLook.Magnitude < 1e-6 then
+		flatLook = Vector3.new(0, 0, -1)
+	else
+		flatLook = flatLook.Unit
+	end
+	return CFrame.lookAt(targetPos, targetPos + flatLook, Vector3.yAxis)
 end
 
 return SummonFollowerLayout

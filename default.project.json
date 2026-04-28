@@ -9,6 +9,51 @@
       },
       "Packages": {
         "$path": "Packages"
+      },
+      "Assets": {
+        "$className": "Folder",
+        "Summons": {
+          "$className": "Folder",
+          "Base": {
+            "$className": "Folder",
+            "SummonA": {
+              "$className": "Model",
+              "Part": {
+                "$className": "Part",
+                "$properties": {
+                  "Anchored": true,
+                  "CanCollide": false,
+                  "Size": [2, 2.5, 2],
+                  "Color": [1, 0.55, 0.2]
+                }
+              }
+            },
+            "SummonB": {
+              "$className": "Model",
+              "Part": {
+                "$className": "Part",
+                "$properties": {
+                  "Anchored": true,
+                  "CanCollide": false,
+                  "Size": [2, 2.5, 2],
+                  "Color": [0.35, 0.75, 1]
+                }
+              }
+            },
+            "SummonC": {
+              "$className": "Model",
+              "Part": {
+                "$className": "Part",
+                "$properties": {
+                  "Anchored": true,
+                  "CanCollide": false,
+                  "Size": [2, 2.5, 2],
+                  "Color": [0.55, 0.85, 0.35]
+                }
+              }
+            }
+          }
+        }
       }
     },
 

@@ -9,7 +9,8 @@ local Types = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bat
 
 local function createInstanceFromDef(
 	catalog: { get: (string) -> { id: string, cost: number, label: string }? },
-	defId: string
+	defId: string,
+	meta: { sourceGeneratorId: string?, summonOwnerEntityId: string? }?
 ): Types.CardInstance?
 	local def = catalog.get(defId)
 	if not def then
@@ -20,6 +21,8 @@ local function createInstanceFromDef(
 		defId = def.id,
 		label = def.label,
 		cost = def.cost,
+		sourceGeneratorId = if meta then meta.sourceGeneratorId else nil,
+		summonOwnerEntityId = if meta then meta.summonOwnerEntityId else nil,
 	}
 end
 

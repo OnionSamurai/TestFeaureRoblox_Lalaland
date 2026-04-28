@@ -104,6 +104,7 @@ local function resolveAlly(sourcePlayer: Player, session: any, req: NormalizedTa
 			summonEntityId = sid,
 			allyUserId = ownerUid,
 			allyIsHumanoid = false,
+			allyWorldCenter = if typeof(req.allyWorldCenter) == "Vector3" then req.allyWorldCenter else nil,
 		}
 	end
 

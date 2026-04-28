@@ -8,7 +8,7 @@
 	(then figure-8 in right/back plus optional up-layer wiggle, then noise).
 ]]
 
---- Figure-8 tuning while following the player; **battle** vs **ambient** (out-of-battle companion) presets.
+--- Figure-8 tuning for the **world companion** anchor (same in and out of battle — avoids orbit snap at session boundaries).
 export type SummonFollowMotionPreset = {
 	fig8Speed: number,
 	fig8Amplitude: number,
@@ -23,10 +23,8 @@ export type SummonFollowerConfig = {
 	anchorRightStuds: number,
 	--- World look-at point: HRP.Position + up * this (studs) for CFrame.lookAt.
 	lookAtUpStuds: number,
-	--- Figure-8 when the summon is driven by **battle** session rows (`SummonWorldVisuals` battle loop).
-	motionBattle: SummonFollowMotionPreset,
-	--- Figure-8 when the summon is the **ambient** orb (player not in battle).
-	motionAmbient: SummonFollowMotionPreset,
+	--- Figure-8 for `SummonWorldVisuals` companion (battle + overworld share one curve for continuity).
+	motion: SummonFollowMotionPreset,
 	--- Secondary lobe strength (multiplier on sin(2t) term, 0–1 typical).
 	fig8SecondaryScale: number,
 	--- Vertical wiggle along character **up**: amplitude multiplier vs `fig8Amplitude` (0 = flat XZ-style loop only).
@@ -46,11 +44,7 @@ local defaults: SummonFollowerConfig = {
 	anchorBackStuds = 3.1,
 	anchorRightStuds = 4.35,
 	lookAtUpStuds = 1.35,
-	motionBattle = {
-		fig8Speed = 3.35,
-		fig8Amplitude = 0.15,
-	},
-	motionAmbient = {
+	motion = {
 		fig8Speed = 1.25,
 		fig8Amplitude = 2.15,
 	},

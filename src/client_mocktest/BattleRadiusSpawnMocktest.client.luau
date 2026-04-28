@@ -17,7 +17,7 @@ local remote = ReplicatedStorage:WaitForChild(REMOTE_NAME) :: RemoteEvent
 local janitor = Janitor.new()
 local lastFireAt = 0
 
-if not MocktestPolicy.enabled() then
+if not MocktestPolicy.enabled() or not MocktestPolicy.featureEnabled(MocktestPolicy.Features.BattleRadiusSpawn) then
 	return
 end
 

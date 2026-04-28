@@ -2,10 +2,16 @@
 	Starts mocktest-only server systems. Present only when syncing with default.project.json
 	(not production.project.json). Remotes are created by Server/Main (Remotes init).
 
-	Ally world-tag mocktest (`AllyTaggedWorldTargetMocktestServer`) is loaded lazily from
-	`BattleSession` via `OptionalMocktestTargetHook` — no start() here.
+	Ally-tag summon targeting is **production**: `AllyTaggedSummonPickClient` + `SummonVisualSmoother` (`ally` tag).
+
+	Per-feature off: `Workspace.Mocktest_BattleRadiusSpawn = false` (see `MocktestPolicy`).
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MocktestPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
 local BattleRadiusSpawnMocktest = require(script.Parent:WaitForChild("BattleRadiusSpawnMocktest"))
 
-BattleRadiusSpawnMocktest.start()
+if MocktestPolicy.featureEnabled(MocktestPolicy.Features.BattleRadiusSpawn) then
+	BattleRadiusSpawnMocktest.start()
+end

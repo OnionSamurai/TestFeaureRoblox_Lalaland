@@ -49,6 +49,11 @@ local ProfileStore = ProfileService.GetProfileStore(ProfileConfig.StoreName, {
 	Battle = {
 		equippedEquipmentIds = { "equip_xp_mentor_sigil" },
 		activeSummonId = "summon_starter_fox",
+		summonLoadoutIds = {
+			"summon_starter_fox",
+			"summon_ice_sprite",
+			"summon_stone_wisp",
+		},
 		ownedCardIds = {
 			"mock_strike",
 			"mock_guard",

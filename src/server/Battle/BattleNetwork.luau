@@ -13,6 +13,7 @@ local HttpService = game:GetService("HttpService")
 local ServerRoot = script.Parent.Parent
 local ProfileServiceBootstrap = require(ServerRoot:WaitForChild("bootstrap"):WaitForChild("Core"):WaitForChild("ProfileService"))
 local CatalogIndex = require(ServerRoot:WaitForChild("Data"):WaitForChild("Battle"):WaitForChild("CatalogIndex"))
+local SummonDefs = CatalogIndex.SummonDefs
 
 local BattleSession = require(script.Parent:WaitForChild("BattleSession"))
 local CardCatalog = require(script.Parent:WaitForChild("Cards"):WaitForChild("CardCatalog"))
@@ -23,6 +24,7 @@ local ProximityBattleBridge = require(script.Parent:WaitForChild("ProximityBattl
 local ReinforcementSelector = require(script.Parent:WaitForChild("Monsters"):WaitForChild("ReinforcementSelector"))
 local BattleTargetResolver = require(script.Parent:WaitForChild("Targeting"):WaitForChild("TargetResolver"))
 local SummonWorldVisuals = require(script.Parent:WaitForChild("SummonWorldVisuals"))
+local SummonSwitchCooldown = require(script.Parent:WaitForChild("SummonSwitchCooldown"))
 
 local PUSH_INTERVAL = 0.12
 local PLAY_COOLDOWN = 0.15
@@ -61,6 +63,83 @@ local buildSnapshotForParticipant: (sessionId: string, player: Player, session: 
 
 local function getRemote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild(name) :: RemoteEvent
+end
+
+--- Outside battle: set profile `activeSummonId` (no energy — battle session owns energy).
+local function tryOverworldSummonSwitch(player: Player, summonDefId: string): boolean
+	if typeof(summonDefId) ~= "string" or summonDefId == "" then
+		warn("[BattleNetwork] overworld switch: bad summon id", player.Name, typeof(summonDefId))
+		return false
+	end
+	if not SummonDefs.get(summonDefId) then
+		warn("[BattleNetwork] overworld switch: unknown summon def", player.Name, summonDefId)
+		return false
+	end
+	local sheet = BattleProfile.resolveBattleSheet(player, nil)
+	local loadout = sheet.summonLoadoutIds
+	if type(loadout) ~= "table" then
+		warn("[BattleNetwork] overworld switch: no loadout", player.Name)
+		return false
+	end
+	local allowed = false
+	for _, id in loadout do
+		if id == summonDefId then
+			allowed = true
+			break
+		end
+	end
+	if not allowed then
+		warn("[BattleNetwork] overworld switch: not in loadout", player.Name, summonDefId)
+		return false
+	end
+	if sheet.activeSummonId == summonDefId then
+		print(
+			("[BattleNetwork] overworld switch: no-op — profile already has activeSummonId=%s (client sent same def)"):format(
+				summonDefId
+			),
+			player.Name
+		)
+		return false
+	end
+	if not SummonSwitchCooldown.canSwitchNow(player) then
+		warn("[BattleNetwork] overworld switch: on global summon switch cooldown", player.Name)
+		return false
+	end
+	local profile = ProfileServiceBootstrap.Profiles[player]
+	if not profile then
+		warn("[BattleNetwork] overworld switch: no profile", player.Name)
+		return false
+	end
+	local battle = profile.Data.Battle
+	if type(battle) ~= "table" then
+		battle = {}
+		profile.Data.Battle = battle
+	end
+	battle.activeSummonId = summonDefId
+	SummonSwitchCooldown.noteSuccessfulSwitch(player)
+	print(("[BattleNetwork] overworld summon active -> %s (%s)"):format(player.Name, summonDefId))
+	return true
+end
+
+--- In battle, `BattleSwitchSummon` may send a **summon entity id** (`sum_...`) or the same **def id** (`summon_*`) used overworld.
+local function resolveInBattleSwitchEntityId(session: any, rawId: string): string?
+	if type(session.summonById) == "table" and (session.summonById :: { [string]: any })[rawId] then
+		return rawId
+	end
+	local summons = session.summons
+	if type(summons) ~= "table" then
+		return nil
+	end
+	local activeId = session.activeSummonEntityId
+	for _, row in summons :: { any } do
+		if type(row) == "table" and row.summonDefId == rawId and type(row.summonEntityId) == "string" then
+			local hp = row.hpCurrent
+			if type(hp) == "number" and hp > 0 and row.summonEntityId ~= activeId then
+				return row.summonEntityId
+			end
+		end
+	end
+	return nil
 end
 
 local function endSession(sessionId: string, reason: string)
@@ -593,6 +672,7 @@ local function start()
 	local battleEnterTest = getRemote("BattleEnterTest")
 	local battleExitTest = getRemote("BattleExitTest")
 	local battlePlayCard = getRemote("BattlePlayCard")
+	local battleSwitchSummon = getRemote("BattleSwitchSummon")
 	local battleCastSpell = getRemote("BattleCastSpell")
 	local battleStateUpdated = getRemote("BattleStateUpdated")
 
@@ -690,6 +770,71 @@ local function start()
 	janitor:Add(
 		battleExitTest.OnServerEvent:Connect(function(player: Player)
 			destroySession(player)
+		end),
+		"Disconnect"
+	)
+
+	janitor:Add(
+		battleSwitchSummon.OnServerEvent:Connect(function(player: Player, requestId: any, targetSummonId: any)
+			if typeof(requestId) ~= "string" or typeof(targetSummonId) ~= "string" then
+				warn("[BattleNetwork] switch ignored: bad payload types", player.Name)
+				return
+			end
+
+			local sid = sessionByPlayer[player]
+			local session = if sid then sessionsById[sid] else nil
+			if session and not session.destroyed then
+				if not sid or not (participantsBySession[sid] and participantsBySession[sid][player]) then
+					warn("[BattleNetwork] switch ignored: player not participant", player.Name, requestId)
+					return
+				end
+				if session.player ~= player then
+					warn("[BattleNetwork] switch ignored: only owner can switch", player.Name, requestId)
+					return
+				end
+				if not SummonSwitchCooldown.canSwitchNow(player) then
+					warn("[BattleNetwork] switch ignored: global summon switch cooldown", player.Name, requestId)
+					return
+				end
+
+				local entityId = resolveInBattleSwitchEntityId(session, targetSummonId) or targetSummonId
+				local result = session:trySwitchSummon(entityId)
+				if result.ok then
+					SummonSwitchCooldown.noteSuccessfulSwitch(player)
+					local activeRow = session.summonById[session.activeSummonEntityId]
+					local activeDef = if activeRow and type(activeRow.summonDefId) == "string" then activeRow.summonDefId else "?"
+					print(
+						("[BattleNetwork] summon switch success player=%s target=%s active=%s def=%s energy=%d"):format(
+							player.Name,
+							entityId,
+							tostring(session.activeSummonEntityId),
+							activeDef,
+							session.currentEnergy
+						)
+					)
+					SummonWorldVisuals.logBattleOrbTrace(player, session, "after_trySwitch_before_visual_sync", activeDef)
+					SummonWorldVisuals.syncCompanionVisualNow(player)
+					SummonWorldVisuals.logBattleOrbTrace(player, session, "after_visual_sync", activeDef)
+					--- Same idea as `overworld summon active ->` so Studio output clearly ties battle switch to profile def + world orb attrs.
+					local orbSummary = SummonWorldVisuals.getCompanionOrbAttrSummary(player)
+					print(
+						("[BattleNetwork] battle summon active -> %s (%s) | companion_orb %s"):format(
+							player.Name,
+							activeDef,
+							if orbSummary then orbSummary else "(no orb part yet)"
+						)
+					)
+					battleStateUpdated:FireClient(player, buildSnapshotForParticipant(sid, player, session))
+				else
+					warn("[BattleNetwork] summon switch rejected:", player.Name, result.reason, requestId, "raw=", targetSummonId)
+				end
+				return
+			end
+
+			--- No battle session: `targetSummonId` must be a summon **def** id (`summon_*`).
+			if not tryOverworldSummonSwitch(player, targetSummonId) then
+				--- Reasons are logged inside `tryOverworldSummonSwitch` (no-op / loadout / unknown / no profile).
+			end
 		end),
 		"Disconnect"
 	)
@@ -819,6 +964,7 @@ local function start()
 			handleDisconnect(player)
 			lastPlayAt[player] = nil
 			lastEngageRequestAt[player] = nil
+			SummonSwitchCooldown.clearPlayer(player)
 		end),
 		"Disconnect"
 	)
@@ -831,6 +977,13 @@ local function start()
 		end,
 		isPlayerInBattle = function(p: Player): boolean
 			return sessionByPlayer[p] ~= nil
+		end,
+		getBattleSessionForPlayer = function(p: Player): any?
+			local sid = sessionByPlayer[p]
+			if sid then
+				return sessionsById[sid]
+			end
+			return nil
 		end,
 	})
 	SummonWorldVisuals.start()

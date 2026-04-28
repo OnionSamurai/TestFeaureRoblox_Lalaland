@@ -20,6 +20,8 @@ export type PlayerBattleSheet = {
 	},
 	equippedEquipmentIds: { string },
 	activeSummonId: string,
+	--- Run/battle summon loadout (up to 3). Slot 1 is preferred initial active when valid.
+	summonLoadoutIds: { string }?,
 	--- If nil/empty, generator uses all card ids (subject to ownership filter).
 	characterPoolCardIds: { string }?,
 	--- If empty/nil and devBypassOwnership, all cards are playable; else must be in this set.
@@ -53,6 +55,11 @@ local DEFAULT: PlayerBattleSheet = {
 		"equip_xp_mentor_sigil",
 	},
 	activeSummonId = "summon_starter_fox",
+	summonLoadoutIds = {
+		"summon_starter_fox",
+		"summon_ice_sprite",
+		"summon_stone_wisp",
+	},
 	characterPoolCardIds = {},
 	ownedCardIds = {},
 	devBypassOwnership = true,

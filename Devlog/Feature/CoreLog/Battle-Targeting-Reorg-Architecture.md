@@ -142,9 +142,9 @@ Cross-spec source: [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Ru
 Isolated under `src/client_mocktest` / `src/server_mocktest` (omitted from `production.project.json`). Not part of shared payload schema.
 
 - Tag a world part/model with CollectionService tag **`ally`** (singular).
-- Client: `HandApp` falls back through `OptionalMocktestClientHooks` → `AllyTaggedWorldTargetMocktestClient` when `StarterPlayerScripts.Mocktest` exists.
+- Client: `HandApp` falls back through `AllyTaggedSummonPickClient` (production) after `ClientTargetSystem.resolveAllyOrFriendlySummonUnderMouse`; smooth summon clones carry `ally` + `SummonEntityId` from `SummonVisualSmoother`.
 - Payload: normal ally fields — `allyUserId` = local player (self-proxy), `allyIsHumanoid = false`, `allyWorldCenter` from the tagged instance.
-- Server: main `TargetResolver` rejects self-as-ally; `BattleSession` then tries `OptionalMocktestTargetHook` → `AllyTaggedWorldTargetMocktestServer`, which accepts that contract only when `MocktestPolicy` allows.
+- Server: `TargetResolver.resolve` handles ally payloads with `summonEntityId` (and passes through `allyWorldCenter` for VFX when present). No mocktest fallback on `BattleSession`.
 
 Notes:
 

@@ -55,6 +55,8 @@ export type CardProps = {
 	cardId: string,
 	label: string,
 	energyCost: number,
+	--- True when card came from character/player pool (`pool_character`); tinted red in hand.
+	isPlayerPoolCard: boolean?,
 	affordable: boolean,
 	handSize: number,
 	deckBatchEpoch: number,
@@ -346,12 +348,17 @@ local function HandCard(props: CardProps)
 
 	local zIndex = if isDragSource then 45 elseif isHovered then 30 else props.index
 	local borderActive = isHovered or isDragSource
+	local isPlayerPull = props.isPlayerPoolCard == true
+	local faceFill = if isPlayerPull
+		then Config.CARD_FACE_FILL:Lerp(Color3.fromRGB(180, 90, 90), 0.22)
+		else Config.CARD_FACE_FILL
+	local faceStroke = if isPlayerPull then Color3.fromRGB(210, 70, 70) else Config.CARD_FACE_STROKE
 
 	local cardFace = React.createElement(
 		"TextButton",
 		{
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Config.CARD_FACE_FILL,
+			BackgroundColor3 = faceFill,
 			BorderSizePixel = 0,
 			Text = "",
 			AutoButtonColor = false,
@@ -376,9 +383,9 @@ local function HandCard(props: CardProps)
 				CornerRadius = UDim.new(0, 8),
 			}),
 			Stroke = React.createElement("UIStroke", {
-				Color = Config.CARD_FACE_STROKE,
-				Thickness = if isDragSource then 1 else 1.5,
-				Transparency = if isDragSource then 0.55 else 0.25,
+				Color = faceStroke,
+				Thickness = if isDragSource then 1 else (if isPlayerPull then 2 else 1.5),
+				Transparency = if isDragSource then 0.55 else (if isPlayerPull then 0.12 else 0.25),
 			}),
 			CostBadge = React.createElement("Frame", {
 				Name = "CostBadge",

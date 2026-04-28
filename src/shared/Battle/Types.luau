@@ -10,6 +10,8 @@ export type CardInstance = {
 	label: string,
 	cost: number,
 	targetMode: string?,
+	sourceGeneratorId: string?,
+	summonOwnerEntityId: string?,
 }
 
 export type HandSnapshot = {
@@ -65,6 +67,19 @@ export type SummonSnapshot = {
 	innateAbilityId: string?,
 }
 
+export type SummonRosterSnapshot = {
+	--- Def ids selected for this battle session (slot order).
+	rosterSummonDefIds: { string },
+	--- Active runtime summon entity id, when one exists.
+	activeSummonEntityId: string?,
+	--- Bench runtime summon entity ids.
+	benchSummonEntityIds: { string }?,
+	--- Remaining switch cooldown in seconds (0 when ready).
+	switchCooldownRemaining: number?,
+	--- Current switch energy cost baseline.
+	switchEnergyCost: number?,
+}
+
 --- Post-reward multipliers (bounded; not raw modifier tables).
 export type RewardPreview = {
 	goldGainMul: number,
@@ -110,6 +125,8 @@ export type BattleStatePayload = {
 	allyUserIds: { number }?,
 	--- Active summons for this battle (party members when wired; solo = owner's active summon).
 	summons: { SummonSnapshot }?,
+	--- Roster + active/bench contract for summon switching foundations.
+	summonRoster: SummonRosterSnapshot?,
 	rewardPreview: RewardPreview?,
 	spellCooldowns: { SpellCooldownRow }?,
 }

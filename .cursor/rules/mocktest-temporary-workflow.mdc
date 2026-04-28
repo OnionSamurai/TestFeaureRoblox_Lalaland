@@ -15,6 +15,15 @@ When the user says **mocktest** (for example: "spawn monster mocktest"), treat i
 4. Reuse successful logic in a solid main-feature implementation **only when the user explicitly asks**.
 5. If the user asks to remove mocktest/prototype code, delete the temporary script and keep only approved production code.
 
+## Layered pipeline (custom behavior + reuse)
+
+1. **`src/shared/Mocktest/`** — Reusable **building blocks** only (parts, layout, tags, pure helpers). No remotes / no `MocktestPolicy` here. Production Rojo still syncs `Shared`; **never** `require` these from shipping `Server/**` or `Client/**` — only from `*_mocktest` / optional dev bridges.
+2. **`src/server_mocktest/` + `src/client_mocktest/`** — **Wiring**: remotes, keys, Janitor, policy gates, `start()`; call into `Shared.Mocktest/*` for heavy lifting.
+3. **`src/shared/config/MocktestPolicy.luau`** — Global / per-feature allow (`Workspace.Mocktest_*` when dev).
+4. **Production seams** — ally summon ray pick lives in `Client/ui/CardHand/AllyTaggedSummonPickClient.luau` + `SummonVisualSmoother`; not mocktest.
+
+See `src/shared/Mocktest/README.md` for the full split.
+
 ## Guardrails
 
 - Do not silently convert mocktest code into permanent systems without user confirmation.

@@ -14,6 +14,9 @@ export type SummonDef = {
 	innateAbilityId: string?,
 	--- Future: rbxassetid for InsertService / AssetService rig load.
 	visualRigAssetId: number?,
+	--- Optional `ReplicatedStorage.Assets.Summons.Base` model name (`SummonA` / `SummonB` / `SummonC`) for the world companion orb.
+	--- When set, overrides hash mapping so in-battle switches stay visually distinct.
+	worldVisualAsset: string?,
 }
 
 local parent = script.Parent

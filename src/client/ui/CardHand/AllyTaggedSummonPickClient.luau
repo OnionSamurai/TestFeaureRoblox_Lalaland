@@ -1,10 +1,10 @@
 --!strict
 --[[
-	Dev-only: mouse pick on CollectionService-tagged "ally" world instances (non-player).
-	Not synced in production.project.json.
+	Production ally targeting: ray hits **local player's active summon** smooth visual tagged `ally`
+	(`SummonVisualSmoother` applies tag + `SummonEntityId` on the display).
 
-	Returns the same shape as ClientTargetSystem.resolveAllyTargetUnderMouse for humanoid hits,
-	but with allyUserId = local player (self-proxy) and isHumanoid = false for server + VFX.
+	Falls through after `ClientTargetSystem.resolveAllyOrFriendlySummonUnderMouse` when you need
+	world-anchored summon mesh picks (same contract as the former mocktest client).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -14,13 +14,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ClientTargetSystem = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("Targeting"):WaitForChild("ClientTargetSystem")
 )
-local MocktestPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
 
-export type AllyMouseTarget = {
+export type AllyTaggedSummonMouseTarget = {
 	isHumanoid: boolean,
 	allyUserId: number?,
 	adornee: Instance?,
 	worldCenter: Vector3?,
+	--- When present, server `TargetResolver` resolves heal to summon HP (required for correct heal).
+	summonEntityId: string?,
 }
 
 local function centerForInstance(inst: Instance): Vector3?
@@ -47,6 +48,18 @@ local function centerForInstance(inst: Instance): Vector3?
 	return nil
 end
 
+local function summonEntityIdFromInstance(inst: Instance): string?
+	local cur: Instance? = inst
+	while cur do
+		local v = cur:GetAttribute("SummonEntityId")
+		if typeof(v) == "string" and v ~= "" then
+			return v
+		end
+		cur = cur.Parent
+	end
+	return nil
+end
+
 local function findAllyTaggedAncestor(part: BasePart): Instance?
 	local cur: Instance? = part
 	while cur do
@@ -60,11 +73,12 @@ end
 
 local M = {}
 
-function M.resolveUnderMouse(screenPos: any, battle: { allyUserIdSet: { [number]: boolean } }, maxDistance: number): AllyMouseTarget?
-	if not MocktestPolicy.enabled() then
-		return nil
-	end
-	local part = ClientTargetSystem.raycastUnderMouse(screenPos, maxDistance, true)
+function M.tryResolveAllyTaggedSummonUnderMouse(
+	screenPos: any,
+	battle: { allyUserIdSet: { [number]: boolean } },
+	maxDistance: number
+): AllyTaggedSummonMouseTarget?
+	local part = ClientTargetSystem.raycastUnderMouse(screenPos, maxDistance, true, true)
 	if not part then
 		return nil
 	end
@@ -83,11 +97,13 @@ function M.resolveUnderMouse(screenPos: any, battle: { allyUserIdSet: { [number]
 	if not lp then
 		return nil
 	end
+	local sumId = summonEntityIdFromInstance(tagged)
 	return {
 		isHumanoid = false,
 		allyUserId = lp.UserId,
 		adornee = tagged,
 		worldCenter = centerForInstance(tagged),
+		summonEntityId = sumId,
 	}
 end
 
