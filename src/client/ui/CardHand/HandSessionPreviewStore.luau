@@ -266,6 +266,9 @@ local function applyFullBattleView(view: BattleView)
 	energyMax = view.energyMax
 	nextEnergyServerTime = view.nextEnergyServerTime
 	regenPeriod = view.regenPeriod
+	if energyCurrent >= energyMax then
+		nextEnergyServerTime = 0
+	end
 	local nextAlly: { number } = {}
 	local nextSet: { [number]: boolean } = {}
 	for _, uid in view.allyUserIds do

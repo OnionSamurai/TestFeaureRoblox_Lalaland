@@ -57,6 +57,8 @@ export type CardProps = {
 	energyCost: number,
 	--- True when card came from character/player pool (`pool_character`); tinted red in hand.
 	isPlayerPoolCard: boolean?,
+	--- Summon-pool cards with no summons equipped: dimmed / non-draggable (server also rejects).
+	summonPoolMuted: boolean?,
 	affordable: boolean,
 	handSize: number,
 	deckBatchEpoch: number,
@@ -347,11 +349,13 @@ local function HandCard(props: CardProps)
 	end)
 
 	local zIndex = if isDragSource then 45 elseif isHovered then 30 else props.index
-	local borderActive = isHovered or isDragSource
+	local borderActive = (isHovered or isDragSource) and props.summonPoolMuted ~= true
 	local isPlayerPull = props.isPlayerPoolCard == true
-	local faceFill = if isPlayerPull
+	local mutedSummon = props.summonPoolMuted == true
+	local faceFillBase = if isPlayerPull
 		then Config.CARD_FACE_FILL:Lerp(Color3.fromRGB(180, 90, 90), 0.22)
 		else Config.CARD_FACE_FILL
+	local faceFill = if mutedSummon then faceFillBase:Lerp(Color3.fromRGB(40, 40, 48), 0.55) else faceFillBase
 	local faceStroke = if isPlayerPull then Color3.fromRGB(210, 70, 70) else Config.CARD_FACE_STROKE
 
 	local cardFace = React.createElement(
@@ -363,13 +367,20 @@ local function HandCard(props: CardProps)
 			Text = "",
 			AutoButtonColor = false,
 			ZIndex = 2,
+			Selectable = mutedSummon ~= true,
 			[React.Event.MouseEnter] = function()
+				if mutedSummon then
+					return
+				end
 				setHovered(true)
 			end,
 			[React.Event.MouseLeave] = function()
 				setHovered(false)
 			end,
 			[React.Event.InputBegan] = function(_rbx, input: InputObject)
+				if mutedSummon then
+					return
+				end
 				if
 					input.UserInputType == Enum.UserInputType.MouseButton1
 					or input.UserInputType == Enum.UserInputType.Touch
@@ -383,9 +394,11 @@ local function HandCard(props: CardProps)
 				CornerRadius = UDim.new(0, 8),
 			}),
 			Stroke = React.createElement("UIStroke", {
-				Color = faceStroke,
+				Color = faceStroke:Lerp(Color3.fromRGB(60, 60, 68), if mutedSummon then 0.4 else 0),
 				Thickness = if isDragSource then 1 else (if isPlayerPull then 2 else 1.5),
-				Transparency = if isDragSource then 0.55 else (if isPlayerPull then 0.12 else 0.25),
+				Transparency = if mutedSummon
+					then 0.5
+					else (if isDragSource then 0.55 else (if isPlayerPull then 0.12 else 0.25)),
 			}),
 			CostBadge = React.createElement("Frame", {
 				Name = "CostBadge",

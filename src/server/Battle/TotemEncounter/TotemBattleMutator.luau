@@ -2,7 +2,7 @@
 	Battle session hooks applied across all totem records (target id → runtime mutation).
 ]]
 
-local PatrolRandom = require(script.Parent.Parent:WaitForChild("Behaviors"):WaitForChild("PatrolRandom"))
+local FanPortalWander = require(script.Parent.Parent:WaitForChild("Behaviors"):WaitForChild("FanPortalWander"))
 local TotemLogic = require(script.Parent:WaitForChild("TotemLogic"))
 local TotemRegistry = require(script.Parent:WaitForChild("TotemRegistry"))
 local CollectionService = game:GetService("CollectionService")
@@ -16,9 +16,12 @@ local DEATH_FRAME_INDEX = 9
 local DEATH_HOLD_SEC = 4.22
 local DESPAWN_TWEEN_SEC = 2.42
 local DESPAWN_DRIFT_Y = -6.8
-local DEFAULT_DISENGAGE_FLEE_DELAY_SEC = 8
 
 local deathAnimatingHostSet: { [Instance]: boolean } = {}
+
+local function cancelHostMoveTween(rt: any)
+	rt.janitor:Remove("patrolTween")
+end
 
 local function decodeSpriteSheet(host: BasePart): MonsterAnimationService.MonsterSpriteSheetConfig?
 	local raw = host:GetAttribute("SpriteSheetJson")
@@ -100,6 +103,17 @@ local function runDeathDespawn(host: BasePart)
 	end)
 end
 
+--- After a world session ends: patrol / portal wander should orbit **here**, not snap back to the old totem ring.
+local function syncPatrolAnchorToHostNow(rt: any)
+	local host = rt.host
+	if not host or not host:IsA("BasePart") then
+		return
+	end
+	local p = host.Position
+	rt.slotAnchorWorld = p
+	host:SetAttribute("MonsterSlotFinalPos", p)
+end
+
 local function forEachMatchingRuntime(targetSet: { [string]: boolean }, fn: (any) -> ())
 	for _, rec in TotemRegistry.getAllRecords() do
 		for _, pack in rec.packs do
@@ -121,14 +135,13 @@ function TotemBattleMutator.markTargetsInSession(targetIds: { string }, sessionI
 		rt.inSession = true
 		rt.escapeAt = nil
 		rt.host:SetAttribute("BattleSessionId", sessionId)
-		PatrolRandom.cancelPatrolTween(rt)
+		cancelHostMoveTween(rt)
 		rt:syncWorldAppearance()
 	end)
 end
 
 function TotemBattleMutator.clearTargetsSession(targetIds: { string }, sessionId: string)
 	local set: { [string]: boolean } = {}
-	local now = os.clock()
 	for _, id in targetIds do
 		set[id] = true
 	end
@@ -137,23 +150,24 @@ function TotemBattleMutator.clearTargetsSession(targetIds: { string }, sessionId
 			return
 		end
 		local attr = rt.host:GetAttribute("BattleSessionId")
-		if attr == sessionId then
-			rt.inSession = false
-			rt.escapeAt = now + DEFAULT_DISENGAGE_FLEE_DELAY_SEC
-			rt.host:SetAttribute("BattleSessionId", nil)
-			PatrolRandom.resumeAfterWorldSession(rt)
-			rt:syncWorldAppearance()
-		elseif rt.inSession and (typeof(attr) ~= "string" or attr == "") then
-			-- Stale flag: session id was cleared before we ran (e.g. old ordering); still need patrol + re-engage.
-			rt.inSession = false
-			rt.escapeAt = now + DEFAULT_DISENGAGE_FLEE_DELAY_SEC
-			rt.host:SetAttribute("BattleSessionId", nil)
-			PatrolRandom.resumeAfterWorldSession(rt)
-			rt:syncWorldAppearance()
+		if typeof(attr) == "string" and attr ~= "" and attr ~= sessionId then
+			return
 		end
+		local preserveEsc = typeof(rt.escapeAt) == "number" and os.clock() < rt.escapeAt
+		rt.inSession = false
+		rt.host:SetAttribute("BattleSessionId", nil)
+		cancelHostMoveTween(rt)
+		--- Always re-anchor wander to **here** (e.g. post-defeat fan) and arm portal tweens, even while `escapeAt` waits for sink.
+		syncPatrolAnchorToHostNow(rt)
+		FanPortalWander.resumeAfterWorldSession(rt)
+		if not preserveEsc then
+			rt.escapeAt = nil
+		end
+		rt:syncWorldAppearance()
 	end)
 end
 
+--- Sets `escapeAt` for timed sink (`escape_burst_monster`). Portal wander keeps running until sink starts.
 function TotemBattleMutator.markTargetsPendingEscape(targetIds: { string }, delaySec: number, sessionId: string?)
 	local now = os.clock()
 	local set: { [string]: boolean } = {}
@@ -165,7 +179,9 @@ function TotemBattleMutator.markTargetsPendingEscape(targetIds: { string }, dela
 			rt.inSession = false
 			rt.escapeAt = now + math.max(0, delaySec)
 			rt.host:SetAttribute("BattleSessionId", nil)
-			PatrolRandom.resumeAfterWorldSession(rt)
+			cancelHostMoveTween(rt)
+			syncPatrolAnchorToHostNow(rt)
+			FanPortalWander.resumeAfterWorldSession(rt)
 			rt:syncWorldAppearance()
 		end
 	end)
@@ -183,7 +199,7 @@ function TotemBattleMutator.destroyTargets(targetIds: { string }, sessionId: str
 					if sessionId == nil or rt.host:GetAttribute("BattleSessionId") == sessionId then
 						rt.inSession = false
 						rt.pendingDestroy = true
-						PatrolRandom.cancelPatrolTween(rt)
+						cancelHostMoveTween(rt)
 						rt.host:SetAttribute("BattleSessionId", nil)
 						rt.host:SetAttribute("MonsterDeadPendingDestroy", true)
 						CollectionService:RemoveTag(rt.host, "monster")

@@ -20,8 +20,14 @@ export type PlayerBattleSheet = {
 	},
 	equippedEquipmentIds: { string },
 	activeSummonId: string,
+	--- Summon def ids the player has unlocked (collection). UI + future gating; loadout must be subset when enforced.
+	ownedSummonIds: { string }?,
 	--- Run/battle summon loadout (up to 3). Slot 1 is preferred initial active when valid.
 	summonLoadoutIds: { string }?,
+	--- Server: persisted current HP **per summon def id** (0 = dead on belt, still equipped). Missing keys ⇒ full HP until written.
+	summonHpCurrentByDefId: { [string]: number }?,
+	--- Legacy: pre-vitality saves trimmed belt empty on all KO; keeps empty until UI adds summons.
+	summonLoadoutExplicitlyEmpty: boolean?,
 	--- If nil/empty, generator uses all card ids (subject to ownership filter).
 	characterPoolCardIds: { string }?,
 	--- If empty/nil and devBypassOwnership, all cards are playable; else must be in this set.
@@ -54,12 +60,11 @@ local DEFAULT: PlayerBattleSheet = {
 	equippedEquipmentIds = {
 		"equip_xp_mentor_sigil",
 	},
+	--- Template roster when profile keys are missing; **saved `Battle` overrides** on load. For explicit empty-roster
+	--- tests use **`MockProfile` scenario `zero_summons`** (`UseMockDataService`), not production defaults.
 	activeSummonId = "summon_starter_fox",
-	summonLoadoutIds = {
-		"summon_starter_fox",
-		"summon_ice_sprite",
-		"summon_stone_wisp",
-	},
+	ownedSummonIds = { "summon_starter_fox", "summon_ice_sprite", "summon_stone_wisp" },
+	summonLoadoutIds = { "summon_starter_fox", "summon_ice_sprite", "summon_stone_wisp" },
 	characterPoolCardIds = {},
 	ownedCardIds = {},
 	devBypassOwnership = true,

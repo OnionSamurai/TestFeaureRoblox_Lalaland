@@ -34,9 +34,15 @@ ensureRemote("BattleSwitchSummon", "RemoteEvent")
 ensureRemote("BattleCastSpell", "RemoteEvent")
 ensureRemote("BattleDamageViz", "RemoteEvent")
 ensureRemote("BattlePlayVfx", "RemoteEvent")
+ensureRemote("BattleDebugEvent", "RemoteEvent")
 ensureRemote("BattleEngageStateUpdated", "RemoteEvent")
 ensureRemote("BattleradiusProximityRaceResult", "RemoteEvent")
 ensureRemote("BattleradiusProximityWinnerBattle", "RemoteEvent")
 ensureRemote("BattleRadiusSpawnMocktest", "RemoteEvent")
+
+-- Summon roster (owned + belt + active companion).
+ensureRemote("SummonRosterStateUpdated", "RemoteEvent")
+ensureRemote("GetSummonRosterState", "RemoteFunction")
+ensureRemote("SummonRosterSetBelt", "RemoteEvent")
 
 return {}

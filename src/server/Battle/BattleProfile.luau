@@ -7,6 +7,7 @@ local CatalogIndex = require(script.Parent.Parent:WaitForChild("Data"):WaitForCh
 local MonsterDefs = CatalogIndex.MonsterDefs
 local SummonDefs = CatalogIndex.SummonDefs
 local ProfileBootstrap = require(script.Parent.Parent:WaitForChild("bootstrap"):WaitForChild("Core"):WaitForChild("ProfileService"))
+local ParticipantState = require(script.Parent:WaitForChild("PlayerBattleParticipantState"))
 
 local function shallowCopy(t: { [string]: any }): { [string]: any }
 	local out: { [string]: any } = {}
@@ -30,6 +31,12 @@ local function applyEncounterOverride(sheet: PlayerProfileSheet.PlayerBattleShee
 end
 
 local function normalizeSummonLoadout(base: any)
+	if ParticipantState.shouldSkipSummonTemplateBackfill(base) then
+		base.summonLoadoutIds = {}
+		base.activeSummonId = ""
+		return
+	end
+
 	local nextLoadout: { string } = {}
 	local seen: { [string]: boolean } = {}
 	local function pushSummonId(id: any)
@@ -58,29 +65,81 @@ local function normalizeSummonLoadout(base: any)
 		end
 	end
 
-	local defaultLoadout = PlayerProfileSheet.DEFAULT.summonLoadoutIds
-	if type(defaultLoadout) == "table" and #nextLoadout < 3 then
-		for _, id in defaultLoadout do
-			pushSummonId(id)
-			if #nextLoadout >= 3 then
-				break
+	--- Set by **`MockProfile` scenario `zero_summons`** on saved **`Battle`** — skips starter/catalog fill so empty roster stays empty.
+	if base.mockSuppressSummonTemplateBackfill ~= true then
+		local defaultLoadout = PlayerProfileSheet.DEFAULT.summonLoadoutIds
+		if type(defaultLoadout) == "table" and #nextLoadout < 3 then
+			for _, id in defaultLoadout do
+				pushSummonId(id)
+				if #nextLoadout >= 3 then
+					break
+				end
 			end
 		end
-	end
 
-	if #nextLoadout < 3 then
-		for _, id in SummonDefs.allIds() do
-			pushSummonId(id)
-			if #nextLoadout >= 3 then
-				break
+		if #nextLoadout < 3 then
+			for _, id in SummonDefs.allIds() do
+				pushSummonId(id)
+				if #nextLoadout >= 3 then
+					break
+				end
 			end
 		end
 	end
 
 	if #nextLoadout > 0 then
 		base.summonLoadoutIds = nextLoadout
-		base.activeSummonId = nextLoadout[1]
+		ParticipantState.pickCompanionActiveSummonDef(base)
+	else
+		base.summonLoadoutIds = {}
+		base.activeSummonId = ""
 	end
+end
+
+--- Same ordering as `BattleSession` roster build; used to gate battle start when roster is empty.
+local function previewSummonRosterDefIds(mockSheet: PlayerProfileSheet.PlayerBattleSheet): { string }
+	local out: { string } = {}
+	local seen: { [string]: boolean } = {}
+	local source = mockSheet.summonLoadoutIds
+	if source then
+		for _, summonDefId in source do
+			if type(summonDefId) == "string" and summonDefId ~= "" and not seen[summonDefId] then
+				seen[summonDefId] = true
+				table.insert(out, summonDefId)
+				if #out >= 3 then
+					break
+				end
+			end
+		end
+	end
+	local active = mockSheet.activeSummonId
+	if #out == 0 and type(active) == "string" and active ~= "" then
+		table.insert(out, active)
+	elseif type(active) == "string" and active ~= "" then
+		local found = false
+		for _, id in out do
+			if id == active then
+				found = true
+				break
+			end
+		end
+		if not found and #out < 3 then
+			table.insert(out, 1, active)
+			if #out > 3 then
+				table.remove(out)
+			end
+		end
+	end
+	--- Filter unknown defs (stale profile rows).
+	local valid: { string } = {}
+	local seen2: { [string]: boolean } = {}
+	for _, id in out do
+		if SummonDefs.get(id) and not seen2[id] then
+			seen2[id] = true
+			table.insert(valid, id)
+		end
+	end
+	return valid
 end
 
 --- When `encounterMonsterIdOverride` is a valid catalog id, it replaces profile/default encounter (world start).
@@ -101,8 +160,11 @@ local function resolveBattleSheet(player: Player, encounterMonsterIdOverride: st
 	if B.equippedEquipmentIds then
 		base.equippedEquipmentIds = B.equippedEquipmentIds
 	end
-	if B.activeSummonId then
+	if typeof(B.activeSummonId) == "string" then
 		base.activeSummonId = B.activeSummonId
+	end
+	if B.ownedSummonIds ~= nil then
+		base.ownedSummonIds = B.ownedSummonIds
 	end
 	if B.summonLoadoutIds ~= nil then
 		base.summonLoadoutIds = B.summonLoadoutIds
@@ -125,15 +187,55 @@ local function resolveBattleSheet(player: Player, encounterMonsterIdOverride: st
 	if type(B.devBypassOwnership) == "boolean" then
 		base.devBypassOwnership = B.devBypassOwnership
 	end
+	if type(B.mockSuppressSummonTemplateBackfill) == "boolean" then
+		base.mockSuppressSummonTemplateBackfill = B.mockSuppressSummonTemplateBackfill
+	end
 	if B.rewardModifierInstances then
 		base.rewardModifierInstances = B.rewardModifierInstances
 	end
+	ParticipantState.mergeSavedSummonVitality(B, base)
 	normalizeSummonLoadout(base)
 	local sheet = base :: PlayerProfileSheet.PlayerBattleSheet
 	applyEncounterOverride(sheet, encounterMonsterIdOverride)
 	return sheet
 end
 
+local function resolveProfileActiveSummonDefId(player: Player): string?
+	local profile = ProfileBootstrap.Profiles[player]
+	if not profile then
+		return nil
+	end
+	local battle = profile.Data.Battle
+	if type(battle) ~= "table" then
+		return nil
+	end
+	local active = battle.activeSummonId
+	if
+		type(active) == "string"
+		and active ~= ""
+		and SummonDefs.get(active)
+		and ParticipantState.summonDefCombatAlive(battle, active)
+	then
+		return active
+	end
+	local loadout = battle.summonLoadoutIds
+	if type(loadout) == "table" then
+		for _, id in loadout do
+			if
+				type(id) == "string"
+				and id ~= ""
+				and SummonDefs.get(id)
+				and ParticipantState.summonDefCombatAlive(battle, id)
+			then
+				return id
+			end
+		end
+	end
+	return nil
+end
+
 return {
 	resolveBattleSheet = resolveBattleSheet,
+	resolveProfileActiveSummonDefId = resolveProfileActiveSummonDefId,
+	previewSummonRosterDefIds = previewSummonRosterDefIds,
 }

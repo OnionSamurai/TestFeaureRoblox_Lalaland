@@ -65,6 +65,18 @@ local function readAttrChain(first: Instance?, name: string): string?
 	return nil
 end
 
+local function readAttrChainVector3(first: Instance?, name: string): Vector3?
+	local cur: Instance? = first
+	while cur do
+		local v = cur:GetAttribute(name)
+		if typeof(v) == "Vector3" then
+			return v
+		end
+		cur = cur.Parent
+	end
+	return nil
+end
+
 local function getAdorneeBasePart(host: Instance): BasePart?
 	if host:IsA("BasePart") then
 		return host
@@ -156,6 +168,38 @@ local function getMonsterHudAdornee(host: Instance): BasePart?
 		end
 	end
 	return getAdorneeBasePart(host)
+end
+
+--- Point for engage camera + character facing: after battle starts, use the live adornee (matches
+--- world CFrame once replicated). Before / during pre-spawn stagger, use `MonsterSlotFinalPos`.
+local function getMonsterLayoutWorldPosition(host: Instance?, battleSessionId: string?): Vector3?
+	if not host then
+		return nil
+	end
+	local ad = getMonsterHudAdornee(host)
+	local sid = readAttrChain(host, "BattleSessionId")
+	local inSession = typeof(battleSessionId) == "string"
+		and battleSessionId ~= ""
+		and sid == battleSessionId
+	local slotFinal = readAttrChainVector3(host, "MonsterSlotFinalPos")
+	if inSession then
+		-- Server sets `MonsterSlotFinalPos` in the same step as engage-slot CFrame; it may replicate
+		-- before the part moves on the client, so prefer it over a stale world position.
+		if slotFinal then
+			return slotFinal
+		end
+		if ad then
+			return ad.Position
+		end
+		return nil
+	end
+	if slotFinal then
+		return slotFinal
+	end
+	if ad then
+		return ad.Position
+	end
+	return nil
 end
 
 local function findMatchingHost(mp: MonsterPreviewLike?): Instance?
@@ -252,4 +296,5 @@ return {
 	findHostByBattleTargetIdAny = findHostByBattleTargetIdAny,
 	getAdorneeBasePart = getAdorneeBasePart,
 	getMonsterHudAdornee = getMonsterHudAdornee,
+	getMonsterLayoutWorldPosition = getMonsterLayoutWorldPosition,
 }

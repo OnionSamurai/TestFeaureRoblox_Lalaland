@@ -19,6 +19,9 @@ type Payload = {
 	includeTrail: boolean?,
 	trailTagName: string?,
 	trailSourcePath: string?,
+	parentToSummonOrb: boolean?,
+	resolvedSummonEntityId: string?,
+	resolvedAllyUserId: number?,
 }
 
 local DEFAULT_TAG_NAME = "VFXset"
@@ -171,7 +174,42 @@ local function cloneIntoWorkspace(source: Instance, tagName: string, payload: Pa
 	local preferResolvedTarget = payload and payload.preferResolvedTarget == true
 	local followRoot = if preferResolvedTarget then nil else TargetResolver.resolveFollowRoot(source)
 	local shouldFollow = (not preferResolvedTarget) and followRoot ~= nil and TargetResolver.shouldFollowTarget(source)
-	if shouldFollow then
+	local function resolveSummonOrbParent(): BasePart?
+		if not (payload and payload.parentToSummonOrb == true) then
+			return nil
+		end
+		local folder = Workspace:FindFirstChild("SummonWorldVisuals")
+		if not folder then
+			return nil
+		end
+		local wantedEntityId = if payload and typeof(payload.resolvedSummonEntityId) == "string" and payload.resolvedSummonEntityId ~= ""
+			then payload.resolvedSummonEntityId
+			else nil
+		local wantedOwner = if payload and typeof(payload.resolvedAllyUserId) == "number" then payload.resolvedAllyUserId else nil
+		local ownerFallback: BasePart? = nil
+		for _, ch in folder:GetChildren() do
+			if not ch:IsA("BasePart") then
+				continue
+			end
+			local part = ch :: BasePart
+			local idAttr = part:GetAttribute("SummonEntityId")
+			local idStr = if typeof(idAttr) == "string" then idAttr elseif typeof(idAttr) == "number" then tostring(idAttr) else nil
+			if wantedEntityId and idStr == wantedEntityId then
+				return part
+			end
+			if wantedOwner then
+				local ownerAttr = part:GetAttribute("SummonOwnerUserId")
+				if typeof(ownerAttr) == "number" and ownerAttr == wantedOwner and ownerFallback == nil then
+					ownerFallback = part
+				end
+			end
+		end
+		return ownerFallback
+	end
+	local summonOrbParent = resolveSummonOrbParent()
+	if summonOrbParent then
+		clone.Parent = summonOrbParent
+	elseif shouldFollow then
 		clone.Parent = followRoot
 	else
 		clone.Parent = Workspace
@@ -319,10 +357,10 @@ local function playClone(cloneRoot: Instance, source: Instance, payload: Payload
 		local emitStyleDelay = getAccumulatedNumeric(sound, cloneRoot, EMIT_DELAY_ATTR)
 		local soundSpecificDelay = getAccumulatedNumeric(sound, cloneRoot, SOUND_DELAY_ATTR)
 		local soundDelay = basePlayDelay + math.max(0, emitStyleDelay + soundSpecificDelay)
+		local configuredDuration = getInheritedNumeric(sound, cloneRoot, SOUND_DURATION_ATTR)
 		local soundDuration = math.max(
 			0,
-			getInheritedNumeric(sound, cloneRoot, SOUND_DURATION_ATTR)
-				or (if sound.TimeLength > 0 then sound.TimeLength else DEFAULT_SOUND_DURATION)
+			configuredDuration or (if sound.TimeLength > 0 then sound.TimeLength else DEFAULT_SOUND_DURATION)
 		)
 		local soundStopAt = soundDelay + soundDuration
 		maxDestroyTime = math.max(maxDestroyTime, soundStopAt)

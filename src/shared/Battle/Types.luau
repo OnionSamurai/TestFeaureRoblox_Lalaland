@@ -78,6 +78,10 @@ export type SummonRosterSnapshot = {
 	switchCooldownRemaining: number?,
 	--- Current switch energy cost baseline.
 	switchEnergyCost: number?,
+	--- One-shot: next manual F-switch may ignore cooldown (after death auto-promote under global CD).
+	switchCooldownBypassPending: boolean?,
+	--- Monotonic per-session counter for equip switches (**`BattleSession.switchSeq`**). Client uses for post-switch redraw timing.
+	switchSeq: number?,
 }
 
 --- Post-reward multipliers (bounded; not raw modifier tables).
@@ -119,7 +123,7 @@ export type BattleStatePayload = {
 	drawWave: number?,
 	enemies: { EnemySnapshot }?,
 	monsterPreview: MonsterPreview?,
-	--- Player battle HP (orb); at 0 the client exits battle UI.
+	--- Player battle HP orb: **summon fights** mirror active summon HP; **no-summon fights** use profile player HP.
 	playerHpCurrent: number,
 	playerHpMax: number,
 	allyUserIds: { number }?,

@@ -1,8 +1,7 @@
 return {
-	LifeTime = 0.85,
+	LifeTime = 1.85,
 	RiseTime = 0.6,
 	FadeDelay = 0.42,
-	FadeTime = 0.25,
 	OffsetDistance = 3.1,
 	EaseType = Enum.EasingStyle.Sine,
 	TextColor3 = Color3.fromRGB(255, 225, 85),

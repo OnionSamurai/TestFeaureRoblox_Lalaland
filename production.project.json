@@ -4,6 +4,15 @@
     "$className": "DataModel",
 
     "ReplicatedStorage": {
+      "BuildFlags": {
+        "$className": "Folder",
+        "BuildChannel": {
+          "$className": "StringValue",
+          "$properties": {
+            "Value": "production"
+          }
+        }
+      },
       "Shared": {
         "$path": "src/shared"
       },

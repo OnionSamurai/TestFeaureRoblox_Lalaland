@@ -12,7 +12,9 @@ local ProfileService = require(ServerScriptService:WaitForChild("ServerPackages"
 local bootstrap = script.Parent.Parent
 local Coin = require(bootstrap:WaitForChild("Economy"):WaitForChild("Coin"))
 local Inventory = require(bootstrap:WaitForChild("Inventory"):WaitForChild("Inventory"))
+local SummonRosterSync = require(bootstrap:WaitForChild("Summon"):WaitForChild("SummonRosterSync"))
 local ProfileConfig = require(bootstrap.Parent:WaitForChild("config"):WaitForChild("ProfileConfig"))
+local MockProfile = require(bootstrap.Parent:WaitForChild("config"):WaitForChild("MockProfile"))
 
 local function ensureLeaderstats(player: Player, profile: any)
 	local ls = player:FindFirstChild("leaderstats")
@@ -49,11 +51,8 @@ local ProfileStore = ProfileService.GetProfileStore(ProfileConfig.StoreName, {
 	Battle = {
 		equippedEquipmentIds = { "equip_xp_mentor_sigil" },
 		activeSummonId = "summon_starter_fox",
-		summonLoadoutIds = {
-			"summon_starter_fox",
-			"summon_ice_sprite",
-			"summon_stone_wisp",
-		},
+		ownedSummonIds = { "summon_starter_fox", "summon_ice_sprite", "summon_stone_wisp" },
+		summonLoadoutIds = { "summon_starter_fox", "summon_ice_sprite", "summon_stone_wisp" },
 		ownedCardIds = {
 			"mock_strike",
 			"mock_guard",
@@ -69,8 +68,8 @@ local ProfileStore = ProfileService.GetProfileStore(ProfileConfig.StoreName, {
 		playerBattleHpCurrent = 100,
 	},
 })
-if RunService:IsStudio() and ProfileConfig.UseMockInStudio then
-	-- ProfileService mock mode lives on the store (`ProfileStore.Mock`), not on ProfileService itself.
+if RunService:IsStudio() and MockProfile.Config.UseMockDataService then
+	--- In-memory `ProfileStore.Mock`; scenario patch from **`MockProfile/Scenarios/`** after Reconcile.
 	ProfileStore = ProfileStore.Mock
 end
 local Profiles: { [Player]: any } = {}
@@ -119,11 +118,15 @@ local function onPlayerAdded(player: Player)
 	end
 
 	profile:Reconcile()
+	if RunService:IsStudio() and MockProfile.Config.UseMockDataService then
+		MockProfile.applyAfterReconcile(profile)
+	end
 	Profiles[player] = profile
 	loadingByUserId[player.UserId] = nil
 	Coin.onProfileLoaded(player, profile)
 	ensureLeaderstats(player, profile)
 	Inventory.onProfileLoaded(player, profile)
+	SummonRosterSync.onProfileLoaded(player, profile)
 end
 
 local function onPlayerRemoving(player: Player)
@@ -138,6 +141,7 @@ local function start()
 
 	Coin.start(Profiles)
 	Inventory.start(Profiles)
+	SummonRosterSync.start(Profiles)
 
 	for _, player in ipairs(Players:GetPlayers()) do
 		task.defer(onPlayerAdded, player)

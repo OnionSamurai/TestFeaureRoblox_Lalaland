@@ -1,15 +1,16 @@
 --!strict
 --[[
-	Server-owned **invisible** summon proxy per player (replicated) — one stable anchor per character.
+	Server-owned **invisible** summon driver per player (replicated) — one stable anchor per character.
 	This is the server side of the **same replace mechanic** as `SummonVisualSmoother`: one part per player,
 	attributes swap for battle vs OOB; clients never get a new track key on switch.
 
 	- **Stable part id** `wmcompanion_<userId>`: never destroyed on summon *switch*; only attributes change.
+	  It is not ray-targetable; clients target/highlight the visible smooth clone instead.
 	- **Motion layout id** `pl_wmv_<userId>`: passed to `SummonFollowerLayout.computeIdealCFrame` so the figure‑8
 	  path stays **continuous** (same curve in battle and overworld — only attributes differ across battle ↔ ambient).
 	- **SummonEntityId** attribute: real active summon row id in battle; `ambient_<userId>` out of battle
 	  (raycast / VFX / targeting).
-	- **SummonVisualAsset**: from summon def `worldVisualAsset` when set, else hash into `SummonA`/`B`/`C`;
+	- **SummonVisualAsset**: from summon def `worldVisualAsset` when set; no placeholder mapping;
 	  battle uses session active row; overworld uses profile `activeSummonId`.
 
 	Clients clone RS models in `SummonVisualSmoother` (keys off **server part Name** so the smooth
@@ -54,8 +55,6 @@ local provider: Provider? = nil
 
 local FOLDER_NAME = "SummonWorldVisuals"
 
-local VISUAL_ASSET_NAMES = { "SummonA", "SummonB", "SummonC" }
-
 local function companionPartKey(userId: number): string
 	return ("wmcompanion_%d"):format(userId)
 end
@@ -65,42 +64,38 @@ local function motionLayoutIdForPlayer(userId: number): string
 	return ("pl_wmv_%d"):format(userId)
 end
 
-local function isKnownBaseVisual(name: string): boolean
-	for _, n in VISUAL_ASSET_NAMES do
-		if n == name then
-			return true
-		end
+local function baseVisualModelExists(name: string): boolean
+	if name == "" then
+		return false
 	end
-	return false
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	if not assets then
+		return false
+	end
+	local summons = assets:FindFirstChild("Summons")
+	if not summons then
+		return false
+	end
+	local base = summons:FindFirstChild("Base")
+	if not base then
+		return false
+	end
+	local model = base:FindFirstChild(name)
+	return model ~= nil and model:IsA("Model")
 end
 
 local function visualAssetForSummonDef(defId: string): string
 	if defId == "" then
-		return VISUAL_ASSET_NAMES[1]
+		return ""
 	end
 	local sdef = SummonDefs.get(defId) :: any
 	if sdef then
 		local w = sdef.worldVisualAsset
-		if typeof(w) == "string" and w ~= "" and isKnownBaseVisual(w) then
+		if typeof(w) == "string" and w ~= "" and baseVisualModelExists(w) then
 			return w
 		end
 	end
-	local h = 0
-	for i = 1, #defId do
-		h += string.byte(defId, i) * (i * 31)
-	end
-	local idx = (math.abs(h) % #VISUAL_ASSET_NAMES) + 1
-	return VISUAL_ASSET_NAMES[idx]
-end
-
-local function visualAssetForIdlePlayer(player: Player): string
-	local sheet = BattleProfile.resolveBattleSheet(player, nil)
-	local defId = sheet.activeSummonId
-	if type(defId) == "string" and defId ~= "" then
-		return visualAssetForSummonDef(defId)
-	end
-	local idx = (player.UserId % #VISUAL_ASSET_NAMES) + 1
-	return VISUAL_ASSET_NAMES[idx]
+	return ""
 end
 
 local function findSessionForPlayer(plr: Player): any
@@ -182,7 +177,8 @@ local function ensurePart(
 		p.Color = Color3.fromRGB(220, 160, 90)
 		p.Anchored = true
 		p.CanCollide = false
-		p.CanQuery = true
+		p.CanQuery = false
+		p.CanTouch = false
 		p.CastShadow = false
 		p.Transparency = 1
 		p:SetAttribute("SummonOwnerUserId", ownerUserId)
@@ -190,6 +186,11 @@ local function ensurePart(
 		p.Parent = ensureFolder()
 		parts[partKey] = p
 	end
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Transparency = 1
 	p:SetAttribute("SummonEntityId", summonLogicalId)
 	p:SetAttribute("SummonMotionLayoutId", motionLayoutIdForPlayer(ownerUserId))
 	p:SetAttribute("SummonOwnerUserId", ownerUserId)
@@ -244,19 +245,29 @@ local function updateCompanionForPlayer(plr: Player, clock: number, want: { [str
 		local session = findSessionForPlayer(plr)
 		sessionRef = session
 		traceSession = session ~= nil
+		local nowSrv = Workspace:GetServerTimeNow()
+		local holdUntil = if session then session._deathPromoteOrbPresentationAtServerTime else nil
+		local holdEnt = if session and type(session._companionOrbHoldPresentSummonEntityId) == "string"
+			then session._companionOrbHoldPresentSummonEntityId
+			else nil
+		local presentationHold =
+			session and typeof(holdUntil) == "number" and nowSrv < holdUntil and type(holdEnt) == "string" and holdEnt ~= ""
+
 		local activeId = if session and type(session.activeSummonEntityId) == "string" then session.activeSummonEntityId else nil
-		traceActiveId = if type(activeId) == "string" then activeId else ""
+		local presentId = if presentationHold then holdEnt else activeId
+		traceActiveId = if type(presentId) == "string" then presentId else ""
+
 		local s: any = nil
-		if type(activeId) == "string" and activeId ~= "" and session then
+		if type(presentId) == "string" and presentId ~= "" and session then
 			local byId = session.summonById
 			if type(byId) == "table" then
-				s = (byId :: { [string]: any })[activeId]
+				s = (byId :: { [string]: any })[presentId]
 			end
 			if not s then
 				local sums = session.summons
 				if type(sums) == "table" then
 					for _, row in sums :: { any } do
-						if type(row) == "table" and row.summonEntityId == activeId then
+						if type(row) == "table" and row.summonEntityId == presentId then
 							s = row
 							break
 						end
@@ -264,27 +275,35 @@ local function updateCompanionForPlayer(plr: Player, clock: number, want: { [str
 				end
 			end
 		end
-		if s then
-			tracePath = "battle_active_row"
-			summonLogicalId = activeId :: string
-			hpC = if type(s.hpCurrent) == "number" then s.hpCurrent else 1
+		local hpSnap = 0
+		if s and type((s :: any).hpCurrent) == "number" then
+			hpSnap = math.max(0, (s :: any).hpCurrent)
+		end
+		local showDeadHoldOrb = presentationHold == true and hpSnap <= 0
+		if s and (hpSnap > 0 or showDeadHoldOrb) then
+			tracePath = if showDeadHoldOrb then "battle_death_fade_hold" else "battle_active_row"
+			summonLogicalId = presentId :: string
+			hpC = hpSnap
 			hpM = if type(s.hpMax) == "number" then s.hpMax else 1
 			local defId = if type(s.summonDefId) == "string" then s.summonDefId else ""
 			traceDefId = defId
 			asset = visualAssetForSummonDef(defId)
 		else
-			tracePath = "battle_fallback_profile"
-			--- Session edge: keep companion until summon rows resolve.
-			summonLogicalId = ("ambient_%d"):format(plr.UserId)
-			hpC = 1
-			hpM = 1
-			asset = visualAssetForIdlePlayer(plr)
+			tracePath = "battle_wait_active_row"
+			destroyPart(partKey)
+			return
 		end
 	else
+		local equippedDefId = BattleProfile.resolveProfileActiveSummonDefId(plr)
+		if not equippedDefId then
+			tracePath = "ambient_wait_profile"
+			destroyPart(partKey)
+			return
+		end
 		summonLogicalId = ("ambient_%d"):format(plr.UserId)
 		hpC = 1
 		hpM = 1
-		asset = visualAssetForIdlePlayer(plr)
+		asset = visualAssetForSummonDef(equippedDefId)
 	end
 
 	local part = ensurePart(partKey, plr.UserId, hpC, hpM, asset, summonLogicalId)
@@ -467,7 +486,40 @@ function SummonWorldVisuals.start()
 		return
 	end
 	janitor = Janitor.new()
+	local function requestImmediateSync(plr: Player)
+		task.defer(function()
+			SummonWorldVisuals.syncCompanionVisualNow(plr)
+		end)
+		-- Profile/character replication can settle a bit later; a couple retries reduce first-spawn delay.
+		task.delay(0.15, function()
+			SummonWorldVisuals.syncCompanionVisualNow(plr)
+		end)
+		task.delay(0.45, function()
+			SummonWorldVisuals.syncCompanionVisualNow(plr)
+		end)
+	end
 	janitor:Add(RunService.Heartbeat:Connect(onHeartbeat), "Disconnect")
+	for _, plr in Players:GetPlayers() do
+		requestImmediateSync(plr)
+		janitor:Add(
+			plr.CharacterAdded:Connect(function()
+				requestImmediateSync(plr)
+			end),
+			"Disconnect"
+		)
+	end
+	janitor:Add(
+		Players.PlayerAdded:Connect(function(plr: Player)
+			requestImmediateSync(plr)
+			janitor:Add(
+				plr.CharacterAdded:Connect(function()
+					requestImmediateSync(plr)
+				end),
+				"Disconnect"
+			)
+		end),
+		"Disconnect"
+	)
 	janitor:Add(
 		Players.PlayerRemoving:Connect(function(plr: Player)
 			summonWorldVisualDebugLastSig[plr.UserId] = nil

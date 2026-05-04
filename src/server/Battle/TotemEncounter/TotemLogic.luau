@@ -5,8 +5,8 @@
 
 local EngageByRadius = require(script.Parent.Parent:WaitForChild("Behaviors"):WaitForChild("EngageByRadius"))
 local PackRuntime = require(script.Parent.Parent:WaitForChild("PackRuntime"))
-local PatrolRandom = require(script.Parent.Parent:WaitForChild("Behaviors"):WaitForChild("PatrolRandom"))
 local escape_burst_monster = require(script.Parent.Parent:WaitForChild("Behaviors"):WaitForChild("escape_burst_monster"))
+local FanPortalWander = require(script.Parent.Parent:WaitForChild("Behaviors"):WaitForChild("FanPortalWander"))
 local TotemRegistry = require(script.Parent:WaitForChild("TotemRegistry"))
 
 -- Verbose server logs for engage resolution. Set true while debugging.
@@ -61,7 +61,7 @@ function TotemLogic.releaseExpiredEscapingRuntimes(rec: any, now: number)
 	for _, pack in rec.packs do
 		for _, rt in pack.monsterRuntimes do
 			if rt.escapeAt and now >= rt.escapeAt then
-				PatrolRandom.cancelPatrolTween(rt)
+				rt.janitor:Remove("patrolTween")
 				escape_burst_monster.start(rt)
 			end
 		end
@@ -127,7 +127,12 @@ function TotemLogic.gatherAllEngageTargetsSorted(
 	registryList: { any }
 ): { GatheredEngageRowGlobal }
 	local gathered: { GatheredEngageRowGlobal } = {}
+	local seenTarget: { [string]: boolean } = {}
 	local players = { player }
+	local char = player.Character
+	local hrp = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	local hrpPart = if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
+
 	for _, rec in registryList do
 		if requestedZoneId and requestedZoneId ~= "" and rec.zoneDef.zoneId ~= requestedZoneId then
 			continue
@@ -137,13 +142,41 @@ function TotemLogic.gatherAllEngageTargetsSorted(
 		if not inActivation then
 			continue
 		end
-		for _, rt in TotemLogic.availableRuntimesForTotem(rec) do
-			local rows = EngageByRadius.collectCandidates(rt, players)
-			if #rows > 0 then
+		for _, pack in rec.packs do
+			local packTriggered = false
+			for _, rt in pack.monsterRuntimes do
+				if TotemLogic.isRuntimeEligibleForEngage(rt) then
+					local rows = EngageByRadius.collectCandidates(rt, players)
+					if #rows > 0 then
+						packTriggered = true
+						break
+					end
+				end
+			end
+			if not packTriggered then
+				continue
+			end
+			for _, rt in pack.monsterRuntimes do
+				if not TotemLogic.isRuntimeEligibleForEngage(rt) then
+					continue
+				end
+				if seenTarget[rt.battleTargetId] then
+					continue
+				end
+				seenTarget[rt.battleTargetId] = true
+				local rows = EngageByRadius.collectCandidates(rt, players)
+				local dist: number
+				if #rows > 0 then
+					dist = rows[1].distance
+				elseif hrpPart then
+					dist = EngageByRadius.minHrpDistanceToEngagePoint(rt, hrpPart.Position)
+				else
+					dist = math.huge
+				end
 				table.insert(gathered, {
 					battleTargetId = rt.battleTargetId,
 					monsterId = rt.monsterId,
-					dist = rows[1].distance,
+					dist = dist,
 					sourceRec = rec,
 				})
 			end
@@ -372,7 +405,7 @@ function TotemLogic.stepTotemRecord(rec: any, now: number)
 	for _, pack in rec.packs do
 		for _, rt in pack.monsterRuntimes do
 			if rt.pendingDestroy ~= true then
-				PatrolRandom.update(rt, now)
+				FanPortalWander.update(rt, now)
 			end
 		end
 	end

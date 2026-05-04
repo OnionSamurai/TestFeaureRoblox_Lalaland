@@ -46,7 +46,7 @@ src/server/MonsterAI/
     SpriteFacingDriver.luau
     MeshFacingDriver.luau
   Behaviors/
-    PatrolRandom.luau
+    FanPortalWander.luau
     EngageByRadius.luau
     SelectTargetNearest.luau
     SelectTargetThreatWeighted.luau
@@ -146,15 +146,15 @@ Profile should define:
 
 Example fields:
 
-- `behaviors = { "PatrolRandom", "EngageByRadius", "SelectTargetNearest", "FreezeDuringSession" }`
+- `behaviors = { "EngageByRadius", "SelectTargetNearest", "FreezeDuringSession" }`
 - `movementDriver = "humanoid"`
 - `patrolRadius = 8`
 - `engageDistance = 14`
 - `slotCost = 1`
 
-Some monsters may disable patrol entirely by profile:
+**Totem pack overworld (current):** ambient motion is **`FanPortalWander`** (fan-local portal tweens), not whole-zone patrol. Between encounters the runtime may still use other profile-driven behaviors later; do not assume world-static for shipping totem mobs.
 
-- no `PatrolRandom` behavior in list
+- omit any future full-zone `Patrol*` behavior unless design explicitly adds it
 
 ---
 
@@ -202,8 +202,8 @@ Do not log high-volume spam in production mode.
 
 When replacing monolithic monster AI:
 
-1. Extract patrol into `PatrolRandom`.
-2. Extract engage check into `EngageByRadius`.
+1. **Shipping totem packs:** `FanPortalWander` (fan-slot-local 5–10 stud tweens) lives under `src/server/Battle/Behaviors/`; world engage proximity lives in **`EngageByRadius`** (`src/server/Battle/Behaviors/EngageByRadius.luau`); session start fan easing + nearest-slot assignment lives in **`BattleNetwork`** (`computeEngageMonsterSlotLayout` / `beginEngageMonsterSlotLayout`). See **`Devlog/Feature/CoreLog/Zone-Totem-spawn-responsibility.md`** for portal + re-engage truth table.
+2. Continue extracting target pick / threat into dedicated modules as the monolith splits.
 3. Extract target choice into `SelectTargetNearest`.
 4. Keep existing battle start gateway unchanged until behavior extraction stabilizes.
 

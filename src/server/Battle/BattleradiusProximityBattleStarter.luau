@@ -4,8 +4,8 @@
 	live encounter anchor (`battleradius` or legacy `battle` tag), pick a single winner:
 	closest HRP to anchor, tie-break lower UserId.
 	Server spawns the pack for that record only, starts the battle session for the winner,
-	then `BattleradiusProximityRaceResult` :FireAllClients (race summary) and
-	`BattleradiusProximityWinnerBattle` :FireClient(winner, snapshot) to mount UI.
+	then `BattleradiusProximityRaceResult` :FireAllClients (race summary). After engage slot tweens,
+	`BattleNetwork` fires `BattleradiusProximityWinnerBattle` :FireClient(winner, snapshot) to mount UI.
 
 	Skips instances tagged with attribute `MocktestBattleRadius` (mock pillars use mocktest-only flow).
 ]]
@@ -73,8 +73,7 @@ function BattleradiusProximityBattleStarter.start()
 				return
 			end
 			local tryStart = ProximityBattleBridge.tryStartSessionFromRadiusSpawn
-			local buildSnap = ProximityBattleBridge.buildSnapshotForWinner
-			if not tryStart or not buildSnap or not ProximityBattleBridge.isPlayerInBattle then
+			if not tryStart or not ProximityBattleBridge.isPlayerInBattle then
 				return
 			end
 			local now = os.clock()
@@ -126,7 +125,6 @@ function BattleradiusProximityBattleStarter.start()
 				if not sessionId or sessionId == "" then
 					continue
 				end
-				local snap = buildSnap(sessionId, winner)
 				getRemote("BattleradiusProximityRaceResult"):FireAllClients({
 					spawnId = payload.totemSpawnId,
 					winnerUserId = winner.UserId,
@@ -134,12 +132,7 @@ function BattleradiusProximityBattleStarter.start()
 					battleSessionId = sessionId,
 					encounterMonsterId = payload.monsterId,
 				})
-				if snap then
-					getRemote("BattleradiusProximityWinnerBattle"):FireClient(winner, {
-						encounterMonsterId = payload.monsterId,
-						initialBattleSnapshot = snap,
-					})
-				end
+				--- `BattleradiusProximityWinnerBattle` fires from `BattleNetwork` after engage slot tweens finish.
 			end
 		end),
 		"Disconnect"

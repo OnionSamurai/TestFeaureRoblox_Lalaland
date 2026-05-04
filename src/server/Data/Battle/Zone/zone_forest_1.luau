@@ -8,7 +8,8 @@ return {
 	packSizeMin = 1,
 	packSizeMax = 4,
 	activationDistance = 130,
-	engageDistance = 24,
+	-- Player HRP must be within this distance of **any** pack member to engage; whole pack then joins.
+	engageDistance = 42,
 	breakDistance = 90,
 	patrolRadius = 18,
 	respawnCooldownSec = 1,

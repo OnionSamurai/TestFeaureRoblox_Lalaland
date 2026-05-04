@@ -3,8 +3,8 @@ local HttpService = game:GetService("HttpService")
 
 local MonsterRuntime = require(script.Parent:WaitForChild("Monsters"):WaitForChild("MonsterRuntime"))
 local MonsterSpawnVisual = require(script.Parent:WaitForChild("Monsters"):WaitForChild("MonsterSpawnVisual"))
-local PatrolRandom = require(script.Parent:WaitForChild("Behaviors"):WaitForChild("PatrolRandom"))
 local pre_spawn_monster = require(script.Parent:WaitForChild("Behaviors"):WaitForChild("pre_spawn_monster"))
+local FanPortalWander = require(script.Parent:WaitForChild("Behaviors"):WaitForChild("FanPortalWander"))
 local MonsterSlotLayout = require(script.Parent:WaitForChild("Monsters"):WaitForChild("MonsterSlotLayout"))
 
 export type PackRuntime = {
@@ -65,12 +65,13 @@ function PackRuntime.spawn(zoneDef: any, totem: BasePart, count: number, totemSp
 			packId = packId,
 			engageDistance = zoneDef.engageDistance,
 			patrolRadius = zoneDef.patrolRadius,
+			slotAnchorWorld = pos,
 			baseColor = part.Color,
 			preSpawnComplete = false,
 		})
 		local stagger = if count > 1 then (i - 1) * PRE_SPAWN_STAGGER_SEC else 0
 		pre_spawn_monster.start(rt, pos, stagger)
-		PatrolRandom.start(rt)
+		FanPortalWander.start(rt)
 		rt:syncWorldAppearance()
 		table.insert(runtimes, rt)
 	end

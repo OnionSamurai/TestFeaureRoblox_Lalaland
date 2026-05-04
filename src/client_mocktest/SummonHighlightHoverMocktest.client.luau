@@ -3,10 +3,9 @@
 	MOCKTEST (temporary): **H** toggles hover — one green `Highlight` on whatever you aim at that has
 	`CollectionService` tag **`summon`** or **`ally`** (piercing ray through world).
 
-	NOTE — Highlight vs Transparency:
-	Roblox `Highlight` often mis-draws or looks wrong when the `Adornee` part has **Transparency > 0**
-	(stacking with the outline). Keep hover targets **opaque** (e.g. smooth summon ghost uses `Transparency = 0`
-	in `SummonVisualSmoother`) so the outline reads as a normal part highlight.
+	NOTE — Highlight vs **part** `Transparency`:
+	Roblox `Highlight` often mis-draws when the `Adornee` `BasePart` has **Part.Transparency > 0**. That is not the same
+	as **`Highlight.OutlineTransparency`** (outline stroke only). Keep adornee meshes opaque (`SummonVisualSmoother` ghost uses 0).
 
 	Dev Rojo: `StarterPlayerScripts.Mocktest`.
 
@@ -22,7 +21,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Janitor = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("janitor"))
-local MocktestPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
+local MocktestPolicy =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
 
 local RAY_LENGTH = 256
 local MAX_PIERCE_STEPS = 28
@@ -180,7 +180,7 @@ highlight.Enabled = false
 highlight.Adornee = nil
 highlight.FillTransparency = 1
 highlight.OutlineColor = OUTLINE_HOVER
-highlight.OutlineTransparency = 0.35
+highlight.OutlineTransparency = 0.25
 highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 highlight.Parent = playerGui
 
@@ -193,7 +193,11 @@ janitor:Add(
 			return
 		end
 		hoverTestOn = not hoverTestOn
-		print(("[SummonHighlightHoverMocktest] %s — H toggles; green Highlight on `summon` or `ally` under mouse"):format(if hoverTestOn then "ON" else "OFF"))
+		print(
+			("[SummonHighlightHoverMocktest] %s — H toggles; green Highlight on `summon` or `ally` under mouse"):format(
+				if hoverTestOn then "ON" else "OFF"
+			)
+		)
 		if not hoverTestOn then
 			highlight.Enabled = false
 			highlight.Adornee = nil
@@ -225,4 +229,6 @@ janitor:Add(
 
 janitor:Add(highlight, "Destroy")
 
-print("[SummonHighlightHoverMocktest] loaded — H toggles; green Highlight on tagged summon or ally (see file NOTE on Transparency)")
+print(
+	"[SummonHighlightHoverMocktest] loaded — H toggles; green Highlight on tagged summon or ally (see file NOTE on Transparency)"
+)

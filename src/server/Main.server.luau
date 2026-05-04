@@ -24,6 +24,7 @@ ValidateCatalogs.run(CatalogIndex)
 local BattleNetwork = require(BattleFolder:WaitForChild("BattleNetwork"))
 local ZoneEncounterDirector = require(BattleFolder:WaitForChild("ZoneEncounterDirector"))
 local BattleradiusProximityBattleStarter = require(BattleFolder:WaitForChild("BattleradiusProximityBattleStarter"))
+local ShipSystem = require(bootstrap:WaitForChild("Vehicle"):WaitForChild("ShipSystem"))
 
 local function spawnAll(modules: { any })
 	for _, module in ipairs(modules) do
@@ -42,7 +43,9 @@ local function startGameplay()
 	ZoneEncounterDirector.start()
 	BattleNetwork.start()
 	BattleradiusProximityBattleStarter.start()
-	spawnAll({})
+	spawnAll({
+		ShipSystem,
+	})
 end
 
 local function startUI()

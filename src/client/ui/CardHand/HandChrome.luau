@@ -1,5 +1,5 @@
 --[[
-	Bottom HUD: energy orb + regen ring (left), generator wheels from snapshot (top center), plays + deck (right).
+	Bottom HUD: scraped energy cluster (left), generator wheels (top center), plays + deck (right).
 ]]
 
 local Workspace = game:GetService("Workspace")
@@ -9,6 +9,11 @@ local RunService = game:GetService("RunService")
 local React = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("react"))
 
 local Constants = require(script.Parent:WaitForChild("Constants"))
+local BattleEnergyCluster = require(script.Parent:WaitForChild("BattleEnergyCluster"))
+
+local function formatHpInt(value: number): string
+	return tostring(math.max(0, math.floor(value + 0.5)))
+end
 
 export type WheelEntry = {
 	generatorId: string,
@@ -45,68 +50,6 @@ export type ChromeProps = {
 	spellCooldowns: { { spellId: string, cooldownEndsAtServerTime: number } }?,
 	reinforcementCount: number?,
 }
-
-local function EnergyRegenRing(props: {
-	size: number,
-	energyCurrent: number,
-	energyMax: number,
-	nextEnergyServerTime: number,
-	regenPeriod: number,
-	anchor: Vector2,
-	position: UDim2,
-})
-	local rotBinding, setRot = React.useBinding(0)
-	React.useEffect(function()
-		local conn = RunService.RenderStepped:Connect(function()
-			if props.energyCurrent >= props.energyMax then
-				setRot(0)
-				return
-			end
-			if props.regenPeriod <= 0 or props.nextEnergyServerTime <= 0 then
-				setRot(0)
-				return
-			end
-			local now = Workspace:GetServerTimeNow()
-			local p = 1 - math.clamp(props.nextEnergyServerTime - now, 0, props.regenPeriod) / props.regenPeriod
-			setRot(-360 * p)
-		end)
-		return function()
-			conn:Disconnect()
-		end
-	end, { props.energyCurrent, props.energyMax, props.nextEnergyServerTime, props.regenPeriod })
-
-	local full = props.energyCurrent >= props.energyMax
-	local ringChildren: { [string]: any } = {
-		Round = React.createElement("UICorner", {
-			CornerRadius = UDim.new(1, 0),
-		}),
-	}
-	if not full then
-		ringChildren.Grad = React.createElement("UIGradient", {
-			Rotation = rotBinding,
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(140, 210, 255)),
-				ColorSequenceKeypoint.new(0.45, Color3.fromRGB(200, 245, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(100, 170, 220)),
-			}),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.35),
-				NumberSequenceKeypoint.new(0.5, 0),
-				NumberSequenceKeypoint.new(1, 0.35),
-			}),
-		})
-	end
-	return React.createElement("Frame", {
-		Name = "EnergyRegenRing",
-		AnchorPoint = props.anchor,
-		Position = props.position,
-		Size = UDim2.fromOffset(props.size, props.size),
-		BackgroundColor3 = Color3.fromRGB(70, 110, 140),
-		BackgroundTransparency = if full then 1 else 0.55,
-		BorderSizePixel = 0,
-		ZIndex = 1,
-	}, ringChildren)
-end
 
 --- Smooth fill between server snapshots so the draw-cycle wheel reads as a continuous cooldown.
 local function GeneratorWheelSlot(props: { w: WheelEntry, order: number })
@@ -217,36 +160,6 @@ local function circleOrb(props: {
 	)
 end
 
-local function smallTomeUnderOrb(props: { anchor: Vector2, position: UDim2, accent: Color3 })
-	return React.createElement("Frame", {
-		Name = "EnergyTome",
-		AnchorPoint = props.anchor,
-		Position = props.position,
-		Size = UDim2.fromOffset(44, 36),
-		BackgroundColor3 = Color3.fromRGB(32, 48, 40),
-		BorderSizePixel = 0,
-		Rotation = -6,
-		ZIndex = 1,
-	}, {
-		Corner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 4) }),
-		Stroke = React.createElement("UIStroke", {
-			Color = Color3.fromRGB(60, 92, 72),
-			Thickness = 1,
-			Transparency = 0.4,
-		}),
-		Gem = React.createElement("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.45),
-			Size = UDim2.fromOffset(14, 14),
-			BackgroundColor3 = props.accent,
-			BorderSizePixel = 0,
-			Rotation = 45,
-		}, {
-			DiamondCorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 2) }),
-		}),
-	})
-end
-
 local function deckBookWithLimit(props: { handCount: number, handMax: number })
 	local limitText = string.format("%d/%d", props.handCount, props.handMax)
 	return React.createElement("Frame", {
@@ -310,43 +223,25 @@ local function deckBookWithLimit(props: { handCount: number, handMax: number })
 	})
 end
 
-local function playsOrbFraction(current: number, max: number)
+local function playsOrbFraction(current: number, _max: number)
 	return React.createElement("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
 	}, {
-		Top = React.createElement("TextLabel", {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0.5, -2),
-			Size = UDim2.new(1, 0, 0.38, 0),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBlack,
-			TextSize = 20,
-			TextColor3 = Color3.fromRGB(28, 24, 22),
-			Text = tostring(current),
-		}),
-		Bar = React.createElement("Frame", {
+		Value = React.createElement("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(0.55, 0, 0, 2),
-			BackgroundColor3 = Color3.fromRGB(28, 24, 22),
-			BorderSizePixel = 0,
-		}),
-		Bot = React.createElement("TextLabel", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0.5, 2),
-			Size = UDim2.new(1, 0, 0.38, 0),
+			Size = UDim2.new(1, 0, 0.7, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBlack,
-			TextSize = 20,
+			TextSize = 28,
 			TextColor3 = Color3.fromRGB(28, 24, 22),
-			Text = tostring(max),
+			Text = formatHpInt(current),
 		}),
 	})
 end
 
 local function HandChrome(props: ChromeProps)
-	local energyText = tostring(props.energyCurrent)
 	local wheels = props.wheels or {}
 	local _, setCdPulse = React.useState(0)
 	React.useEffect(function()
@@ -474,47 +369,23 @@ local function HandChrome(props: ChromeProps)
 			}),
 		}),
 
-		-- Left: energy cycle + small tome
+		-- Left: scraped Body cluster (orb stack + pill + card) + regen ring inside cluster
 		LeftColumn = React.createElement("Frame", {
 			Name = "EnergyColumn",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, Constants.HUD_SIDE_INSET, 1, -6),
-			Size = UDim2.fromOffset(96, 200),
+			Size = UDim2.fromOffset(148, 220),
 			BackgroundTransparency = 1,
 			ZIndex = 5,
 		}, {
 			UiScale = React.createElement("UIScale", {
 				Scale = props.uiScale,
 			}),
-			Regen = EnergyRegenRing({
-				size = Constants.ORB_SIZE + 14,
+			Hud = React.createElement(BattleEnergyCluster, {
 				energyCurrent = props.energyCurrent,
 				energyMax = props.energyMax,
 				nextEnergyServerTime = props.nextEnergyServerTime,
 				regenPeriod = props.regenPeriod,
-				anchor = Vector2.new(0.5, 1),
-				position = UDim2.new(0.5, 0, 1, -52),
-			}),
-			EnergyOrb = circleOrb({
-				name = "EnergyOrb",
-				color = Constants.ENERGY_ORB_FILL,
-				strokeColor = Constants.ENERGY_ORB_STROKE,
-				anchor = Vector2.new(0.5, 1),
-				position = UDim2.new(0.5, 0, 1, -52),
-				size = Constants.ORB_SIZE,
-				children = React.createElement("TextLabel", {
-					BackgroundTransparency = 1,
-					Size = UDim2.fromScale(1, 1),
-					Font = Enum.Font.GothamBlack,
-					TextSize = 28,
-					TextColor3 = Color3.fromRGB(18, 22, 28),
-					Text = energyText,
-				}),
-			}),
-			Tome = smallTomeUnderOrb({
-				anchor = Vector2.new(0.5, 1),
-				position = UDim2.new(0.5, 6, 1, 0),
-				accent = Color3.fromRGB(120, 200, 140),
 			}),
 		}),
 

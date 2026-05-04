@@ -2,7 +2,8 @@
 --[[
 	Central policy for mocktest scripts under `src/*_mocktest` (and optional prod bridges).
 
-	**Global gate:** `enabled()` — place id allowlist + Studio.
+	**Global gate:** `enabled()` — **`RunService:IsStudio()`** (edit/play in Roblox Studio) **or**
+	allowed dev **place id** (see below). Call `MocktestPolicy.isStudio()` when you only need the Studio check.
 
 	**Per-feature gate:** `featureEnabled(key)` — fast test loop: turn one mocktest off without
 	removing scripts from the project.
@@ -25,29 +26,31 @@ local ALLOWED_PLACE_IDS: { [number]: boolean } = {
 	[74451223904199] = true,
 }
 
--- Studio: keep mocktest usable when iterating locally even if PlaceId differs.
-local ALLOW_IN_STUDIO = true
-
 local ATTR_PREFIX = "Mocktest_"
 
 --- Attribute suffix = value (Workspace attribute `Mocktest_<value>`).
 MocktestPolicy.Features = table.freeze({
-	SummonSwitch = "SummonSwitch",
+	SummonSwitchDebugClient = "SummonSwitchDebugClient",
 	SummonHighlightHover = "SummonHighlightHover",
 	BattleRadiusSpawn = "BattleRadiusSpawn",
+	DamageNumberKeys = "DamageNumberKeys",
+	SummonMockPickup = "SummonMockPickup",
 })
 
-function MocktestPolicy.enabled(): boolean
-	if ALLOWED_PLACE_IDS[game.PlaceId] == true then
-		return true
-	end
-	if ALLOW_IN_STUDIO and RunService:IsStudio() then
-		return true
-	end
-	return false
+--- True while running inside Roblox Studio (local `.rbxl` edit or Start). Use this when wiring
+--- Studio-only dev behavior next to mocktests.
+function MocktestPolicy.isStudio(): boolean
+	return RunService:IsStudio()
 end
 
---- When `enabled()` is false, always false. When true: default **on** unless Workspace has
+function MocktestPolicy.enabled(): boolean
+	if MocktestPolicy.isStudio() then
+		return true
+	end
+	return ALLOWED_PLACE_IDS[game.PlaceId] == true
+end
+
+--- When `enabled()` is false, always false. When true (Studio or dev place): default **on** unless Workspace has
 --- `Mocktest_<featureKey>` explicitly off.
 function MocktestPolicy.featureEnabled(featureKey: string): boolean
 	if not MocktestPolicy.enabled() then

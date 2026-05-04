@@ -37,6 +37,20 @@ export type SummonFollowerConfig = {
 	worldVisualTargetFps: number,
 	--- **Client only** (`SummonVisualSmoother`): exponential follow time constant (seconds) for the cosmetic ghost toward the replicated orb. **Lower = snappier**, **higher = smoother / slower** catch-up.
 	clientSummonVisualFollowTauSec: number,
+	--- **Client only** switch transition: outgoing summon fades to invisible over this duration.
+	clientSummonSwitchFadeOutSec: number,
+	--- **Client only** switch transition: delay before the new summon starts fading in.
+	clientSummonSwitchFadeInDelaySec: number,
+	--- **Client only** switch transition: new summon fade-in duration to fully visible.
+	clientSummonSwitchFadeInSec: number,
+	--- **Client only** when the outgoing summon is **dead** (auto-promote switch): studs to sink downward in world space while fading out.
+	clientSummonDeathSinkStuds: number,
+	--- **Client only** death-outgoing summon fade duration (often longer than a manual bench switch).
+	clientSummonDeathFadeSec: number,
+	--- **Client only**: time constant (seconds) to ease **`Transparency`** toward dead tint (≈0.85) / back to 0 instead of snapping.
+	clientSummonHpDeadTintTweenSec: number,
+	--- **Client only** (`SummonSwitchOrbVfx` + `HandApp`): after summon-switch burst starts, hold **solo card draw intros** roughly this long so redraws read after orb VFX.
+	clientSummonSwitchBurstHandHoldSec: number,
 }
 
 local defaults: SummonFollowerConfig = {
@@ -52,8 +66,15 @@ local defaults: SummonFollowerConfig = {
 	fig8VerticalScale = 0.42,
 	noiseScale = 0.32,
 	noiseFreq = 0.38,
-	worldVisualTargetFps = 8,
-	clientSummonVisualFollowTauSec = 0.32,
+	worldVisualTargetFps = 12,
+	clientSummonVisualFollowTauSec = 0.18,
+	clientSummonSwitchFadeOutSec = 0.14,
+	clientSummonSwitchFadeInDelaySec = 0.12,
+	clientSummonSwitchFadeInSec = 0.16,
+	clientSummonDeathSinkStuds = 3.25,
+	clientSummonDeathFadeSec = 0.55,
+	clientSummonHpDeadTintTweenSec = 0.45,
+	clientSummonSwitchBurstHandHoldSec = 0.55,
 }
 
 local SummonFollowerConfig = {}

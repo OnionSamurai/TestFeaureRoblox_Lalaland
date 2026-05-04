@@ -92,6 +92,8 @@ export type BattleView = {
 	benchSummonEntityIds: { string },
 	switchCooldownRemaining: number,
 	switchEnergyCost: number,
+	switchCooldownBypassPending: boolean,
+	summonSwitchSeq: number,
 }
 
 type Listener = () -> ()
@@ -126,6 +128,8 @@ local activeSummonEntityId: string? = nil
 local benchSummonEntityIds: { string } = {}
 local switchCooldownRemaining = 0
 local switchEnergyCost = 1
+local switchCooldownBypassPending = false
+local summonSwitchSeq = 0
 local cardSoloIntroSerial: { [string]: number } = {}
 --- After reset: first server snapshot with cards triggers batch deck draw (like opening deal).
 local openingDeckIntroPending = true
@@ -182,6 +186,8 @@ local function getBattleView(): BattleView
 		benchSummonEntityIds = benchSummonEntityIds,
 		switchCooldownRemaining = switchCooldownRemaining,
 		switchEnergyCost = switchEnergyCost,
+		switchCooldownBypassPending = switchCooldownBypassPending,
+		summonSwitchSeq = summonSwitchSeq,
 	}
 end
 
@@ -253,6 +259,8 @@ local function resetBattle()
 	benchSummonEntityIds = {}
 	switchCooldownRemaining = 0
 	switchEnergyCost = 1
+	switchCooldownBypassPending = false
+	summonSwitchSeq = 0
 	cardSoloIntroSerial = {}
 	openingDeckIntroPending = true
 	notify()
@@ -270,6 +278,9 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 	energyMax = payload.energyMax
 	nextEnergyServerTime = payload.nextEnergyServerTime
 	regenPeriod = payload.regenPeriod
+	if energyCurrent >= energyMax then
+		nextEnergyServerTime = 0
+	end
 
 	local nextCards: { CardEntry } = table.create(#payload.cards)
 	for i, c in payload.cards do
@@ -434,12 +445,16 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 			then math.max(0, roster.switchCooldownRemaining)
 			else 0
 		switchEnergyCost = if typeof(roster.switchEnergyCost) == "number" then math.max(0, roster.switchEnergyCost) else 1
+		switchCooldownBypassPending = roster.switchCooldownBypassPending == true
+		summonSwitchSeq = if typeof(roster.switchSeq) == "number" then math.max(0, math.floor(roster.switchSeq)) else 0
 	else
 		rosterSummonDefIds = {}
 		activeSummonEntityId = nil
 		benchSummonEntityIds = {}
 		switchCooldownRemaining = 0
 		switchEnergyCost = 1
+		switchCooldownBypassPending = false
+		summonSwitchSeq = 0
 	end
 
 	notify()

@@ -2,7 +2,7 @@ return {
 	id = "monster_forest_wolf",
 	label = "Forest Wolf",
 	baseHp = 20,
-	baseAtk = 6,
+	baseAtk = 40,
 	actionCooldownSec = 4.2,
 	attackAnimationSec = 1.35,
 	critChance = 0.12,

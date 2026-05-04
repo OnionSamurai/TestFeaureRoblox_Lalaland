@@ -33,13 +33,8 @@ local function filterExistingCardIds(cardIds: { string }, sourceLabel: string): 
 	return out
 end
 
-local function build(loadout: LoadoutForGenerators): { GeneratorConfig }
-	local summon = SummonCatalog.get(loadout.activeSummonId)
-	if not summon then
-		error(('[GeneratorBuild] Unknown activeSummonId "%s"'):format(loadout.activeSummonId), 0)
-	end
-
-	local charPool = loadout.characterPoolCardIds
+local function resolveCharacterPool(characterPoolCardIds: { string }?): { string }
+	local charPool = characterPoolCardIds
 	if not charPool or #charPool == 0 then
 		charPool = CardCatalog.allDefIds()
 	else
@@ -48,6 +43,29 @@ local function build(loadout: LoadoutForGenerators): { GeneratorConfig }
 	if #charPool == 0 then
 		charPool = CardCatalog.allDefIds()
 	end
+	return charPool
+end
+
+--- Character pool only (no summon — no pet generator / no pet card draws).
+local function buildCharacterOnly(characterPoolCardIds: { string }?): { GeneratorConfig }
+	local charPool = resolveCharacterPool(characterPoolCardIds)
+	return {
+		{
+			generatorId = CHARACTER_GENERATOR_ID,
+			label = "Character",
+			cycleDuration = CHARACTER_CYCLE,
+			poolDefIds = charPool,
+		},
+	}
+end
+
+local function build(loadout: LoadoutForGenerators): { GeneratorConfig }
+	local summon = SummonCatalog.get(loadout.activeSummonId)
+	if not summon then
+		error(('[GeneratorBuild] Unknown activeSummonId "%s"'):format(loadout.activeSummonId), 0)
+	end
+
+	local charPool = resolveCharacterPool(loadout.characterPoolCardIds)
 
 	local petPool = summon.poolCardIds
 	if not petPool or #petPool == 0 then
@@ -77,5 +95,6 @@ end
 
 return {
 	build = build,
+	buildCharacterOnly = buildCharacterOnly,
 }
 

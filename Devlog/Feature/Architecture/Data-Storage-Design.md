@@ -88,3 +88,4 @@ Client jumps → JumpForCoins:FireServer() → Coin tries grant → CoinsUpdated
 
 - [Client-Server-State-Remote.md](Client-Server-State-Remote.md) — Use RemoteEvent for client-detected state
 - [docs/profileservice.md](../../docs/profileservice.md) — ProfileService API
+- [docs/Roblox-Platform-Storage-Limits.md](../../docs/Roblox-Platform-Storage-Limits.md) — Creator Hub caps: place upload, DataStore, MemoryStore

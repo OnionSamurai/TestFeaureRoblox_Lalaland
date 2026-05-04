@@ -1,5 +1,7 @@
 local TweenService = game:GetService("TweenService")
 
+local FanPortalWander = require(script.Parent:WaitForChild("FanPortalWander"))
+
 local pre_spawn_monster = {}
 
 local PRE_SPAWN_RISE_STUDS = 10
@@ -55,6 +57,8 @@ function pre_spawn_monster.start(ctx: any, finalPos: Vector3, staggerDelaySec: n
 		host:SetAttribute("MonsterSpawnState", "spawned")
 		host:SetAttribute("MonsterPreSpawnComplete", true)
 		host.CanCollide = true
+		host.Anchored = true
+		FanPortalWander.resumeAfterWorldSession(ctx)
 	end
 
 	local function playSettle()

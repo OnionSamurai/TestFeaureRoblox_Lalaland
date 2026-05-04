@@ -45,11 +45,6 @@ local SessionStoreContext = require(cardHandFolder:WaitForChild("SessionStoreCon
 
 local MonsterWorldHud = require(cardHandFolder:WaitForChild("MonsterWorldHud"))
 
-local BattleDamageVizClient = require(cardHandFolder:WaitForChild("BattleDamageVizClient"))
-local BattleSkillVfxClient = require(cardHandFolder:WaitForChild("BattleSkillVfxClient"))
-
-
-
 local SCREEN_GUI_NAME = "CardHand"
 local activeJanitor: any = nil
 
@@ -155,12 +150,7 @@ local function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 	)
 
 	janitor:Add(function()
-
 		MonsterWorldHud.stop()
-
-		BattleDamageVizClient.stop()
-		BattleSkillVfxClient.stop()
-
 	end)
 
 	janitor:LinkToInstance(screenGui)
@@ -168,9 +158,6 @@ local function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 
 
 	MonsterWorldHud.start()
-
-	BattleDamageVizClient.start()
-	BattleSkillVfxClient.start()
 
 	if enterHint and typeof(enterHint.initialBattleSnapshot) == "table" then
 		HandSessionStore.applySnapshot(enterHint.initialBattleSnapshot :: any)
@@ -191,9 +178,6 @@ end
 stop = function(opts: { suppressServerExit: boolean? }?)
 
 	MonsterWorldHud.stop()
-
-	BattleDamageVizClient.stop()
-	BattleSkillVfxClient.stop()
 
 	if not (opts and opts.suppressServerExit == true) then
 		local exitRemote = ReplicatedStorage:FindFirstChild("BattleExitTest")

@@ -12,9 +12,18 @@
 	Server replicates sparse CFrame updates (low Hz); each client lerps toward the anchor and draws from
 	`SummonVisualAsset` → `ReplicatedStorage.Assets.Summons.Base` or sphere fallback.
 
-	Server anchors stay authoritative for raycast (`summon` tag). Smooth clones default `CanQuery=false`;
-	the **local player's** active summon mesh uses **`CanQuery=true`** so ally/heal rays can hit the **`ally`**-tagged display (`AllyTaggedSummonPickClient`).
+	Server anchors are position/attribute drivers only and should not be ray-targetable. Smooth clones default
+	`CanQuery=false`; the **local player's** active summon mesh uses **`CanQuery=true`** and **`summon` + `ally`**
+	tags so card targeting / drag highlight hits the visible mesh (`ClientTargetSystem` + `HandApp`).
 	server parts get `LocalTransparencyModifier = 1` while tracked.
+
+	**Observers see the same farewell** — **every client** runs this script over **`SummonWorldVisuals`**; replicated
+	orbs (**`SummonOwnerUserId`** + attrs) mirror on all machines. **Farewell dissolve** (fade → sink → destroy)
+	therefore plays locally for witnesses as well as the owner — no separate `:FireAllClients` is required for **mesh**
+	transparency/sink (**authoritative gameplay stays server**).
+
+	Owner-only: **`summon` / `ally` ray tags** (`syncLocalPlayerAllyVisualTag`). Global particles may still need
+	 **`BattlePlayVfx`** (or equivalent) fired from **`BattleNetwork`** if you must spawn server-owned emitters.
 
 	**Client tracking:** `CollectionService` tags can replicate after the part; we also accept
 	`SummonOwnerUserId` + `SummonEntityId` so the **same** replace path runs even before the tag arrives.
@@ -24,6 +33,12 @@
 
 	**Verbose:** `Workspace:SetAttribute("DebugSummonWorldVisualVerbose", true)` — every ~0.25s per tracked orb
 	(attrs, tag, template, display class) + **every ~1s** a dump of all `SummonWorldVisuals` folder BaseParts (TRACKED vs SKIP reason).
+
+	**Tags / highlight:** `summon` + `ally` are applied on the **display root** and, for the local owner’s **Model** mesh,
+	on each **BasePart** descendant so rays and debug see tags on the actual mesh parts (not only the container).
+	Server driver parts stay invisible locally via `LocalTransparencyModifier = 1` on the replicated part — unrelated to mesh transparency.
+
+	**Tag debug:** `Workspace:SetAttribute("DebugSummonSmoothTags", true)` — throttled logs: root vs parts, `CanQuery`, tag counts.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -33,9 +48,10 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Janitor = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("janitor"))
-local SummonFollowerConfig = require(
-	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("SummonFollowerConfig")
-)
+local SummonFollowerConfig =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("SummonFollowerConfig"))
+local HandSessionStore = require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("CardHand"):WaitForChild("HandSessionStore"))
+local SummonSwitchOrbVfx = require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("CardHand"):WaitForChild("SummonSwitchOrbVfx"))
 
 local SERVER_FOLDER_NAME = "SummonWorldVisuals"
 local LOCAL_FOLDER_NAME = "_SummonVisualSmoothLocal"
@@ -44,14 +60,36 @@ local TELEPORT_SNAP_STUDS = 128
 local janitor: any = nil
 --- Cosmetic mesh (Model or Part) parented under `vizAnchors[trackKey]` when possible.
 local displays: { [string]: Instance } = {}
+--- Outgoing mesh **only**: **fade transparency → sink in world → destroy**. Same instance pulled off anchor (not a gameplay duplicate).
+type FarewellDissolveEntry = {
+	inst: Instance,
+	startedAt: number,
+	duration: number,
+	--- Transparency at dissolve start (**`deathHpTintSmoothed`** / sample); lerps **`→ 1`** on the same **`linear01`** timeline as sink.
+	startTransparency: number,
+	--- Frozen pose for death-style farewell (otherwise stays parented/following prior frame).
+	freezeCf: CFrame?,
+	sinkStuds: number?,
+	--- Death-promote orb VFX cue — fired once dissolve completes (**`SummonSwitchOrbVfx`**).
+	deferSwitchVfxToken: number?,
+	--- Replicated **`SummonOwnerUserId`** on the server orb (so witnesses resolve the correct **`SummonWorldVisuals`** part).
+	deferBurstOwnerUserId: number?,
+}
+local dissolvingOutgoing: { [string]: { FarewellDissolveEntry } } = {}
 --- Invisible local anchor; CFrame = smoothed target; children are reparented / swapped on asset change.
 local vizAnchors: { [string]: BasePart } = {}
 local smoothPos: { [string]: Vector3 } = {}
 local smoothCFrame: { [string]: CFrame } = {}
 local lastServerPos: { [string]: Vector3 } = {}
 local lastAssetKey: { [string]: string } = {}
+local lastSwitchTransitionTokenByTrack: { [string]: number? } = {}
 local lastVerboseFolderDumpAt: number = 0
 local lastVerbosePerTrackAt: { [string]: number } = {}
+local incomingFadeByTrack: { [string]: { startAt: number, duration: number } } = {}
+--- Smoothed live-mesh **`BasePart.Transparency`** from 0 ⇄ dead tint (**`SummonFollowerConfig`** uses ~0.85 goal via **`hpDeadTintGoalT`**).
+local deathHpTintSmoothed: { [string]: number } = {}
+--- Dedupe **same-token** farewell enqueue (death hold / wipe share **`SummonOutgoingDeadSwitch`** bumps).
+local lastFarewellEnqueueTokenByTrack: { [string]: number? } = {}
 
 local function isSummonVisualDebugEnabled(): boolean
 	local v = Workspace:GetAttribute("DebugSummonWorldVisual")
@@ -61,6 +99,30 @@ end
 local function isSummonVisualDebugVerbose(): boolean
 	local v = Workspace:GetAttribute("DebugSummonWorldVisualVerbose")
 	return v == true or v == 1
+end
+
+local function isSummonSmoothTagsDebugEnabled(): boolean
+	local v = Workspace:GetAttribute("DebugSummonSmoothTags")
+	return v == true or v == 1
+end
+
+local lastTagDebugPrintAt: { [string]: number } = {}
+
+local function stripSummonAllyTagsFromSubtree(root: Instance)
+	for _, inst in root:GetDescendants() do
+		if CollectionService:HasTag(inst, "ally") then
+			CollectionService:RemoveTag(inst, "ally")
+		end
+		if CollectionService:HasTag(inst, "summon") then
+			CollectionService:RemoveTag(inst, "summon")
+		end
+	end
+	if CollectionService:HasTag(root, "ally") then
+		CollectionService:RemoveTag(root, "ally")
+	end
+	if CollectionService:HasTag(root, "summon") then
+		CollectionService:RemoveTag(root, "summon")
+	end
 end
 
 local function summonFolder(): Folder?
@@ -95,12 +157,43 @@ local function summonEntityIdOf(part: BasePart): string?
 	return nil
 end
 
+local SEP = "\0"
+
+--- `lastAssetKey[track]` is `track .. SEP .. asset .. SEP .. logical`
+local function parseLogicalFromStoredKey(trackKey: string, storedKey: string?): string?
+	if not storedKey then
+		return nil
+	end
+	local prefix = trackKey .. SEP
+	if string.len(storedKey) <= string.len(prefix) or string.sub(storedKey, 1, string.len(prefix)) ~= prefix then
+		return nil
+	end
+	local rest = string.sub(storedKey, string.len(prefix) + 1)
+	local cut = string.find(rest, SEP, 1, true)
+	if not cut then
+		return nil
+	end
+	return string.sub(rest, cut + 1)
+end
+
+local function isOutgoingSummonDeathVisual(oldLogicalId: string): boolean
+	if oldLogicalId == "" or string.sub(oldLogicalId, 1, 8) == "ambient_" then
+		return false
+	end
+	local view = HandSessionStore.getBattleView()
+	if not view.battleSessionId then
+		return false
+	end
+	local row = view.summonByEntityId[oldLogicalId]
+	return row ~= nil and typeof(row.hpCurrent) == "number" and row.hpCurrent <= 0
+end
+
 local function visualAssetKey(serverPart: BasePart): string
 	local v = serverPart:GetAttribute("SummonVisualAsset")
 	if typeof(v) == "string" and v ~= "" then
 		return v
 	end
-	return "SummonA"
+	return ""
 end
 
 local function isTrackedServerOrb(p: Instance): boolean
@@ -190,49 +283,222 @@ local function prepareClonedModel(clone: Model, serverPart: BasePart)
 	end
 end
 
-local function applyHpFadeOnModel(root: Model, serverPart: BasePart)
+--- Target **`Transparency`** when HP says dead (instant goal the smoother approaches).
+local function hpDeadTintGoalT(serverPart: BasePart): number
 	local hpC = serverPart:GetAttribute("SummonHpCurrent")
 	local dead = typeof(hpC) == "number" and hpC <= 0
-	local targetT = if dead then 0.85 else 0
-	for _, d in root:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.LocalTransparencyModifier = 0
-			d.Transparency = targetT
-		end
+	return if dead then 0.85 else 0
+end
+
+local function stepDeathHpTintSmoothed(trackKey: string, serverPart: BasePart, dtSec: number): number
+	local goal = hpDeadTintGoalT(serverPart)
+	local prev = deathHpTintSmoothed[trackKey]
+	if typeof(prev) ~= "number" then
+		--- Visible start; lerps toward **`goal`** (avoids snapping to **`0.85`** on KO or new dead row).
+		prev = 0
 	end
+	local tau = math.max(1e-2, SummonFollowerConfig.get().clientSummonHpDeadTintTweenSec)
+	local blend = 1 - math.exp(-dtSec / tau)
+	prev = math.clamp(prev + (goal - prev) * blend, 0, 1)
+	deathHpTintSmoothed[trackKey] = prev
+	return prev
+end
+
+local function orbHpIsDeadFromAttributes(serverPart: BasePart): boolean
+	local hpC = serverPart:GetAttribute("SummonHpCurrent")
+	return typeof(hpC) == "number" and hpC <= 0
+end
+
+local function serverSaysOutgoingDeadSwitch(serverPart: BasePart): boolean
+	local v = serverPart:GetAttribute("SummonOutgoingDeadSwitch")
+	return v == true or v == 1
+end
+
+--- Replicated orb says KO + death switch lane: **no tethered follower** — only **farewell dissolve** (**`dissolvingOutgoing`**).
+local function shouldSkipTetheredCompanionDisplay(serverPart: BasePart): boolean
+	return serverSaysOutgoingDeadSwitch(serverPart) and orbHpIsDeadFromAttributes(serverPart)
+end
+
+local function readFarewellStartTransparency(trackKey: string, existing: Instance): number
+	local sm = deathHpTintSmoothed[trackKey]
+	if typeof(sm) == "number" then
+		return math.clamp(sm, 0, 1)
+	end
+	local sample = 0
+	if existing:IsA("Model") then
+		for _, d in existing:GetDescendants() do
+			if d:IsA("BasePart") then
+				sample = math.max(sample, (d :: BasePart).Transparency)
+			end
+		end
+	elseif existing:IsA("BasePart") then
+		sample = (existing :: BasePart).Transparency
+	end
+	return math.clamp(sample, 0, 1)
+end
+
+type IncomingFadeSpec = { startAt: number, duration: number }
+
+local function setDisplayTransparency(display: Instance, value: number)
+	local t = math.clamp(value, 0, 1)
+	if display:IsA("Model") then
+		for _, d in display:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 0
+				d.Transparency = t
+			end
+		end
+	elseif display:IsA("BasePart") then
+		local p = display :: BasePart
+		p.LocalTransparencyModifier = 0
+		p.Transparency = t
+	end
+end
+
+local function beginFarewellDissolve(
+	trackKey: string,
+	existing: Instance,
+	_serverPart: BasePart,
+	switchTransitionToken: number,
+	cfg: any,
+	deathStyle: boolean,
+	incomingFade: IncomingFadeSpec?
+)
+	local startT = readFarewellStartTransparency(trackKey, existing)
+	deathHpTintSmoothed[trackKey] = nil
+	local outDur = if deathStyle then math.max(0.01, cfg.clientSummonDeathFadeSec)
+		else math.max(0.01, cfg.clientSummonSwitchFadeOutSec)
+	local freezeCf: CFrame? = nil
+	local sinkS: number? = nil
+	if deathStyle then
+		stripSummonAllyTagsFromSubtree(existing)
+		freezeCf = if existing:IsA("Model") then existing:GetPivot() else (existing :: BasePart).CFrame
+		sinkS = cfg.clientSummonDeathSinkStuds
+		existing.Parent = ensureLocalFolder()
+	else
+		stripSummonAllyTagsFromSubtree(existing)
+	end
+	dissolvingOutgoing[trackKey] = dissolvingOutgoing[trackKey] or {}
+	local deferFarewellBurst = deathStyle == true and _serverPart:GetAttribute("SummonDeferSwitchBurstAfterFarewell") == true
+	local deferTok: number? = if deferFarewellBurst then switchTransitionToken else nil
+	local rawOwner = _serverPart:GetAttribute("SummonOwnerUserId")
+	local deferOwnerUid: number? = if deferFarewellBurst and typeof(rawOwner) == "number" then rawOwner else nil
+	if deferFarewellBurst and isLocalSummonOwner(_serverPart) then
+		SummonSwitchOrbVfx.armDeathFarewellDeferredSwitchBurstHandQuiet()
+	end
+	setDisplayTransparency(existing, startT)
+	table.insert(dissolvingOutgoing[trackKey], {
+		inst = existing,
+		startedAt = os.clock(),
+		duration = outDur,
+		startTransparency = startT,
+		freezeCf = freezeCf,
+		sinkStuds = sinkS,
+		deferSwitchVfxToken = deferTok,
+		deferBurstOwnerUserId = deferOwnerUid,
+	})
+	if incomingFade then
+		incomingFadeByTrack[trackKey] = incomingFade
+	else
+		incomingFadeByTrack[trackKey] = nil
+	end
+	lastFarewellEnqueueTokenByTrack[trackKey] = switchTransitionToken
+	displays[trackKey] = nil
 end
 
 local function destroyDisplayVisualOnly(trackKey: string)
 	local inst = displays[trackKey]
 	if inst then
-		if CollectionService:HasTag(inst, "ally") then
-			CollectionService:RemoveTag(inst, "ally")
-		end
+		stripSummonAllyTagsFromSubtree(inst)
 		inst:Destroy()
 		displays[trackKey] = nil
 	end
 end
 
---- `ally` tag on smooth clone so `AllyTaggedSummonPickClient` can ray-hit summons for heals (local owner only).
-local function syncLocalPlayerAllyVisualTag(display: Instance, serverPart: BasePart)
+--- `ally` + `summon` on smooth clone root **and** on each `BasePart` under a Model (local owner) so hits land on mesh parts with tags; `pickSummonFromPartTree` still walks ancestors.
+local function syncLocalPlayerAllyVisualTag(display: Instance, serverPart: BasePart, trackKey: string)
 	local lp = Players.LocalPlayer
 	if not lp then
 		return
 	end
 	local uid = serverPart:GetAttribute("SummonOwnerUserId")
 	if typeof(uid) ~= "number" or uid ~= lp.UserId then
-		if CollectionService:HasTag(display, "ally") then
-			CollectionService:RemoveTag(display, "ally")
-		end
+		stripSummonAllyTagsFromSubtree(display)
 		return
 	end
 	if not CollectionService:HasTag(display, "ally") then
 		CollectionService:AddTag(display, "ally")
 	end
+	if not CollectionService:HasTag(display, "summon") then
+		CollectionService:AddTag(display, "summon")
+	end
+	if display:IsA("Model") then
+		for _, d in display:GetDescendants() do
+			if d:IsA("BasePart") then
+				if not CollectionService:HasTag(d, "ally") then
+					CollectionService:AddTag(d, "ally")
+				end
+				if not CollectionService:HasTag(d, "summon") then
+					CollectionService:AddTag(d, "summon")
+				end
+			end
+		end
+	end
+
+	if isSummonSmoothTagsDebugEnabled() then
+		local now = os.clock()
+		local t0 = lastTagDebugPrintAt[trackKey] or 0
+		if now - t0 >= 0.75 then
+			lastTagDebugPrintAt[trackKey] = now
+			local meshInfo: string
+			if display:IsA("Model") then
+				local nPart, nQuery, nTaggedSummon = 0, 0, 0
+				for _, d in display:GetDescendants() do
+					if d:IsA("BasePart") then
+						nPart += 1
+						local bp = d :: BasePart
+						if bp.CanQuery then
+							nQuery += 1
+						end
+						if CollectionService:HasTag(bp, "summon") then
+							nTaggedSummon += 1
+						end
+					end
+				end
+				meshInfo = `descBaseParts={nPart} canQuery={nQuery} partsWithSummonTag={nTaggedSummon}`
+			else
+				local bp = display :: BasePart
+				meshInfo = `singlePart canQuery={bp.CanQuery} summonTag={CollectionService:HasTag(bp, "summon")}`
+			end
+			print(
+				("[SummonSmoothTags DEBUG] track=%s display=%s:%s rootSummon=%s rootAlly=%s %s entityId=%s owner=%s"):format(
+					trackKey,
+					display.ClassName,
+					display.Name,
+					tostring(CollectionService:HasTag(display, "summon")),
+					tostring(CollectionService:HasTag(display, "ally")),
+					meshInfo,
+					tostring(display:GetAttribute("SummonEntityId")),
+					tostring(display:GetAttribute("SummonOwnerUserId"))
+				)
+			)
+		end
+	end
 end
 
 local function destroyTrackFully(trackKey: string)
 	destroyDisplayVisualOnly(trackKey)
+	local diss = dissolvingOutgoing[trackKey]
+	if diss then
+		for _, g in diss do
+			if g.inst and g.inst.Parent then
+				g.inst:Destroy()
+			end
+		end
+		dissolvingOutgoing[trackKey] = nil
+	end
+	incomingFadeByTrack[trackKey] = nil
+	lastTagDebugPrintAt[trackKey] = nil
 	local a = vizAnchors[trackKey]
 	if a then
 		a:Destroy()
@@ -242,7 +508,10 @@ local function destroyTrackFully(trackKey: string)
 	smoothCFrame[trackKey] = nil
 	lastServerPos[trackKey] = nil
 	lastAssetKey[trackKey] = nil
+	lastSwitchTransitionTokenByTrack[trackKey] = nil
 	lastVerbosePerTrackAt[trackKey] = nil
+	deathHpTintSmoothed[trackKey] = nil
+	lastFarewellEnqueueTokenByTrack[trackKey] = nil
 end
 
 local function smoothCloneSuffix(trackKey: string): string
@@ -302,16 +571,45 @@ local function createModelDisplay(trackKey: string, serverPart: BasePart, assetN
 	prepareClonedModel(clone, serverPart)
 	clone.Parent = anchor
 	clone:PivotTo(anchor.CFrame)
-	applyHpFadeOnModel(clone, serverPart)
+	setDisplayTransparency(clone, 0)
 	return clone
 end
 
-local function getOrCreateDisplay(trackKey: string, serverPart: BasePart, anchor: BasePart): Instance
+local function getOrCreateDisplay(trackKey: string, serverPart: BasePart, anchor: BasePart): Instance?
+	local cfg = SummonFollowerConfig.get()
 	local asset = visualAssetKey(serverPart)
+	local switchTransitionToken = serverPart:GetAttribute("SummonSwitchTransitionToken")
+	local prevSwitchTransitionToken = lastSwitchTransitionTokenByTrack[trackKey]
+	local shouldAnimateSwitch = typeof(switchTransitionToken) == "number"
+		and (prevSwitchTransitionToken == nil or math.abs(switchTransitionToken - prevSwitchTransitionToken) > 1e-6)
+	if typeof(switchTransitionToken) == "number" then
+		lastSwitchTransitionTokenByTrack[trackKey] = switchTransitionToken
+	end
+
+	if shouldSkipTetheredCompanionDisplay(serverPart) then
+		local existingForDeath = displays[trackKey]
+		local logicalDead = summonEntityIdOf(serverPart) or ""
+		if
+			shouldAnimateSwitch
+			and existingForDeath
+			and existingForDeath.Parent
+			and typeof(switchTransitionToken) == "number"
+			and switchTransitionToken ~= lastFarewellEnqueueTokenByTrack[trackKey]
+		then
+			local storedKey = lastAssetKey[trackKey]
+			local oldLogical = parseLogicalFromStoredKey(trackKey, storedKey)
+			if oldLogical == logicalDead and logicalDead ~= "" then
+				beginFarewellDissolve(trackKey, existingForDeath, serverPart, switchTransitionToken, cfg, true, nil)
+			end
+		end
+		return nil
+	end
+
 	--- Include `SummonEntityId` so battle switches always rebuild when the active row changes, even if two defs mapped to the same asset name.
 	local logical = summonEntityIdOf(serverPart) or ""
-	local key = trackKey .. "\0" .. asset .. "\0" .. logical
+	local key = trackKey .. SEP .. asset .. SEP .. logical
 	if lastAssetKey[trackKey] ~= key then
+		deathHpTintSmoothed[trackKey] = nil
 		local tpl = findTemplateModel(asset)
 		local tplStr = if tpl then ("yes:" .. asset) else ("MISSING:" .. asset)
 		if isSummonVisualDebugEnabled() then
@@ -338,7 +636,37 @@ local function getOrCreateDisplay(trackKey: string, serverPart: BasePart, anchor
 				)
 			)
 		end
-		destroyDisplayVisualOnly(trackKey)
+		local existing = displays[trackKey]
+		if existing and existing.Parent then
+			if shouldAnimateSwitch and typeof(switchTransitionToken) == "number" then
+				local serverSaysOutgoingDead = serverSaysOutgoingDeadSwitch(serverPart)
+				local oldLogicalId = parseLogicalFromStoredKey(trackKey, lastAssetKey[trackKey])
+				local deathOut = oldLogicalId ~= nil and oldLogicalId ~= "" and oldLogicalId ~= logical
+					and (serverSaysOutgoingDead or isOutgoingSummonDeathVisual(oldLogicalId :: string))
+				local outDurDeath = math.max(0.01, cfg.clientSummonDeathFadeSec)
+				if deathOut then
+					beginFarewellDissolve(trackKey, existing, serverPart, switchTransitionToken, cfg, true, {
+						startAt = os.clock() + outDurDeath,
+						duration = math.max(0.01, cfg.clientSummonSwitchFadeInSec),
+					})
+				else
+					beginFarewellDissolve(trackKey, existing, serverPart, switchTransitionToken, cfg, false, {
+						startAt = os.clock() + math.max(0, cfg.clientSummonSwitchFadeInDelaySec),
+						duration = math.max(0.01, cfg.clientSummonSwitchFadeInSec),
+					})
+				end
+			else
+				stripSummonAllyTagsFromSubtree(existing)
+				existing:Destroy()
+				incomingFadeByTrack[trackKey] = nil
+			end
+			if displays[trackKey] ~= nil then
+				displays[trackKey] = nil
+			end
+		else
+			destroyDisplayVisualOnly(trackKey)
+			incomingFadeByTrack[trackKey] = nil
+		end
 		lastAssetKey[trackKey] = key
 	end
 
@@ -347,7 +675,7 @@ local function getOrCreateDisplay(trackKey: string, serverPart: BasePart, anchor
 		if existing:IsA("Model") then
 			return existing
 		end
-		--- Sphere fallback from missing RS templates; upgrade when `SummonA`/`B`/`C` becomes available.
+		--- Sphere fallback from missing RS templates; upgrades automatically once a real template is available.
 		if findTemplateModel(asset) then
 			destroyDisplayVisualOnly(trackKey)
 			lastAssetKey[trackKey] = nil
@@ -359,11 +687,13 @@ local function getOrCreateDisplay(trackKey: string, serverPart: BasePart, anchor
 	local model = createModelDisplay(trackKey, serverPart, asset, anchor)
 	if model then
 		displays[trackKey] = model
+		setDisplayTransparency(model, 1)
 		return model
 	end
 
 	local part = createSphereFallback(trackKey, serverPart, anchor)
 	displays[trackKey] = part
+	setDisplayTransparency(part, 1)
 	return part
 end
 
@@ -373,6 +703,7 @@ local function onRenderStepped(dt: number)
 	local alpha = 1 - math.exp(-dt / tau)
 
 	local active: { [string]: boolean } = {}
+	local now = os.clock()
 	local folder = summonFolder()
 	if not folder then
 		local all: { [string]: boolean } = {}
@@ -429,23 +760,38 @@ local function onRenderStepped(dt: number)
 			end
 
 			local display = getOrCreateDisplay(trackKey, serverPart, anchor)
-			if logical then
-				display:SetAttribute("SummonEntityId", logical)
-			end
-			syncLocalPlayerAllyVisualTag(display, serverPart)
+			if display then
+				if logical then
+					display:SetAttribute("SummonEntityId", logical)
+				end
+				local ownUid = serverPart:GetAttribute("SummonOwnerUserId")
+				if typeof(ownUid) == "number" then
+					display:SetAttribute("SummonOwnerUserId", ownUid)
+				end
+				syncLocalPlayerAllyVisualTag(display, serverPart, trackKey)
 
-			if display:IsA("Model") then
-				display:PivotTo(anchor.CFrame)
-				applyHpFadeOnModel(display, serverPart)
-			else
-				local p = display :: Part
-				p.CFrame = anchor.CFrame
-				p.Transparency = 0
-				p.Size = serverPart.Size
-				p.Color = serverPart.Color
-				p.Material = serverPart.Material
-				p.Shape = serverPart.Shape
-				p.CastShadow = serverPart.CastShadow
+				local tintLive = stepDeathHpTintSmoothed(trackKey, serverPart, dt)
+				if display:IsA("Model") then
+					display:PivotTo(anchor.CFrame)
+					setDisplayTransparency(display, tintLive)
+				else
+					local p = display :: Part
+					p.CFrame = anchor.CFrame
+					p.Transparency = tintLive
+					p.Size = serverPart.Size
+					p.Color = serverPart.Color
+					p.Material = serverPart.Material
+					p.Shape = serverPart.Shape
+					p.CastShadow = serverPart.CastShadow
+				end
+				local fade = incomingFadeByTrack[trackKey]
+				if fade then
+					local alphaFade = math.clamp((now - fade.startAt) / fade.duration, 0, 1)
+					setDisplayTransparency(display, 1 + (tintLive - 1) * alphaFade)
+					if alphaFade >= 1 then
+						incomingFadeByTrack[trackKey] = nil
+					end
+				end
 			end
 
 			if isSummonVisualDebugVerbose() then
@@ -456,7 +802,7 @@ local function onRenderStepped(dt: number)
 					local d = displays[trackKey]
 					local dinfo = "nil"
 					if d then
-						dinfo = if d.Parent then (`{d.ClassName}:{d.Name}`) else "orphan_no_parent"
+						dinfo = if d.Parent then `{d.ClassName}:{d.Name}` else "orphan_no_parent"
 					end
 					local asset = visualAssetKey(serverPart)
 					local tplOk = findTemplateModel(asset) ~= nil
@@ -475,6 +821,48 @@ local function onRenderStepped(dt: number)
 					)
 				end
 			end
+		end
+	end
+
+	for trackKey, dissList in pairs(dissolvingOutgoing) do
+		local i = 1
+		while i <= #dissList do
+			local g = dissList[i]
+			if not g.inst or g.inst.Parent == nil then
+				table.remove(dissList, i)
+				continue
+			end
+			local linear01 = math.clamp((now - g.startedAt) / math.max(0.01, g.duration), 0, 1)
+			local startT = g.startTransparency
+			local tVis = math.clamp(startT + (1 - startT) * linear01, 0, 1)
+			local dc = g.freezeCf
+			local ds = g.sinkStuds
+			if dc and typeof(ds) == "number" then
+				local yOff = ds * linear01
+				local pos = dc.Position + Vector3.new(0, -yOff, 0)
+				local sunk = CFrame.fromMatrix(pos, dc.XVector, dc.YVector, dc.ZVector)
+				if g.inst:IsA("Model") then
+					g.inst:PivotTo(sunk)
+				elseif g.inst:IsA("BasePart") then
+					local bp = g.inst :: BasePart
+					bp.CFrame = sunk
+				end
+			end
+			setDisplayTransparency(g.inst, tVis)
+			if linear01 >= 1 then
+				local deferTok = g.deferSwitchVfxToken
+				local deferOwner = g.deferBurstOwnerUserId
+				if typeof(deferTok) == "number" and typeof(deferOwner) == "number" then
+					SummonSwitchOrbVfx.playDeferredAfterDeathFade(deferTok, deferOwner)
+				end
+				g.inst:Destroy()
+				table.remove(dissList, i)
+			else
+				i += 1
+			end
+		end
+		if #dissList == 0 then
+			dissolvingOutgoing[trackKey] = nil
 		end
 	end
 
@@ -511,6 +899,9 @@ local function onRenderStepped(dt: number)
 		stale[k] = true
 	end
 	for k in pairs(vizAnchors) do
+		stale[k] = true
+	end
+	for k in pairs(dissolvingOutgoing) do
 		stale[k] = true
 	end
 	for k in pairs(stale) do

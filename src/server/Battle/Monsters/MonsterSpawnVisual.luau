@@ -13,7 +13,7 @@ local MonsterSpawnVisual = {}
 local function spawnSolidPart(pos: Vector3, name: string): BasePart
 	local p = Instance.new("Part")
 	p.Name = name
-	p.Size = Vector3.new(4, 6, 4)
+	p.Size = Vector3.new(12, 18, 12)
 	p.Anchored = true
 	p.CanCollide = true
 	p.Material = Enum.Material.Slate

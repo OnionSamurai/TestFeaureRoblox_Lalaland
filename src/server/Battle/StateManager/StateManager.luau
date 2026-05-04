@@ -1,10 +1,42 @@
 --!strict
 --[[
-	Authoritative battle state mutation helpers used by SkillSystem effects.
+	Facade for **skill effects** + higher-level callers. Sub-domains (**profiles**):
+
+	- **`StateManager.Death`** — summon KO promotion / wipe (**server truth**).
+	- **`StateManager.Revive`** — restore vitality / logical “alive” summon state.
+	- **`StateManager.Stun`** — debuff strip + skill/spell **lock timestamps** (**server truth**).
+	- **`StateManager.Switching`** — session **death-promote orb hold** fields (manual clear; replicated orb attrs remain **`BattleNetwork`**).
+
+	Design — **authority vs cosmetics**
+	------------------------------------------------------------
+	|**Keep on server**|**Keep on clients (never authoritative)**|
+	|HP, active summon id after KO, wipe hand, timers that gate combat fairness|Ghost fade/sink meshes, eased transparency, decals|
+	|`SummonOutgoingDeadSwitch` / transition **tokens as hints** tied to orb `SetAttribute`|`SummonVisualSmoother`, `SummonSwitchOrbVfx`|
+
+	Clients should treat **`ReplicatedStorage` + replicated instances** as **telemetry for art**, not gameplay verdicts.
+
+	Heal helpers stay **flat** on `StateManager` for **`SkillExecutor`** compatibility (`stateManager.applyHealToPlayer`).
 ]]
 
-local StateManager = {}
 local Players = game:GetService("Players")
+
+local domains = script.Parent:WaitForChild("domains")
+local DeathProfile = require(domains:WaitForChild("DeathProfile"))
+local ReviveProfile = require(domains:WaitForChild("ReviveProfile"))
+local StunProfile = require(domains:WaitForChild("StunProfile"))
+local SwitchingProfile = require(domains:WaitForChild("SwitchingProfile"))
+
+export type DeathModule = typeof(DeathProfile)
+export type ReviveModule = typeof(ReviveProfile)
+export type StunModule = typeof(StunProfile)
+export type SwitchingModule = typeof(SwitchingProfile)
+
+local StateManager = {
+	Death = DeathProfile,
+	Revive = ReviveProfile,
+	Stun = StunProfile,
+	Switching = SwitchingProfile,
+}
 
 function StateManager.getMissingPlayerHp(session: any): number
 	local maxHp = math.max(1, session.playerHpMax or 1)
@@ -76,35 +108,24 @@ function StateManager.applyHealToResolvedTarget(session: any, amount: number, re
 	return StateManager.applyHealToPlayer(session, amount)
 end
 
+--- @[flat] Thin alias for **`Death.applyAfterSummonDamage`**.
+function StateManager.applySummonDeathRecoveryAfterDamage(session: any)
+	DeathProfile.applyAfterSummonDamage(session)
+end
+
+--- @[flat]
+function StateManager.reviveSessionSummonsClearDead(session: any): number
+	return ReviveProfile.reviveSessionSummonsClearDead(session)
+end
+
+--- @[flat]
+function StateManager.revivePlayerBeltVitality(profile: any, player: Player): boolean
+	return ReviveProfile.revivePlayerBeltVitality(profile, player)
+end
+
+--- @[flat]
 function StateManager.clearPlayerDebuffs(session: any, dispelTags: { string }?): number
-	local statusRows = session.playerDebuffs
-	if type(statusRows) ~= "table" or #statusRows == 0 then
-		return 0
-	end
-
-	local allow: { [string]: boolean } = {}
-	if dispelTags and #dispelTags > 0 then
-		for _, tag in dispelTags do
-			if type(tag) == "string" and tag ~= "" then
-				allow[string.lower(tag)] = true
-			end
-		end
-	end
-
-	local out = table.create(#statusRows)
-	local removed = 0
-	for _, row in statusRows do
-		local tag = if type(row) == "table" and type(row.tag) == "string" then string.lower(row.tag) else nil
-		local shouldRemove = (next(allow) == nil) or (tag ~= nil and allow[tag] == true)
-		if shouldRemove then
-			removed += 1
-		else
-			table.insert(out, row)
-		end
-	end
-	session.playerDebuffs = out
-	return removed
+	return StunProfile.clearPlayerDebuffs(session, dispelTags)
 end
 
 return StateManager
-

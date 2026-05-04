@@ -1,5 +1,9 @@
 local CollectionService = game:GetService("CollectionService")
 
+local ServerRoot = script.Parent.Parent.Parent
+local StateManager =
+	require(ServerRoot:WaitForChild("Battle"):WaitForChild("StateManager"):WaitForChild("StateManager"))
+
 local TAG_NAME = "base_fountain"
 local PROMPT_NAME = "RestoreBattleHpPrompt"
 local MAX_DISTANCE = 14
@@ -68,9 +72,13 @@ function BattleFountain.start(profiles: { [Player]: any })
 			if not profile then
 				return
 			end
-			if restoreBattleHp(profile) then
-				print("[BattleFountain] restored battle HP:", player.Name)
+			if not restoreBattleHp(profile) then
+				return
 			end
+			local revivedBelt = StateManager.revivePlayerBeltVitality(profile, player)
+			print(
+				("[BattleFountain] restored battle HP for %s; belt summons revived=%s"):format(player.Name, tostring(revivedBelt))
+			)
 		end)
 	end
 

@@ -14,28 +14,21 @@ local MonsterEncounterHost = require(script.Parent:WaitForChild("MonsterEncounte
 type HudRefs = {
 	billboard: BillboardGui,
 	hpBlock: Frame,
-	hpFill: Frame,
-	shieldFill: Frame,
 	cdFill: Frame,
 	cdStroke: UIStroke,
-	nameLabel: TextLabel,
 	hpLabel: TextLabel,
+	hpIcon: ImageLabel,
 }
 
---- Design at scale = 1 for the HP group (title, bars, text, padding).
+--- Design at scale = 1 for the HP row (numbers + icon padding).
 local HP_BASE = {
 	padX = 6,
 	padY = 4,
-	vlistGap = 6,
-	elementGap = 2,
-	titleH = 14,
-	titleText = 12,
-	hpBarH = 12,
-	shieldH = 5,
-	numsH = 12,
-	numsText = 10,
-	hpStroke = 1,
-	cornerPx = 4,
+	vlistGap = 5,
+	numsH = 24,
+	numsText = 19,
+	iconPx = 22,
+	iconGap = 5,
 }
 
 --- Design at scale = 1 for the wheel group (disk + label + stroke weights).
@@ -58,15 +51,10 @@ type Layout = {
 	padX: number,
 	padY: number,
 	vlistGap: number,
-	g: number,
-	titleH: number,
-	titleText: number,
-	hpBarH: number,
-	shieldH: number,
 	numsH: number,
 	numsText: number,
-	hpStrokeT: number,
-	cornerPx: number,
+	iconPx: number,
+	iconGap: number,
 	wheel: number,
 	ringInset: number,
 	atkText: number,
@@ -95,15 +83,10 @@ local function layoutScaled(): Layout
 		padX = px(hpS, H.padX),
 		padY = px(hpS, H.padY),
 		vlistGap = math.max(1, math.floor(H.vlistGap * gapBlend + 0.5)),
-		g = px(hpS, H.elementGap),
-		titleH = px(hpS, H.titleH),
-		titleText = px(hpS, H.titleText),
-		hpBarH = px(hpS, H.hpBarH),
-		shieldH = px(hpS, H.shieldH),
 		numsH = px(hpS, H.numsH),
 		numsText = px(hpS, H.numsText),
-		hpStrokeT = math.max(1, px(hpS, H.hpStroke)),
-		cornerPx = math.max(1, px(hpS, H.cornerPx)),
+		iconPx = px(hpS, H.iconPx),
+		iconGap = px(hpS, H.iconGap),
 		wheel = px(whS, W.wheel),
 		ringInset = math.max(1, px(whS, W.ringInset)),
 		atkText = px(whS, W.atkText),
@@ -117,7 +100,7 @@ local function layoutScaled(): Layout
 end
 
 local function hpBlockHeightPx(L: Layout): number
-	return L.titleH + L.g + L.hpBarH + L.g + L.shieldH + L.g + L.numsH
+	return L.numsH
 end
 
 local function billboardHeightPx(L: Layout): number
@@ -185,79 +168,45 @@ local function buildHud(adornee: BasePart, L: Layout): HudRefs?
 	hpBlock.LayoutOrder = 1
 	hpBlock.Parent = root
 
-	local title = Instance.new("TextLabel")
-	title.Name = "Title"
-	title.Size = UDim2.new(1, 0, 0, L.titleH)
-	title.Position = UDim2.fromOffset(0, 0)
-	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.GothamBold
-	title.TextSize = L.titleText
-	title.TextColor3 = Color3.fromRGB(255, 250, 245)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.TextTruncate = Enum.TextTruncate.AtEnd
-	title.Text = ""
-	title.Parent = hpBlock
+	local hpRow = Instance.new("Frame")
+	hpRow.Name = "HpRow"
+	hpRow.Size = UDim2.new(1, 0, 0, L.numsH)
+	hpRow.Position = UDim2.fromOffset(0, 0)
+	hpRow.BackgroundTransparency = 1
+	hpRow.BorderSizePixel = 0
+	hpRow.Parent = hpBlock
 
-	local yAfterTitle = L.titleH + L.g
-	local hpBg = Instance.new("Frame")
-	hpBg.Name = "HpBg"
-	hpBg.Size = UDim2.new(1, 0, 0, L.hpBarH)
-	hpBg.Position = UDim2.new(0, 0, 0, yAfterTitle)
-	hpBg.BackgroundColor3 = Color3.fromRGB(22, 18, 20)
-	hpBg.BorderSizePixel = 0
-	hpBg.Parent = hpBlock
-	local hpBgCorner = Instance.new("UICorner")
-	hpBgCorner.CornerRadius = UDim.new(0, L.cornerPx)
-	hpBgCorner.Parent = hpBg
-	local hpStroke = Instance.new("UIStroke")
-	hpStroke.Color = Color3.fromRGB(50, 45, 48)
-	hpStroke.Thickness = L.hpStrokeT
-	hpStroke.Transparency = 0.3
-	hpStroke.Parent = hpBg
+	local hpList = Instance.new("UIListLayout")
+	hpList.FillDirection = Enum.FillDirection.Horizontal
+	hpList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	hpList.VerticalAlignment = Enum.VerticalAlignment.Center
+	hpList.Padding = UDim.new(0, L.iconGap)
+	hpList.SortOrder = Enum.SortOrder.LayoutOrder
+	hpList.Parent = hpRow
 
-	local hpFill = Instance.new("Frame")
-	hpFill.Name = "HpFill"
-	hpFill.Size = UDim2.new(1, 0, 1, 0)
-	hpFill.BackgroundColor3 = Color3.fromRGB(230, 70, 78)
-	hpFill.BorderSizePixel = 0
-	hpFill.Parent = hpBg
-	local hpFillCorner = Instance.new("UICorner")
-	hpFillCorner.CornerRadius = UDim.new(0, L.cornerPx)
-	hpFillCorner.Parent = hpFill
+	local hpIcon = Instance.new("ImageLabel")
+	hpIcon.Name = "HpIcon"
+	hpIcon.LayoutOrder = 1
+	hpIcon.Size = UDim2.fromOffset(L.iconPx, L.iconPx)
+	hpIcon.BackgroundTransparency = 1
+	hpIcon.BorderSizePixel = 0
+	hpIcon.Image = "rbxassetid://121266218270090"
+	hpIcon.ScaleType = Enum.ScaleType.Fit
+	hpIcon.Parent = hpRow
 
-	local yAfterHp = yAfterTitle + L.hpBarH + L.g
-	local shBg = Instance.new("Frame")
-	shBg.Name = "ShieldBg"
-	shBg.Size = UDim2.new(1, 0, 0, L.shieldH)
-	shBg.Position = UDim2.new(0, 0, 0, yAfterHp)
-	shBg.BackgroundColor3 = Color3.fromRGB(32, 36, 44)
-	shBg.BorderSizePixel = 0
-	shBg.Parent = hpBlock
-	local shBgCorner = Instance.new("UICorner")
-	shBgCorner.CornerRadius = UDim.new(1, 0)
-	shBgCorner.Parent = shBg
-
-	local shFill = Instance.new("Frame")
-	shFill.Name = "ShieldFill"
-	shFill.Size = UDim2.new(0, 0, 1, 0)
-	shFill.BackgroundColor3 = Color3.fromRGB(120, 190, 255)
-	shFill.BorderSizePixel = 0
-	shFill.Parent = shBg
-	local shFillCorner = Instance.new("UICorner")
-	shFillCorner.CornerRadius = UDim.new(1, 0)
-	shFillCorner.Parent = shFill
-
-	local yAfterShield = yAfterHp + L.shieldH + L.g
 	local hpNums = Instance.new("TextLabel")
 	hpNums.Name = "HpNums"
-	hpNums.Size = UDim2.new(1, 0, 0, L.numsH)
-	hpNums.Position = UDim2.new(0, 0, 0, yAfterShield)
+	hpNums.LayoutOrder = 2
+	hpNums.AutomaticSize = Enum.AutomaticSize.X
+	hpNums.Size = UDim2.new(0, 0, 0, L.numsH)
 	hpNums.BackgroundTransparency = 1
-	hpNums.Font = Enum.Font.GothamMedium
+	hpNums.Font = Enum.Font.GothamBold
 	hpNums.TextSize = L.numsText
-	hpNums.TextColor3 = Color3.fromRGB(210, 215, 225)
+	hpNums.TextColor3 = Color3.fromRGB(255, 58, 58)
+	hpNums.TextStrokeColor3 = Color3.fromRGB(35, 8, 8)
+	hpNums.TextStrokeTransparency = 0.25
 	hpNums.TextXAlignment = Enum.TextXAlignment.Left
-	hpNums.Parent = hpBlock
+	hpNums.Parent = hpRow
 
 	local wheel = L.wheel
 	local ringPx = math.max(8, wheel - 2 * L.ringInset)
@@ -327,12 +276,10 @@ local function buildHud(adornee: BasePart, L: Layout): HudRefs?
 	return {
 		billboard = bb,
 		hpBlock = hpBlock,
-		hpFill = hpFill,
-		shieldFill = shFill,
 		cdFill = cdFill,
 		cdStroke = cdStroke,
-		nameLabel = title,
 		hpLabel = hpNums,
+		hpIcon = hpIcon,
 	}
 end
 
@@ -396,26 +343,8 @@ local function tickHud()
 					r.hpBlock.Visible = true
 					r.billboard.Size = UDim2.fromOffset(L.bbWidth, fullHudH)
 
-					r.nameLabel.Text = row.displayName
-					local hpRatio = if row.hpMax > 0 then math.clamp(row.hpCurrent / row.hpMax, 0, 1) else 0
-					r.hpFill.Size = UDim2.new(hpRatio, 0, 1, 0)
-
-					local shMax = row.shieldMax or 0
-					if shMax > 0 then
-						r.shieldFill.Visible = true
-						r.shieldFill.Parent.Visible = true
-						local sr = math.clamp((row.shieldCurrent or 0) / shMax, 0, 1)
-						r.shieldFill.Size = UDim2.new(sr, 0, 1, 0)
-					else
-						r.shieldFill.Visible = false
-						r.shieldFill.Parent.Visible = false
-					end
-
-					if shMax > 0 then
-						r.hpLabel.Text = string.format("HP %d/%d  SH %d/%d", row.hpCurrent, row.hpMax, row.shieldCurrent or 0, shMax)
-					else
-						r.hpLabel.Text = string.format("HP %d/%d", row.hpCurrent, row.hpMax)
-					end
+					r.hpLabel.Text = string.format("%d", row.hpCurrent)
+					r.hpIcon.Visible = true
 
 					local now = Workspace:GetServerTimeNow()
 					local cd = math.max(0.05, row.actionCooldownSec)

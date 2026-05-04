@@ -8,6 +8,8 @@ export type MonsterRuntime = {
 	packId: string,
 	engageDistance: number,
 	patrolRadius: number,
+	--- Immutable spawn fan slot center (world). Wandering uses only this, not `MonsterSlotFinalPos` on the part.
+	slotAnchorWorld: Vector3,
 	homePosition: Vector3,
 	rng: Random,
 	nextPatrolAt: number,
@@ -15,6 +17,9 @@ export type MonsterRuntime = {
 	inSession: boolean,
 	escapeAt: number?,
 	preSpawnComplete: boolean,
+	--- Fan-local portal wander (`FanPortalWander`); optional until first tick.
+	nextFanPortalAt: number?,
+	escapeBurstActive: boolean?,
 	--- Original part color (restored when not engaged).
 	baseColor: Color3,
 	syncWorldAppearance: (self: MonsterRuntime) -> (),
@@ -34,6 +39,7 @@ function MonsterRuntime.new(host: BasePart, opts: any): MonsterRuntime
 		packId = opts.packId,
 		engageDistance = opts.engageDistance,
 		patrolRadius = opts.patrolRadius,
+		slotAnchorWorld = if typeof(opts.slotAnchorWorld) == "Vector3" then opts.slotAnchorWorld :: Vector3 else host.Position,
 		homePosition = host.Position,
 		rng = Random.new(),
 		nextPatrolAt = 0,
@@ -41,6 +47,8 @@ function MonsterRuntime.new(host: BasePart, opts: any): MonsterRuntime
 		inSession = false,
 		escapeAt = nil,
 		preSpawnComplete = if opts.preSpawnComplete == true then true else false,
+		nextFanPortalAt = nil,
+		escapeBurstActive = nil,
 		baseColor = baseColor,
 	}, MonsterRuntime)
 	return self

@@ -9,9 +9,9 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MonsterAnimationService = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Battle"):WaitForChild("MonsterAnimationService"))
 
-local BILLBOARD_STUDS_W = 4
-local BILLBOARD_STUDS_H = 6
-local BILLBOARD_OFFSET_Y = 1.5
+local BILLBOARD_STUDS_W = 12
+local BILLBOARD_STUDS_H = 18
+local BILLBOARD_OFFSET_Y = 4.5
 local BILLBOARD_MAX_DISTANCE = 200
 local DEFAULT_FPS = 8
 

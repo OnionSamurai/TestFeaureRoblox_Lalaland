@@ -1,98 +1,74 @@
 --[[
 	Listens for BattleDamageViz (server): floating red damage using shared DamageNumbers preset.
-	"player" → on local character; "monster" → on tagged world monster matching session.
+	Server fires to all clients; each client resolves hosts in Workspace (summon parts, monster tags)
+	using `battleSessionId` from the payload when the local hand snapshot is for a different session.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
+local SpawnNumberService = require(script.Parent.Parent.Parent:WaitForChild("DamageNumbers"):WaitForChild("SpawnNumberService"))
 local HandSessionStore = require(script.Parent:WaitForChild("HandSessionStore"))
 local MonsterEncounterHost = require(script.Parent:WaitForChild("MonsterEncounterHost"))
 
---- Same resolution as `bootstrap/DamageNumbers`: folder+`init` module **or** single ModuleScript `DamageNumbers`.
-local function requireDamageNumbers(): any
-	local clientRoot = script.Parent.Parent.Parent
-	local node = clientRoot:FindFirstChild("DamageNumbers")
-	if not node then
-		node = clientRoot:WaitForChild("DamageNumbers", 8)
-	end
-	if not node then
-		error("[BattleDamageVizClient] Client.DamageNumbers missing", 0)
-	end
-	if node:IsA("ModuleScript") then
-		return require(node)
-	end
-	local initModule = node:FindFirstChild("init")
-	if not initModule then
-		initModule = node:FindFirstChild("Init")
-	end
-	if not initModule then
-		initModule = node:WaitForChild("init", 5)
-	end
-	if not initModule then
-		initModule = node:FindFirstChildWhichIsA("ModuleScript")
-	end
-	if not initModule then
-		error("[BattleDamageVizClient] No ModuleScript under Client.DamageNumbers", 0)
-	end
-	return require(initModule)
-end
-
-local DamageNumbers = requireDamageNumbers()
-
 type DamageEventPayload = {
 	isCritical: boolean?,
+	battleSessionId: string?,
+	recipientUserId: number?,
 }
 
 local QUEUE_STAGGER_SEC = 0.03
-local HORIZONTAL_SLOTS = { -0.55, 0.55, -1.05, 1.05, 0 }
+local FIXED_SLOT_X = 0
 
 local pendingByKey: { [string]: { { amount: number, payload: DamageEventPayload? } } } = {}
 local processingByKey: { [string]: boolean } = {}
 
-local DAMAGE_BEHAVIOR_MONSTER: any = {
-	LifeTime = 0.85,
-	RiseTime = 0.58,
-	OffsetDistance = 3.8,
-	FadeDelay = 0.46,
-	FadeTime = 0.25,
-	FadeColor3 = Color3.fromRGB(255, 120, 100),
-	TextColor3 = Color3.fromRGB(255, 70, 78),
-	StrokeColor3 = Color3.fromRGB(45, 10, 14),
-	HighlightColor3 = Color3.fromRGB(255, 150, 158),
-	BaseOffsetY = 4.0,
-	TextSize = 34,
-}
-
-local DAMAGE_BEHAVIOR_PLAYER: any = {
-	LifeTime = 0.9,
-	RiseTime = 0.6,
-	OffsetDistance = 3.2,
-	FadeDelay = 0.48,
-	FadeTime = 0.26,
-	FadeColor3 = Color3.fromRGB(255, 115, 95),
-	TextColor3 = Color3.fromRGB(255, 65, 72),
-	StrokeColor3 = Color3.fromRGB(45, 10, 14),
-	HighlightColor3 = Color3.fromRGB(255, 150, 158),
-	BaseOffsetY = 2.75,
-	TextSize = 32,
-}
-
-local CRITICAL_BEHAVIOR: any = {
-	LifeTime = 1.15,
-	RiseTime = 0.75,
-	OffsetDistance = 4.5,
-	FadeDelay = 0.55,
-	FadeTime = 0.35,
-	FadeColor3 = Color3.fromRGB(255, 120, 95),
-	TextSize = 40,
-	RainbowFlicker = true,
-	RainbowFlickerSpeed = 2.2,
-	WiggleAmplitude = 8,
-	WiggleFrequency = 16,
-}
-
 local conn: RBXScriptConnection? = nil
+
+--- Same owner resolution as **`BattleNetwork.findPlayerCompanionOrb`** / **`SummonSwitchOrbVfx`** (replicated parts).
+local function findCompanionOrbForOwnerUserId(ownerUserId: number): BasePart?
+	local folder = Workspace:FindFirstChild("SummonWorldVisuals")
+	if not folder or not folder:IsA("Folder") then
+		return nil
+	end
+	local fallbackByOwner: BasePart? = nil
+	for _, ch in folder:GetChildren() do
+		if not ch:IsA("BasePart") then
+			continue
+		end
+		local p = ch :: BasePart
+		local uid = p:GetAttribute("SummonOwnerUserId")
+		if typeof(uid) ~= "number" or uid ~= ownerUserId then
+			continue
+		end
+		if CollectionService:HasTag(p, "summon") then
+			return p
+		end
+		if fallbackByOwner == nil then
+			fallbackByOwner = p
+		end
+	end
+	return fallbackByOwner
+end
+
+local function getSummonWorldPart(summonEntityId: string): BasePart?
+	local folder = Workspace:FindFirstChild("SummonWorldVisuals")
+	if not folder or not folder:IsA("Folder") then
+		return nil
+	end
+	for _, inst in folder:GetChildren() do
+		if inst:IsA("BasePart") then
+			local raw = inst:GetAttribute("SummonEntityId")
+			local id = if typeof(raw) == "string" then raw elseif typeof(raw) == "number" then tostring(raw) else nil
+			if id == summonEntityId then
+				return inst
+			end
+		end
+	end
+	return nil
+end
 
 local function processQueue(
 	key: string,
@@ -103,16 +79,13 @@ local function processQueue(
 	end
 	processingByKey[key] = true
 	task.spawn(function()
-		local slot = 1
 		while true do
 			local queue = pendingByKey[key]
 			local entry = if queue and #queue > 0 then table.remove(queue, 1) else nil
 			if not entry then
 				break
 			end
-			local slotX = HORIZONTAL_SLOTS[slot]
-			slot = (slot % #HORIZONTAL_SLOTS) + 1
-			spawnFn(entry.amount, slotX, entry.payload)
+			spawnFn(entry.amount, FIXED_SLOT_X, entry.payload)
 			task.wait(QUEUE_STAGGER_SEC)
 		end
 		processingByKey[key] = nil
@@ -132,49 +105,109 @@ end
 
 local function spawnOnMonsterTarget(targetId: string, amount: number, slotX: number, payload: DamageEventPayload?)
 	local view = HandSessionStore.getBattleView()
+	local sessionId: string? = if payload and typeof(payload.battleSessionId) == "string" and payload.battleSessionId ~= ""
+		then payload.battleSessionId
+		else view.battleSessionId
 	local row = view.enemyByTargetId[targetId]
 	local host = nil
 	if row then
 		host = MonsterEncounterHost.findMatchingHost({
 			monsterId = row.monsterId,
 			battleTargetId = row.battleTargetId,
-			battleSessionId = view.battleSessionId,
+			battleSessionId = sessionId,
 		})
 	end
 	-- Fallback for race conditions where damage event arrives before store snapshot refresh.
 	if not host then
-		host = MonsterEncounterHost.findHostByBattleTargetIdAny(targetId, view.battleSessionId)
+		host = MonsterEncounterHost.findHostByBattleTargetIdAny(targetId, sessionId)
 	end
 	if not host then
 		return
 	end
-	local behavior = table.clone(DAMAGE_BEHAVIOR_MONSTER)
-	behavior.BaseOffsetX = slotX
-	if payload and payload.isCritical then
-		for k, v in CRITICAL_BEHAVIOR do
-			behavior[k] = v
-		end
-		DamageNumbers.spawn(host, amount, "CriticalDamage", behavior)
-	else
-		DamageNumbers.spawn(host, amount, "NormalDamage", behavior)
-	end
+	SpawnNumberService.spawnDetachedAtHostSnapshot(host, amount, {
+		context = "monster",
+		slotX = slotX,
+		meta = payload,
+	})
 end
 
 local function spawnOnPlayer(amount: number, slotX: number, payload: DamageEventPayload?)
-	local char = Players.LocalPlayer.Character
-	if not char then
+	local meta = payload
+	local recipientUid: number? = if meta and typeof(meta.recipientUserId) == "number" then meta.recipientUserId else nil
+	local lp = Players.LocalPlayer
+	local subjectPlayer: Player? = if recipientUid ~= nil then Players:GetPlayerByUserId(recipientUid) elseif lp then lp else nil
+
+	local host: Instance? = nil
+	local view = HandSessionStore.getBattleView()
+	local activeSummonEntityId: string? = nil
+	if subjectPlayer and lp and subjectPlayer == lp then
+		activeSummonEntityId = view.activeSummonEntityId
+	elseif subjectPlayer and recipientUid ~= nil then
+		local folder = Workspace:FindFirstChild("SummonWorldVisuals")
+		if folder and folder:IsA("Folder") then
+			local companion = findCompanionOrbForOwnerUserId(recipientUid)
+			if companion then
+				local raw = companion:GetAttribute("SummonEntityId")
+				activeSummonEntityId = if typeof(raw) == "string" and raw ~= ""
+					then raw
+					elseif typeof(raw) == "number" then tostring(raw)
+					else nil
+			end
+		end
+	end
+	if typeof(activeSummonEntityId) == "string" and activeSummonEntityId ~= "" then
+		local folder = Workspace:FindFirstChild("SummonWorldVisuals")
+		if folder and folder:IsA("Folder") then
+			for _, inst in folder:GetChildren() do
+				if inst:IsA("BasePart") then
+					local raw = inst:GetAttribute("SummonEntityId")
+					local id = if typeof(raw) == "string" then raw elseif typeof(raw) == "number" then tostring(raw) else nil
+					if id == activeSummonEntityId then
+						host = inst
+						break
+					end
+				end
+			end
+		end
+	end
+	if not host and recipientUid ~= nil then
+		host = findCompanionOrbForOwnerUserId(recipientUid)
+	end
+	if not host then
+		local char = if subjectPlayer then subjectPlayer.Character else nil
+		host = char
+	end
+	if not host then
 		return
 	end
-	local behavior = table.clone(DAMAGE_BEHAVIOR_PLAYER)
-	behavior.BaseOffsetX = slotX
-	if payload and payload.isCritical then
-		for k, v in CRITICAL_BEHAVIOR do
-			behavior[k] = v
-		end
-		DamageNumbers.spawn(char, amount, "CriticalDamage", behavior)
-	else
-		DamageNumbers.spawn(char, amount, "NormalDamage", behavior)
+	local rootPart: BasePart? = nil
+	if host:IsA("BasePart") then
+		rootPart = host
+	elseif host:IsA("Model") then
+		rootPart = host.PrimaryPart or host:FindFirstChild("HumanoidRootPart") :: BasePart?
 	end
+	if not rootPart then
+		return
+	end
+	local hitCFrame = rootPart.CFrame
+	SpawnNumberService.spawnDetachedAtCFrame(hitCFrame, amount, {
+		context = "player",
+		slotX = slotX,
+		meta = payload,
+	})
+end
+
+local function spawnOnSummonEntity(summonEntityId: string, amount: number, slotX: number, payload: DamageEventPayload?)
+	local host = getSummonWorldPart(summonEntityId)
+	if not host then
+		return
+	end
+	local hitCFrame = host.CFrame
+	SpawnNumberService.spawnDetachedAtCFrame(hitCFrame, amount, {
+		context = "summon",
+		slotX = slotX,
+		meta = payload,
+	})
 end
 
 local function start()
@@ -187,8 +220,13 @@ local function start()
 			return
 		end
 		local meta = if typeof(payload) == "table" then (payload :: DamageEventPayload) else nil
+		local view = HandSessionStore.getBattleView()
 		if target == "player" then
 			enqueueAndRun("player", amount, meta, spawnOnPlayer)
+		elseif getSummonWorldPart(target) ~= nil or view.summonByEntityId[target] ~= nil then
+			enqueueAndRun(("summon:%s"):format(target), amount, meta, function(queuedAmount: number, slotX: number, queuedMeta: DamageEventPayload?)
+				spawnOnSummonEntity(target, queuedAmount, slotX, queuedMeta)
+			end)
 		else
 			enqueueAndRun(("monster:%s"):format(target), amount, meta, function(queuedAmount: number, slotX: number, queuedMeta: DamageEventPayload?)
 				spawnOnMonsterTarget(target, queuedAmount, slotX, queuedMeta)

@@ -330,6 +330,48 @@ git push origin main
 
 ---
 
+## Restoring a folder or file from the latest commit (`HEAD`)
+
+Use this when you **deleted** tracked files by mistake, or want to **discard local edits** and match Git’s last saved version for specific paths.
+
+### What `HEAD` means here
+
+- **`HEAD`** is the commit your **current branch** points to — almost always the **latest commit on that branch**.
+- It is the **source** you read from; it is **not** “traveling the whole repo back in time” unless you only restore those paths.
+
+### Command
+
+```bash
+git checkout HEAD -- Devlog/Feature/
+```
+
+- **`-- Devlog/Feature/`** (or any file path) — **only** those paths are updated. The rest of the repo is left as-is.
+- Git **replaces** the working copy of those paths with the **tree at `HEAD`** (brings back deleted tracked files, overwrites modified ones).
+
+**Modern equivalent** (same idea):
+
+```bash
+git restore --source=HEAD -- Devlog/Feature/
+```
+
+### What this does *not* do
+
+- It does **not** create a new commit or move the branch pointer. **`HEAD` in history is unchanged.**
+- To **save** the restored state in Git, you still run `git add` and `git commit` if you want a new snapshot.
+
+### Uncommitted work and “savepoints”
+
+- **Uncommitted** edits only exist in your working tree (and maybe editor local history). They are **not** a Git savepoint until you **commit** (or **stash**).
+- If you run `git checkout HEAD -- <path>` on paths you edited, **uncommitted changes in those paths are overwritten** and Git does not keep a copy.
+- If you need to keep current edits first: **`git stash`**, or **commit** on a branch, then restore.
+
+### Stash before restore?
+
+- **Stash (or commit)** if you have **uncommitted changes you care about** under the paths you are about to restore.
+- **Skip** if you are fine losing those uncommitted changes, or you have none there.
+
+---
+
 ## Troubleshooting
 
 ### Error: "Updates were rejected"
