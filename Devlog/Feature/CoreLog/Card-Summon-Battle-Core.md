@@ -1,3 +1,23 @@
+---
+title: "CoreLog — Card, summon, and battle systems (design)"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+packages:
+  - react
+related:
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/react]]"
+---
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/react]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # CoreLog — Card, summon, and battle systems (design)
 
 **CoreLog** is the feature log for **core combat loop** design: how cards enter the hand, how **summons** supply them, how energy and plays work, and how data is split for testing and anti-cheat.

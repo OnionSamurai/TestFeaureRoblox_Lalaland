@@ -1,3 +1,40 @@
+---
+title: "CoreLog — Battle Content Suite (IDs, catalogs, modifiers)"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+  - game/profile
+packages:
+  - janitor
+  - profileservice
+  - sift
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/profileservice]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Session / network cleanup.
+
+> [!abstract]- sift
+> **Why:** Battle collections.
+
+> [!abstract]- profileservice
+> **Why:** Content ownership / persistence.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # CoreLog — Battle Content Suite (IDs, catalogs, modifiers)
 
 **Purpose:** Define a scalable content "suite" for battle systems: cards, monsters, summons, equipment, spells, and time-limited boosts.  

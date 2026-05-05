@@ -1,3 +1,29 @@
+---
+title: "Skill VFX Manager Flow"
+date: 2026-05-05
+feature_area: vfx
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/vfx
+  - game/vfx-client
+  - game/battle
+packages:
+  - janitor
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Client skill/VFX lifecycle.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Skill VFX Manager Flow
 
 > Purpose: document payload meaning, ownership, and the canonical flow from skill input to VFX playback.

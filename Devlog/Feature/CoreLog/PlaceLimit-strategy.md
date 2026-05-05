@@ -1,3 +1,32 @@
+---
+title: "PlaceLimit strategy"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+packages:
+  - janitor
+  - sift
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Battle modules.
+
+> [!abstract]- sift
+> **Why:** Set-style caps.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # PlaceLimit strategy
 
 Purpose: define a production-safe strategy for place-size limits, runtime asset loading, and smooth UX for inventory/cards/summons at scale (200+ assets).

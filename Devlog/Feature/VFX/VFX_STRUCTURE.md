@@ -1,3 +1,27 @@
+---
+title: "VFX Project Structure"
+date: 2026-05-05
+feature_area: vfx
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/vfx
+  - game/vfx-client
+packages: []
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!note]- This note
+> **Why:** Folder layout — client glue often **`janitor`**.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # VFX Project Structure
 
 > Source of truth: `Devlog/Feature/VFX/VFX_STRUCTURE.md`

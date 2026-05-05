@@ -1,3 +1,31 @@
+---
+title: "Startup & Single-Entry-Point Behavior (Namespace-Script Hierarchy)"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+  - game/profile
+packages:
+  - profileservice
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/profileservice]]"
+---
+## Packages in use
+
+> [!abstract]- profileservice
+> **Why:** Startup order vs profile readiness.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # Startup & Single-Entry-Point Behavior (Namespace-Script Hierarchy)
 
 Guideline for how the single-entry-point bootstrap pattern should behave under the Namespace-Script hierarchy.

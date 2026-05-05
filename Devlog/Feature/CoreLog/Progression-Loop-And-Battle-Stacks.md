@@ -1,3 +1,27 @@
+---
+title: "CoreLog — Simple progression loop, permanent upgrades, and stack combat"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+packages: []
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!note]- This note
+> **Why:** Meta progression — deps = **`game/battle`** stack in map.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # CoreLog — Simple progression loop, permanent upgrades, and stack combat
 
 **Purpose:** Lock a **player-simple** product frame: **get summons → upgrade them → unlock or earn the next → fight harder enemies**. This doc expands **permanent upgrade** lanes and folds in a **stack-based battle layer** so Strike / Guard / Tactic cards have depth beyond flat numbers without exploding system count.

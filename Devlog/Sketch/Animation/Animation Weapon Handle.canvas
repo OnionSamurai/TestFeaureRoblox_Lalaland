@@ -1,0 +1,39 @@
+{
+	"nodes":[
+		{"id":"ba9f6b16dbd9d012","type":"group","x":-360,"y":-1360,"width":1520,"height":1200,"label":"Custom animation"},
+		{"id":"bc0e88958c610ebe","type":"text","text":"Synchronized\n","x":222,"y":-431,"width":250,"height":60},
+		{"id":"d133f1a7923a0aa3","type":"file","file":"Sketch/Animation/Template animation.md","x":-1360,"y":-1362,"width":820,"height":742},
+		{"id":"2f22ad3958fe1e3d","type":"text","text":"Motor6D C0/C1 must match the DCC rig (e.g. Blender) or keys look wrong","x":800,"y":-615,"width":250,"height":151},
+		{"id":"36f39260bf896eca","type":"text","text":"Generate R15/bone mapping script so the avatar can play the export","x":248,"y":-781,"width":250,"height":120},
+		{"id":"58c658126c5e2ab5","type":"text","text":"How does easy weld work in Moon Animator?","x":-240,"y":-1279,"width":250,"height":60},
+		{"id":"1ca3f6388e7069f5","type":"text","text":"Adjust weapon/accessories, then weld","x":-263,"y":-1173,"width":287,"height":93},
+		{"id":"d86df303f78577d7","type":"text","text":"Play animation + basic parenting","x":220,"y":-310,"width":250,"height":60},
+		{"id":"6ff5e47575064331","type":"text","text":"Template: add a secondary weapon bone for an extra layer of weapon motion\n#alignWeapon","x":255,"y":-1320,"width":294,"height":201},
+		{"id":"4ddf3379931cdf93","type":"text","text":"Use Weapon animation Bone\n","x":244,"y":-1080,"width":305,"height":60},
+		{"id":"21886b3723e6e216","type":"file","file":"Sketch/Animation/Challenge.md","x":-240,"y":-580,"width":370,"height":400},
+		{"id":"1cf7b3103429c97a","type":"text","text":"No template: eyeball weld until it looks right","x":-240,"y":-999,"width":250,"height":60},
+		{"id":"060401fd0c17c7b5","type":"text","text":"Use a DCC↔Roblox plugin as the pipeline bridge (not import/export only)","x":224,"y":-999,"width":376,"height":78},
+		{"id":"16d0697f32d56bef","type":"text","text":"Purpose: drive weapon motion on a secondary parent, not only arm swing","x":569,"y":-345,"width":250,"height":131},
+		{"id":"882178f002fd8925","type":"text","text":"Get animation ID via save animation","x":244,"y":-881,"width":305,"height":60},
+		{"id":"528991f5c6c03ebd","type":"text","text":"Grip: save weapon id → load at runtime → snap tool/accessory to hand bone in rest pose","x":244,"y":-599,"width":446,"height":120}
+	],
+	"edges":[
+		{"id":"fc3c7e9cc5f6af84","toFloating":false,"fromNode":"6ff5e47575064331","fromSide":"bottom","toNode":"4ddf3379931cdf93","toSide":"top"},
+		{"id":"57a928dae3d2d41b","fromNode":"4ddf3379931cdf93","fromSide":"bottom","toNode":"060401fd0c17c7b5","toSide":"top"},
+		{"id":"032c6b83afa92d17","fromNode":"060401fd0c17c7b5","fromSide":"bottom","toNode":"882178f002fd8925","toSide":"top"},
+		{"id":"159a80b5a7e8f567","fromNode":"882178f002fd8925","fromSide":"bottom","toNode":"36f39260bf896eca","toSide":"top"},
+		{"id":"f33093dcbefaa18b","fromNode":"36f39260bf896eca","fromSide":"bottom","toNode":"528991f5c6c03ebd","toSide":"top"},
+		{"id":"cbb8345e1f1f7bfc","fromNode":"528991f5c6c03ebd","fromSide":"bottom","toNode":"bc0e88958c610ebe","toSide":"top"},
+		{"id":"e6796391392e4267","fromNode":"bc0e88958c610ebe","fromSide":"bottom","toNode":"d86df303f78577d7","toSide":"top"},
+		{"id":"b6cd779b727221ac","fromNode":"d86df303f78577d7","fromSide":"right","toNode":"16d0697f32d56bef","toSide":"left"},
+		{"id":"330e1add95e5caa1","fromNode":"528991f5c6c03ebd","fromSide":"right","toNode":"2f22ad3958fe1e3d","toSide":"left"},
+		{"id":"98292138bbae087b","fromNode":"bc0e88958c610ebe","fromSide":"left","toNode":"21886b3723e6e216","toSide":"right"},
+		{"id":"2a15be008f5b9413","fromNode":"58c658126c5e2ab5","fromSide":"bottom","toNode":"1ca3f6388e7069f5","toSide":"top"},
+		{"id":"fae19b862d540150","fromNode":"1ca3f6388e7069f5","fromSide":"left","toNode":"1cf7b3103429c97a","toSide":"right"}
+	],
+	"metadata":{
+		"version":"1.0-1.0",
+		"frontmatter":{},
+		"startNode":"66c924fb143f0960"
+	}
+}

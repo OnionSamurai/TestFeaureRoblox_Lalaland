@@ -66,3 +66,15 @@ local SignalPlus = require(path.to.Packages.signalplus)
 ```
 
 Your Rojo project must map `Packages` (and `ServerPackages` if used) into the DataModel so these paths exist at runtime.
+
+---
+
+## Relation to feature devlog
+
+Game-feature design notes live under **`Feature/`**. When a note describes implementation that depends on these libraries, add the **Wally short names** to YAML **`packages`** in frontmatter and link this overview — see **`[[Guideline/Feature-Package-Devlog-Organization]]`** (vault root `Devlog/`).
+
+---
+
+## Cursor: `wally-packages-docs` skill
+
+For implementation help that should follow this folder’s APIs and priorities, use the Cursor skill **`wally-packages-docs`** — **`.cursor/skills/wally-packages-docs/SKILL.md`**. It instructs agents to read **`PACKAGES_OVERVIEW`**, **`CONVENTIONS`**, and the relevant per-package `*.md` here before suggesting `require` usage.

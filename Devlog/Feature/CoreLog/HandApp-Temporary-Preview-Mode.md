@@ -1,3 +1,32 @@
+---
+title: "HandApp Temporary Preview Mode"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/card-hand
+packages:
+  - janitor
+  - react
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** `HandApp` lifecycle.
+
+> [!abstract]- react
+> **Why:** React hand shell.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # HandApp Temporary Preview Mode
 
 Purpose: track a temporary UI development mode that allows `CardHand` / `HandApp` to render in normal client flow without entering a live battle session.

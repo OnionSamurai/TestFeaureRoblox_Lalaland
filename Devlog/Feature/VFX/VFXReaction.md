@@ -1,3 +1,29 @@
+---
+title: "VFXReaction Devlog"
+date: 2026-05-05
+feature_area: vfx
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/vfx
+  - game/vfx-client
+  - game/battle
+packages:
+  - janitor
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Client reaction wiring.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # VFXReaction Devlog
 
 > Purpose: define how `SkillManager`, `StateManager`, `VfxManager`, and `VfxOrchestrator` wire together for server-authoritative gameplay with clean client VFX playback.

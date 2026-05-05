@@ -1,3 +1,40 @@
+---
+title: "CoreLog — Battle starter tuning (energy, hand, generators)"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+packages:
+  - flipper
+  - janitor
+  - react
+  - sift
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Battle/session/UI teardown.
+
+> [!abstract]- react
+> **Why:** Battle HUD / hand.
+
+> [!abstract]- flipper
+> **Why:** Card motion.
+
+> [!abstract]- sift
+> **Why:** `BattleSession` set helpers.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # CoreLog — Battle starter tuning (energy, hand, generators)
 
 **Purpose:** Single reference for **default battle open** and **starter pacing** after the design shift to **two card sources** (player **character pool** + **summon pet pool**), smaller hand, and **10-cap energy** with **slower, readable regen**.

@@ -1,3 +1,31 @@
+---
+title: "Monster Behavior Component Architecture"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+  - game/monster
+packages:
+  - janitor
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/janitor]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** **`MonsterRuntime`** lifecycle.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/janitor]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # Monster Behavior Component Architecture
 
 ## Purpose

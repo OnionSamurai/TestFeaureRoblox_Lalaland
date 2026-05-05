@@ -1,3 +1,24 @@
+---
+title: "Data Storage Design: One Profile, Separate Logic Modules"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+packages:
+  - profileservice
+related:
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/profileservice]]"
+  - "[[Feature/Architecture/DataService]]"
+---
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # Data Storage Design: One Profile, Separate Logic Modules
 
 Use **one profile per player** and **separate logic modules per data type** (Coin, Inventory, Stats, etc.).
@@ -86,6 +107,6 @@ Client jumps → JumpForCoins:FireServer() → Coin tries grant → CoinsUpdated
 
 ## See Also
 
-- [Client-Server-State-Remote.md](Client-Server-State-Remote.md) — Use RemoteEvent for client-detected state
-- [docs/profileservice.md](../../docs/profileservice.md) — ProfileService API
-- [docs/Roblox-Platform-Storage-Limits.md](../../docs/Roblox-Platform-Storage-Limits.md) — Creator Hub caps: place upload, DataStore, MemoryStore
+- [Client-Server-State-Remote.md](Client-Server-State-Remote.md) — `[[Feature/Architecture/Client-Server-State-Remote]]` — use RemoteEvent for client-detected state
+- `[[Tooling/docs/profileservice]]` — ProfileService API
+- `[[Tooling/docs/Roblox-Platform-Storage-Limits]]` — Creator Hub caps: place upload, DataStore, MemoryStore

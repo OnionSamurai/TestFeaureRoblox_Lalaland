@@ -1,3 +1,37 @@
+---
+title: "Summon Roster Implementation Roadmap (3 Summons + Switching + Sync)"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/summon
+  - game/battle
+packages:
+  - janitor
+  - react
+  - reactroblox
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Summon switch / visuals.
+
+> [!abstract]- react
+> **Why:** Roster UI.
+
+> [!abstract]- reactroblox
+> **Why:** Roster mount.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Summon Roster Implementation Roadmap (3 Summons + Switching + Sync)
 
 Purpose: a long-horizon implementation plan to ship 3-summon battle switching first, then synchronize summon/card/skill behavior with profile inventory safely.

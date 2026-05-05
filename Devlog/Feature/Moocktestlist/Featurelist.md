@@ -1,3 +1,18 @@
+---
+title: "Mocktest feature list"
+date: 2026-05-05
+feature_area: mocktest
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/mocktest
+packages: []
+related:
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
 # Mocktest feature list
 
 Short index of active mocktests. Update this file when mocktests are added, modified, removed, or converted.

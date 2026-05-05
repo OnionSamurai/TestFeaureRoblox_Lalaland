@@ -1,3 +1,27 @@
+---
+title: "Game Design — Greatest Summoner (Roblox-first)"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+packages: []
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!note]- This note
+> **Why:** Design prose — see map for shipped deps.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Game Design — Greatest Summoner (Roblox-first)
 
 Purpose: one clear product blueprint to keep gameplay simple for Roblox players, prevent boredom, maintain refreshing challenge, and support strong long-term monetization without pay-to-win frustration.

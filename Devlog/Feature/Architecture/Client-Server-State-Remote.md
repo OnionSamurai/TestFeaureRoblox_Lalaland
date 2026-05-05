@@ -1,3 +1,20 @@
+---
+title: "Client-to-Server State: Always Use RemoteEvent"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+packages: []
+related:
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Feature/Architecture/Remote-Networking-Patterns]]"
+  - "[[Feature/Architecture/Server-Client-Relation]]"
+---
 # Client-to-Server State: Always Use RemoteEvent
 
 When the client detects a state change (e.g. jump, input, local event) that the server must know about, **always use a RemoteEvent**. Never rely on server-side Humanoid state replication alone.
@@ -28,4 +45,4 @@ Client: Listen to local state → RemoteEvent:FireServer()
 Server: OnServerEvent:Connect → process request
 ```
 
-See also: [Remote-Networking-Patterns.md](Remote-Networking-Patterns.md), [Server-Client-Relation.md](../Tuts/Server-Client-Relation.md)
+See also: [Remote-Networking-Patterns.md](Remote-Networking-Patterns.md), [Server-Client-Relation.md](Server-Client-Relation.md) — wikilinks: `[[Feature/Architecture/Remote-Networking-Patterns]]`, `[[Feature/Architecture/Server-Client-Relation]]`

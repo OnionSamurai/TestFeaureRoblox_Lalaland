@@ -1,3 +1,32 @@
+---
+title: "DataService: Client-Server Data Management Practice"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+packages:
+  - charm
+  - janitor
+  - profileservice
+  - sift
+  - signalplus
+related:
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/charm]]"
+  - "[[Tooling/docs/janitor]]"
+  - "[[Tooling/docs/profileservice]]"
+  - "[[Tooling/docs/sift]]"
+  - "[[Tooling/docs/signalplus]]"
+  - "[[Feature/Architecture/Data-Storage-Design]]"
+---
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/charm]] · [[Tooling/docs/janitor]] · [[Tooling/docs/profileservice]] · [[Tooling/docs/sift]] · [[Tooling/docs/signalplus]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # DataService: Client-Server Data Management Practice
 
 Use a single **DataService** as the write/read gate for all player data mutations.
@@ -145,13 +174,9 @@ Use project-priority packages first:
    - Internal server events between services (decoupled architecture)
    - Clean connections with Janitor
 
-See package docs:
-- `docs/CONVENTIONS.md`
-- `docs/profileservice.md`
-- `docs/janitor.md`
-- `docs/charm.md`
-- `docs/sift.md`
-- `docs/signalplus.md`
+See package docs (vault `Devlog/` wikilinks):
+- `[[Tooling/docs/CONVENTIONS]]`
+- `[[Tooling/docs/profileservice]]` · `[[Tooling/docs/janitor]]` · `[[Tooling/docs/charm]]` · `[[Tooling/docs/sift]]` · `[[Tooling/docs/signalplus]]`
 
 ---
 

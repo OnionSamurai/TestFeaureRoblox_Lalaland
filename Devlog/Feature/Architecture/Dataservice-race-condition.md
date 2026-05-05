@@ -1,3 +1,32 @@
+---
+title: "Dataservice Race Condition"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+  - game/economy
+packages:
+  - profileservice
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/profileservice]]"
+  - "[[Feature/Architecture/DataService]]"
+---
+## Packages in use
+
+> [!abstract]- profileservice
+> **Why:** Readiness / timing vs profile load.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # Dataservice Race Condition
 
 Date: 2026-04-01

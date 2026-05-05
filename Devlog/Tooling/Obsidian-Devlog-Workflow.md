@@ -63,4 +63,4 @@ Those packs target agents that support **Agent Skills** (install via tooling lik
 
 ## Related
 
-- `Central-DebugLog-Architecture.md` (under `Devlog/Feature/`) — central debug logging design for the project.
+- **`[[Central-DebugLog-Architecture]]`** — central debug logging (`DebugLog` / `LogPolicy`); file: `Feature/Central-DebugLog-Architecture.md` under vault `Devlog/`.

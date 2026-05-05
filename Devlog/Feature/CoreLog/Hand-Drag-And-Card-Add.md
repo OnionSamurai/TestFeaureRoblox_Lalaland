@@ -1,3 +1,33 @@
+---
+title: "Hand UI — drag, hover, and adding cards"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+  - game/card-hand
+packages:
+  - janitor
+  - react
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Drag / overlay teardown.
+
+> [!abstract]- react
+> **Why:** Card hand UI.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Hand UI — drag, hover, and adding cards
 
 Companion to [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md). Captures **client UX**, **interaction edge cases**, and **how cards enter the hand** so implementation stays aligned with server authority and battle-only UI.

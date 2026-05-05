@@ -1,3 +1,32 @@
+---
+title: "Game Architecture Guideline: Catalogs and Player Battle Profile"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+  - game/battle
+  - game/profile
+packages:
+  - profileservice
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/profileservice]]"
+---
+## Packages in use
+
+> [!abstract]- profileservice
+> **Why:** Player profile + catalog boundary.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # Game Architecture Guideline: Catalogs and Player Battle Profile
 
 ## Purpose

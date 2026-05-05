@@ -1,3 +1,28 @@
+---
+title: "Test Pipeline — Mocking + CI/CD Master Roadmap"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+  - game/test
+packages:
+  - testez
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- testez
+> **Why:** **`server/runTests`** uses TestEZ.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Test Pipeline — Mocking + CI/CD Master Roadmap
 
 Master roadmap from the first line of code to the final live update. Combines **Mocking** (testing strategy) with **CI/CD** (delivery strategy) to keep up with bug patches in 2026.

@@ -1,3 +1,18 @@
+---
+title: "VFX System Devlog"
+date: 2026-05-05
+feature_area: vfx
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/vfx
+packages: []
+related:
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
 # VFX System Devlog
 
 > Source of truth: `Devlog/Feature/VFX/VFX_DEVLOG.md`

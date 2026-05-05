@@ -1,3 +1,29 @@
+---
+title: "Zone vs totem — spawn responsibility"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+  - game/monster
+packages:
+  - janitor
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Spawn lifecycle.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Zone vs totem — spawn responsibility
 
 **Agreed split (feature direction)**

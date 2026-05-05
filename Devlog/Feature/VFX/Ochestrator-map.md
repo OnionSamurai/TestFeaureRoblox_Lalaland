@@ -1,3 +1,28 @@
+---
+title: "Ochestrator map"
+date: 2026-05-05
+feature_area: vfx
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/vfx
+  - game/vfx-client
+packages:
+  - janitor
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Orchestrator client paths.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Ochestrator map
 
 Purpose: map only the orchestrator wiring for tags + identifying attributes (skill/profile/layer linking), and exclude transform/workspace-manipulation properties.

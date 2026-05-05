@@ -1,3 +1,26 @@
+---
+title: "Namespace & Scripting Hierarchy"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+packages: []
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!note]- This note
+> **Why:** Naming guide — pick packages per feature from the map.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Namespace & Scripting Hierarchy
 
 When a feature (e.g. **Ice Slide**) groups all its components inside one folder, that structure has standard names in programming:

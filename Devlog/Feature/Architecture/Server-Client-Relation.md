@@ -1,3 +1,31 @@
+---
+title: "Server–Client Relation"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+  - game/battle
+packages:
+  - charm
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/charm]]"
+---
+## Packages in use
+
+> [!abstract]- charm
+> **Why:** Shared-state doc — **`charm`** declared; not widely `require`d yet.
+
+Index: **`[[Tooling/docs/charm]]`** · **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/charm]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # Server–Client Relation
 
 Notes on how to make all players see the same thing and how client ↔ server communication works.

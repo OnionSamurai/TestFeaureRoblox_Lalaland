@@ -1,3 +1,19 @@
+---
+title: "CoreLog — battle / card / summon"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+packages: []
+related:
+  - "[[Feature/README]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+---
+
 # CoreLog
 
 Design notes for the **core card / summon / battle** loop (generation, hand, energy, sheets, card runtime, networking).

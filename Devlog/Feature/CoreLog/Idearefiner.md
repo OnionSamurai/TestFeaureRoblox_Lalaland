@@ -1,3 +1,26 @@
+---
+title: "Refine Idea — Questioning Framework"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+packages: []
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!note]- This note
+> **Why:** Refinement framework — no runtime packages.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Refine Idea — Questioning Framework
 
 Purpose: a reusable questioning sequence to pressure-test feature ideas, expose tradeoffs early, and reduce "cool idea bias" before implementation.

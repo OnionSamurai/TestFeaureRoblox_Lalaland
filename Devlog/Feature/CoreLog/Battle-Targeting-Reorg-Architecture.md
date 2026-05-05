@@ -1,3 +1,32 @@
+---
+title: "Battle Targeting Reorg Architecture"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+packages:
+  - janitor
+  - react
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Client listener cleanup.
+
+> [!abstract]- react
+> **Why:** `CardHand` / targeting UX.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Battle Targeting Reorg Architecture
 
 Purpose: document component mapping, feature responsibilities, and the layered flow for battle targeting (`Enemies`, `Allies`, `Self`, `Free`) with strict server authority and VFX bridge routing.

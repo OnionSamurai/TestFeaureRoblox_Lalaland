@@ -1,0 +1,234 @@
+{
+  "main": {
+    "id": "d8458d70ba7a72ab",
+    "type": "split",
+    "children": [
+      {
+        "id": "a0c7c562f7c6ccbf",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "ebedca063c340a0e",
+            "type": "leaf",
+            "state": {
+              "type": "canvas",
+              "state": {
+                "file": "Sketch/Animation/Animation Weapon Handle.canvas",
+                "viewState": {
+                  "x": 1069.6573604060914,
+                  "y": -650.1903553299492,
+                  "zoom": -0.8146597226808374
+                }
+              },
+              "icon": "lucide-layout-dashboard",
+              "title": "Animation Weapon Handle"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "a6f24d8432850b92",
+    "type": "split",
+    "children": [
+      {
+        "id": "495faf3c94334cd0",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a275dcb557c42ff5",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "7da01d94fe7cc41d",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "c46d6b7529315c26",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "b664c9dbff3eca3f",
+    "type": "split",
+    "children": [
+      {
+        "id": "16543e5b977e1136",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "5c6a1e5071e32850",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "Sketch/Animation/Animation Weapon Handle.canvas",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for Animation Weapon Handle"
+            }
+          },
+          {
+            "id": "d4f9660a35f10b9d",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "Sketch/Animation/Animation Weapon Handle.canvas",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from Animation Weapon Handle"
+            }
+          },
+          {
+            "id": "e3d3b966b406684f",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "be24a45ce3cf1f03",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "7ca120966a633605",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Sketch/Animation/Animation Weapon Handle.canvas",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of Animation Weapon Handle"
+            }
+          },
+          {
+            "id": "73311ef8a8cde237",
+            "type": "leaf",
+            "state": {
+              "type": "calendar",
+              "state": {},
+              "icon": "calendar-with-checkmark",
+              "title": "Calendar"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false,
+      "table-editor-obsidian:Advanced Tables Toolbar": false
+    }
+  },
+  "active": "ebedca063c340a0e",
+  "lastOpenFiles": [
+    "09d31ed8-5994-4adf-bc9f-7c5136b3fd28.png",
+    "Sketch/Animation/Animation Weapon Handle.canvas",
+    "Sketch/Animation/Challenge.md",
+    "Sketch/Animation/Template animation.md",
+    "Sketch/Animation/Pasted image 20260505120230.png",
+    "Sketch/Animation/Untitled.md",
+    "image",
+    "image/Pasted image 20260505121458.png",
+    "Sketch/README.md",
+    "image/Pasted image 20260505120239.png",
+    "Feature/CoreLog/Battle-Content-Suite.md",
+    "Tooling/docs/charm.md",
+    "Feature/Architecture/DataService.md",
+    "Feature/VFX/Skill-VFX-Manager-Flow.md",
+    "Feature/_rollout_packages_sections.py",
+    "Feature/Game-Features-Package-Map.md",
+    "Feature/README.md",
+    "Guideline/Obsidian-Plugins-Installed.md",
+    "Sketch/Animation",
+    "Sketch",
+    "Feature/Architecture/Central-DebugLog-Architecture.md",
+    "Feature/Moocktestlist/Featurelist.md",
+    "Feature/Central-DebugLog-Architecture.md",
+    "Feature/_apply_feature_frontmatter.py",
+    "Guideline/Feature-Package-Devlog-Organization.md",
+    "2026-05-05.md",
+    "Feature/VFX/VFXReaction.md",
+    "Security/Module-Organization-Security.md",
+    "Feature/CoreLog/Keypointv1.md",
+    "Guideline/Obsidian-Devlog-Workflow.md",
+    "Guideline"
+  ]
+}

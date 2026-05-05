@@ -1,3 +1,32 @@
+---
+title: "Mocktest inventory"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/mocktest
+  - game/battle
+packages:
+  - janitor
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/janitor]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Mock scripts (**`janitor`**).
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/janitor]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # Mocktest inventory
 
 Reference list of **mocktest inputs**, **temporary mocktest scripts**, **environment policy**, and **supporting code paths** so we can find them later. Last updated: **2026-04-18** (ally-tag mocktest isolated; production **battle summon** unit is separate — see [Card-Summon-Battle-Core.md §2.6](Card-Summon-Battle-Core.md)).

@@ -1,3 +1,31 @@
+---
+title: "Remote Networking Patterns (Pro)"
+date: 2026-05-05
+feature_area: architecture
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/architecture
+  - game/battle
+packages:
+  - networker
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/networker]]"
+---
+## Packages in use
+
+> [!abstract]- networker
+> **Why:** Typed remotes — **`networker`** in `wally.toml`.
+
+Index: **`[[Tooling/docs/networker]]`** · **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/networker]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # Remote Networking Patterns (Pro)
 
 Notes on typed remotes, middleware, and request/response patterns for client-server communication.

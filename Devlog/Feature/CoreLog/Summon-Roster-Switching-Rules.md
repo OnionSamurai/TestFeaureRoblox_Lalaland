@@ -1,3 +1,33 @@
+---
+title: "Summon Roster and Switching Rules (v1)"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/summon
+  - game/battle
+packages:
+  - janitor
+  - react
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Switch input cleanup.
+
+> [!abstract]- react
+> **Why:** Roster UI.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Summon Roster and Switching Rules (v1)
 
 Purpose: lock a low-chaos, high-clarity ruleset for carrying multiple summons per run while keeping battle targeting and hand behavior deterministic.

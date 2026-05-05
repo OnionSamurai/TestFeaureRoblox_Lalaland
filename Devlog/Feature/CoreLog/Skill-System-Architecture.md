@@ -1,3 +1,33 @@
+---
+title: "Skill System Architecture (Stitched Flow)"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+  - game/vfx-client
+packages:
+  - janitor
+  - react
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** Skill/VFX client wiring.
+
+> [!abstract]- react
+> **Why:** Battle chrome.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
 # Skill System Architecture (Stitched Flow)
 
 Purpose: keep card/skill gameplay scalable by separating effect composition, authoritative state mutation, and VFX orchestration.

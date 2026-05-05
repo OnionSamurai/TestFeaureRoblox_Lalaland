@@ -1,3 +1,36 @@
+---
+title: "CoreLog — Keypoint v1 (battle mock, real testing)"
+date: 2026-05-05
+feature_area: core-log
+doc_type: design
+status: active
+tags:
+  - devlog/feature
+  - devlog/core-log
+  - game/battle
+packages:
+  - janitor
+  - profileservice
+related:
+  - "[[Feature/Game-Features-Package-Map]]"
+  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Feature/README]]"
+  - "[[Tooling/docs/janitor]]"
+  - "[[Tooling/docs/profileservice]]"
+---
+## Packages in use
+
+> [!abstract]- janitor
+> **Why:** `CardHand` bootstrap.
+
+> [!abstract]- profileservice
+> **Why:** Full persistence deferred in v1 mock.
+
+Index: **`[[Feature/Game-Features-Package-Map]]`**
+
+> [!abstract] Wally packages in scope
+> [[Tooling/docs/janitor]] · [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
 # CoreLog — Keypoint v1 (battle mock, real testing)
 
 **Purpose:** Lock scope and known tradeoffs for **Version 1** of the battle mock so Studio playtests match design intent. This is the checkpoint before ProfileService, real combat resolution, or production hardening.

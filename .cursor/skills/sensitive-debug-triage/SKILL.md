@@ -8,7 +8,7 @@ description: Classify debug logs by sensitivity and assign debug weight 1-5 for 
 Use this skill when the user asks to add or review logs, reduce log noise, or improve production safety.
 
 Primary references:
-- `Devlog/Feature/Central-DebugLog-Architecture.md`
+- `Devlog/Feature/Architecture/Central-DebugLog-Architecture.md`
 - `src/shared/Debug/DebugLog.luau`
 - `src/shared/config/LogPolicy.luau`
 
