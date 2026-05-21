@@ -1,6 +1,11 @@
 ---
 name: obsidian-devlog-plugins
-description: Use when editing or generating notes in the Devlog Obsidian vault with installed community plugins (Tasks, Calendar, Table Editor, Advanced Canvas) and core Obsidian features (Bases, Daily notes, Canvas). Also use when the user wants embedded images in Devlog notes parsed, resolved to paths on disk, and read/analyzed (Cursor chat or Cursor CLI/SDK). Produce Markdown and files those tools understand; Cursor cannot run Obsidian—output compatible syntax and paths only.
+description: >-
+  [Obsidian vault][Devlog/meta] Targets this repo vault `Devlog/` with Tasks, Calendar, Table Editor,
+  Advanced Canvas plus core plugins (Bases, Daily notes, Canvas, Templates). Use when edits live under `Devlog/**`,
+  when parsing `![[`/`![](` image paths into on-disk reads, or conversations mention Devlog tooling. Produce syntax
+  those plugins consume; Cursor cannot launch Obsidian. NOT for generic `.md` outside Devlog conventions—pair with
+  obsidian-markdown; NOT for Wally/Luau package selection—wally-packages-docs.
 ---
 
 # Obsidian Devlog vault — installed plugins skill
@@ -87,6 +92,10 @@ Avoid broken column counts. For wide specs, split tables or use **callouts** + s
 - **`.canvas` files** remain **JSON Canvas**. Follow **`json-canvas`** skill (`.cursor/skills/json-canvas/SKILL.md`) for nodes/edges/groups.
 - Advanced Canvas does **not** change the on-disk JSON schema for basic nodes; generated maps should still open in Obsidian.
 - If the user asks for “slides” or presentation flows, describe structure in Canvas groups/nodes or refer them to plugin docs—avoid inventing nonstandard JSON fields unless the user confirms their Advanced Canvas version supports them.
+- **Vault-safe file cards (required for this repo):**
+  - In Devlog vault canvases, only create `type: "file"` nodes for paths that are inside **`Devlog/`**.
+  - For any path outside `Devlog/` (for example `src/...`, `tools/...`, `.cursor/...`), create a **`type: "text"` reference card** that shows the path and summary instead of a file node.
+  - Reason: Obsidian vault resolution for this project is rooted at `Devlog/`; outside paths can show “could not be found” cards in-app.
 
 ---
 

@@ -1,6 +1,10 @@
 ---
 name: obsidian-markdown
-description: Create and edit Obsidian Flavored Markdown with wikilinks, embeds, callouts, properties, and other Obsidian-specific syntax. Use when working with .md files in Obsidian, or when the user mentions wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes. When embedded images must be discovered from note text and read from disk for analysis (not just authoring), parse `![[` / `![](` references and resolve paths—follow the Embedded images subsection under Embeds; for vault `Devlog/` in Feature_dev use `.cursor/skills/obsidian-devlog-plugins/SKILL.md` for path conventions.
+description: >-
+  [Obsidian vault][Markdown] Writes Obsidian-flavored Markdown—wikilinks, embeds, callouts, properties, tags—in
+  `**/*.md` vault notes. Keywords `[[ ]]`, `[!`, frontmatter YAML, embedded PDFs/audio. Load when editing Markdown
+  in an Obsidian context. NOT for `.base`/Bases definitions—obsidian-bases; NOT for `.canvas` graphs—json-canvas.
+  When resolving Devlog/`![[` attachments for disk reads inside this repo also apply obsidian-devlog-plugins conventions.
 ---
 
 # Obsidian Flavored Markdown Skill

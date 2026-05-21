@@ -22,6 +22,7 @@ related:
 | Folder | Focus |
 |--------|--------|
 | **Animation/** | Weapon grip, Motor6D, templates, animation pipeline notes |
+| **BattleUI/** | Combat HUD sketch (top bar, 4-slot row, dual decks); see `Sketch/BattleUI/UI` |
 
 ### Animation sketches
 

@@ -1,0 +1,88 @@
+{
+	"nodes":[
+		{
+			"id":"1bb6943be5465d17",
+			"type":"text",
+			"text":"Monster System\n",
+			"styleAttributes":{},
+			"x":-560,
+			"y":-420,
+			"width":260,
+			"height":60
+		},
+		{"id":"947a866f9ea50d93","type":"file","file":"Sketch/HP bar UI/UI.md","x":-780,"y":-280,"width":260,"height":140},
+		{
+			"id":"bfad47735bf87db6",
+			"type":"text",
+			"text":"Player HP bar container display player's HP",
+			"styleAttributes":{},
+			"x":-860,
+			"y":-60,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"fd404bd76740787f",
+			"type":"text",
+			"text":"Summpn'sHp bar display summon's",
+			"styleAttributes":{},
+			"x":-860,
+			"y":60,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"4512a8c7ead7ddc8",
+			"type":"text",
+			"text":"Equip system\n",
+			"styleAttributes":{},
+			"x":-220,
+			"y":-90,
+			"width":160,
+			"height":60
+		},
+		{
+			"id":"9f3d203f1e703df9",
+			"type":"text",
+			"text":"3 summons and player HP bar display at the same time inside the MainGUI contrainer",
+			"styleAttributes":{},
+			"x":-860,
+			"y":200,
+			"width":320,
+			"height":60
+		}
+	],
+	"edges":[
+		{
+			"id":"cef26b21f2ce8a76",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"947a866f9ea50d93",
+			"fromSide":"bottom",
+			"toNode":"bfad47735bf87db6",
+			"toSide":"top"
+		},
+		{
+			"id":"1ffbc0335e01e66a",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"bfad47735bf87db6",
+			"fromSide":"bottom",
+			"toNode":"fd404bd76740787f",
+			"toSide":"top"
+		},
+		{
+			"id":"d05d628d62c0dd12",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"fd404bd76740787f",
+			"fromSide":"bottom",
+			"toNode":"9f3d203f1e703df9",
+			"toSide":"top"
+		}
+	],
+	"metadata":{
+		"version":"1.0-1.0",
+		"frontmatter":{}
+	}
+}

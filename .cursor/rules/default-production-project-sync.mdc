@@ -1,5 +1,5 @@
 ---
-description: When editing default.project.json, mirror non-mocktest changes into production.project.json
+description: When editing default.project.json, mirror changes into production (omit DevTools + Mocktest)
 globs:
   - "**/default.project.json"
   - "**/production.project.json"
@@ -8,20 +8,21 @@ alwaysApply: false
 
 # Rojo: `default.project.json` ↔ `production.project.json`
 
-When you change **`default.project.json`**, update **`production.project.json`** in the same pass so production stays a **mocktest-stripped** mirror of default.
+When you change **`default.project.json`**, update **`production.project.json`** in the same pass so production stays a **dev tooling / mocktest–stripped** mirror of default.
 
-## What production must omit (mocktest-only)
+## What production must omit (never ship)
 
 Do **not** add or sync these entries into `production.project.json`:
 
+- `ReplicatedStorage.DevTools` → `tools/studio/*` (Studio GUI scrape: `GuiHierarchyScraperCore`, `GuiCmd`, `Scrap`, etc.)
 - `ServerScriptService.Mocktest` → `src/server_mocktest`
 - `StarterPlayer.StarterPlayerScripts.Mocktest` → `src/client_mocktest`
 
-If your edit to `default.project.json` **only** touches those mocktest nodes or their paths, you do **not** need to change `production.project.json`.
+If your edit to `default.project.json` **only** touches **`DevTools`**, mocktest nodes, or their paths, you do **not** need to change `production.project.json`.
 
 ## What to keep in sync
 
-For any other change under `tree` (new services, renames, `$path` updates, `$properties`, Workspace/Lighting/SoundService, etc.), apply the **same** structure and values in `production.project.json`, **except** omit the mocktest branches above.
+For any other change under `tree` (new services, renames, `$path` updates, `$properties`, Workspace/Lighting/SoundService, etc.), apply the **same** structure and values in `production.project.json`, **except** omit **`DevTools`** and the mocktest branches above.
 
 ## Name field
 
@@ -30,6 +31,7 @@ For any other change under `tree` (new services, renames, `$path` updates, `$pro
 
 ## Quick checklist before finishing
 
-1. Diff mentally: every non-mocktest node in default exists in production with matching paths/properties.
-2. Production has **no** `Mocktest` children under `ServerScriptService` or `StarterPlayerScripts`.
-3. Valid JSON in both files.
+1. Diff mentally: every node in default **except** `DevTools` and **Mocktest** paths exists in production with matching paths/properties.
+2. Production has **no** `DevTools` under `ReplicatedStorage`.
+3. Production has **no** `Mocktest` children under `ServerScriptService` or `StarterPlayerScripts`.
+4. Valid JSON in both files.

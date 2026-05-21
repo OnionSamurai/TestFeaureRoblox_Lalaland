@@ -35,6 +35,7 @@ MocktestPolicy.Features = table.freeze({
 	BattleRadiusSpawn = "BattleRadiusSpawn",
 	DamageNumberKeys = "DamageNumberKeys",
 	SummonMockPickup = "SummonMockPickup",
+	ActiveSummonKillSwitch = "ActiveSummonKillSwitch",
 })
 
 --- True while running inside Roblox Studio (local `.rbxl` edit or Start). Use this when wiring

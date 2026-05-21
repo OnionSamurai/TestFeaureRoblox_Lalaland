@@ -1,6 +1,10 @@
 --[[
 	Battle hand + HUD snapshot for React (HandApp). Server is source of truth via applySnapshot.
 
+	Exploration (no `battleSessionId`): call **`applyExplorationPartyMirror`** with a snapshot shaped like
+	**`SummonRosterStore`** (belt + vitality + `explorationEnergy*`) so energy shows full and summon HP
+	matches profile without duplicating server authority.
+
 	Deck intro: first non-empty snapshot after reset bumps `drawWaveEpoch` (staggered batch draw).
 	Percard intro: `bumpSoloIntroFor` after shift delay when a new instance id appears.
 ]]
@@ -94,6 +98,18 @@ export type BattleView = {
 	switchEnergyCost: number,
 	switchCooldownBypassPending: boolean,
 	summonSwitchSeq: number,
+}
+
+--- Roster-shaped input (client: `SummonRosterStore.get()`). HUD-only synthetic ids: **`belt:<defId>`**.
+export type ExplorationPartyMirrorInput = {
+	explorationEnergyMax: number?,
+	explorationRegenPeriod: number?,
+	summonLoadoutIds: { string },
+	summonHpCurrentByDefId: { [string]: number },
+	beltSlots: { { slotIndex: number, summonDefId: string, label: string, hpCurrent: number?, hpMax: number? } },
+	activeSummonId: string?,
+	playerBattleHpMax: number?,
+	playerBattleHpCurrent: number?,
 }
 
 type Listener = () -> ()
@@ -237,7 +253,8 @@ local function resetBattle()
 	seq = 0
 	drawWaveEpoch = 0
 	lastServerDrawWave = 0
-	energyCurrent = 3
+	--- Idle placeholder until **`applyExplorationPartyMirror`** (full) or **`applySnapshot`** (combat).
+	energyCurrent = 0
 	energyMax = 10
 	nextEnergyServerTime = 0
 	regenPeriod = 2
@@ -405,6 +422,12 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 	allyUserIdSet = nextAllySet
 
 	local sumRows = payload.summons
+	local prevByDefId: { [string]: SummonPreviewView } = {}
+	for _, row in summons do
+		if row and row.summonDefId ~= "" and prevByDefId[row.summonDefId] == nil then
+			prevByDefId[row.summonDefId] = row
+		end
+	end
 	if sumRows and #sumRows > 0 then
 		local nextSummons: { SummonPreviewView } = table.create(#sumRows)
 		local nextById: { [string]: SummonPreviewView } = {}
@@ -431,9 +454,46 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 		summonByEntityId = nextById
 		summonHealIdSet = healSet
 	else
-		summons = {}
-		summonByEntityId = {}
-		summonHealIdSet = {}
+		-- Keep summon hub stable when server sends roster metadata but an empty summon list.
+		local roster = payload.summonRoster
+		local rosterIds =
+			if roster and roster.rosterSummonDefIds then roster.rosterSummonDefIds else rosterSummonDefIds
+		if type(rosterIds) == "table" and #rosterIds > 0 then
+			local lp = Players.LocalPlayer
+			local myUid = lp.UserId
+			local nextSummons: { SummonPreviewView } = table.create(#rosterIds)
+			local nextById: { [string]: SummonPreviewView } = {}
+			local healSet: { [string]: boolean } = {}
+			for _, defIdAny in rosterIds do
+				if type(defIdAny) == "string" and defIdAny ~= "" then
+					local defId = defIdAny
+					local prev = prevByDefId[defId]
+					local hpMax = if prev then math.max(1, prev.hpMax) else 100
+					local hpCurrent = if prev then math.clamp(prev.hpCurrent, 0, hpMax) else hpMax
+					local row: SummonPreviewView = {
+						summonEntityId = if prev then prev.summonEntityId else string.format("roster:%s", defId),
+						ownerUserId = if prev then prev.ownerUserId else myUid,
+						summonDefId = defId,
+						label = if prev and prev.label ~= "" then prev.label else defId,
+						hpCurrent = hpCurrent,
+						hpMax = hpMax,
+						innateAbilityId = if prev then prev.innateAbilityId else nil,
+					}
+					table.insert(nextSummons, row)
+					nextById[row.summonEntityId] = row
+					if row.ownerUserId == myUid or nextAllySet[row.ownerUserId] == true then
+						healSet[row.summonEntityId] = true
+					end
+				end
+			end
+			summons = nextSummons
+			summonByEntityId = nextById
+			summonHealIdSet = healSet
+		else
+			summons = {}
+			summonByEntityId = {}
+			summonHealIdSet = {}
+		end
 	end
 
 	local roster = payload.summonRoster
@@ -447,15 +507,170 @@ local function applySnapshot(payload: Types.BattleStatePayload)
 		switchEnergyCost = if typeof(roster.switchEnergyCost) == "number" then math.max(0, roster.switchEnergyCost) else 1
 		switchCooldownBypassPending = roster.switchCooldownBypassPending == true
 		summonSwitchSeq = if typeof(roster.switchSeq) == "number" then math.max(0, math.floor(roster.switchSeq)) else 0
-	else
-		rosterSummonDefIds = {}
-		activeSummonEntityId = nil
-		benchSummonEntityIds = {}
-		switchCooldownRemaining = 0
-		switchEnergyCost = 1
-		switchCooldownBypassPending = false
-		summonSwitchSeq = 0
 	end
+
+	notify()
+end
+
+--- Out-of-battle HUD: mirrors **Humanoid.Health** onto snapshot fields used by **`BattleEnergyCluster`**.
+local function setWorldPlayerHp(current: number, hpMaxValue: number)
+	local maxHp = math.max(1, math.floor(hpMaxValue + 0.5))
+	playerHpCurrent = math.clamp(math.floor(current + 0.5), 0, maxHp)
+	playerHpMax = maxHp
+	notify()
+end
+
+local function beltEntityId(summonDefId: string): string
+	return string.format("belt:%s", summonDefId)
+end
+
+--- Exploration-only: full energy bar + belt vitality. No-op while **`battleSessionId`** is set.
+local function applyExplorationPartyMirror(payload: ExplorationPartyMirrorInput?)
+	local sid = battleSessionId
+	if typeof(sid) == "string" and sid ~= "" then
+		return
+	end
+
+	local p = payload
+	local hpMaxIn = if typeof(p) == "table" then (p :: ExplorationPartyMirrorInput).playerBattleHpMax else nil
+	local hpCurIn = if typeof(p) == "table" then (p :: ExplorationPartyMirrorInput).playerBattleHpCurrent else nil
+	if typeof(hpMaxIn) == "number" and hpMaxIn > 0 and typeof(hpCurIn) == "number" then
+		setWorldPlayerHp(hpCurIn, hpMaxIn)
+	end
+	if typeof(p) ~= "table" then
+		p = {
+			explorationEnergyMax = nil,
+			explorationRegenPeriod = nil,
+			summonLoadoutIds = {},
+			summonHpCurrentByDefId = {},
+			beltSlots = {},
+			activeSummonId = nil,
+		} :: any
+	end
+
+	local emax = p.explorationEnergyMax
+	if typeof(emax) == "number" and emax > 0 then
+		energyMax = math.max(1, math.floor(emax))
+	else
+		energyMax = math.max(1, energyMax)
+	end
+
+	local rperiod = p.explorationRegenPeriod
+	if typeof(rperiod) == "number" and rperiod > 0 then
+		regenPeriod = rperiod
+	end
+
+	energyCurrent = energyMax
+	nextEnergyServerTime = 0
+
+	local myUid = Players.LocalPlayer.UserId
+	local vitAny = p.summonHpCurrentByDefId
+	local vit = if type(vitAny) == "table" then vitAny :: { [string]: number } else {} :: { [string]: number }
+	local slotsAny = p.beltSlots
+	local slots = if type(slotsAny) == "table" then slotsAny :: { any } else {} :: { any }
+	local loadoutAny = p.summonLoadoutIds
+	local loadoutIds = if type(loadoutAny) == "table" then loadoutAny :: { any } else {} :: { any }
+	local activeDef = if type(p.activeSummonId) == "string" then p.activeSummonId else ""
+
+	local ordered: { { summonDefId: string, label: string, hpCurrent: number, hpMax: number } } = {}
+
+	if #slots > 0 then
+		local sorted = table.clone(slots)
+		table.sort(sorted, function(a: any, b: any)
+			return (a.slotIndex or 0) < (b.slotIndex or 0)
+		end)
+		for _, row in sorted do
+			if type(row) == "table" and type(row.summonDefId) == "string" and row.summonDefId ~= "" then
+				local defId = row.summonDefId
+				local label = if type(row.label) == "string" then row.label else defId
+				local hpMaxR = row.hpMax
+				local hpMax = if typeof(hpMaxR) == "number" and hpMaxR > 0 then math.floor(hpMaxR) else 100
+				local hpCurR = row.hpCurrent
+				local hpCurrent: number
+				if typeof(hpCurR) == "number" then
+					hpCurrent = math.clamp(math.floor(hpCurR), 0, hpMax)
+				elseif type(vit) == "table" and typeof((vit :: any)[defId]) == "number" then
+					hpCurrent = math.clamp(math.floor((vit :: any)[defId]), 0, hpMax)
+				else
+					hpCurrent = hpMax
+				end
+				table.insert(ordered, { summonDefId = defId, label = label, hpCurrent = hpCurrent, hpMax = hpMax })
+			end
+		end
+	elseif type(loadoutIds) == "table" then
+		for _, defIdAny in loadoutIds do
+			if type(defIdAny) == "string" and defIdAny ~= "" then
+				local defId = defIdAny
+				local hpMax = 100
+				local hpCurrent = hpMax
+				if type(vit) == "table" and typeof((vit :: any)[defId]) == "number" then
+					hpCurrent = math.clamp(math.floor((vit :: any)[defId]), 0, hpMax)
+				end
+				table.insert(ordered, { summonDefId = defId, label = defId, hpCurrent = hpCurrent, hpMax = hpMax })
+			end
+		end
+	end
+
+	local nextSummons: { SummonPreviewView } = table.create(#ordered)
+	local nextById: { [string]: SummonPreviewView } = {}
+	local healSet: { [string]: boolean } = {}
+	for i, e in ordered do
+		local eid = beltEntityId(e.summonDefId)
+		local row: SummonPreviewView = {
+			summonEntityId = eid,
+			ownerUserId = myUid,
+			summonDefId = e.summonDefId,
+			label = e.label,
+			hpCurrent = e.hpCurrent,
+			hpMax = e.hpMax,
+			innateAbilityId = nil,
+		}
+		nextSummons[i] = row
+		nextById[eid] = row
+		healSet[eid] = true
+	end
+	summons = nextSummons
+	summonByEntityId = nextById
+	summonHealIdSet = healSet
+
+	local rosterIds: { string } = {}
+	if type(loadoutIds) == "table" then
+		for _, id in loadoutIds do
+			if type(id) == "string" and id ~= "" then
+				table.insert(rosterIds, id)
+			end
+		end
+	end
+	rosterSummonDefIds = rosterIds
+
+	local activeEntity: string? = nil
+	if activeDef ~= "" then
+		activeEntity = beltEntityId(activeDef)
+	end
+	if not activeEntity and #nextSummons > 0 then
+		for _, row in nextSummons do
+			if row.hpCurrent > 0 then
+				activeEntity = row.summonEntityId
+				break
+			end
+		end
+	end
+	activeSummonEntityId = activeEntity
+
+	local bench: { string } = {}
+	if activeEntity then
+		for _, row in nextSummons do
+			if row.summonEntityId ~= activeEntity then
+				table.insert(bench, row.summonEntityId)
+			end
+		end
+	end
+	benchSummonEntityIds = bench
+
+	switchCooldownRemaining = 0
+	switchEnergyCost = 1
+	switchCooldownBypassPending = false
+	summonSwitchSeq = 0
 
 	notify()
 end
@@ -468,8 +683,10 @@ return {
 		return cards, drawWaveEpoch
 	end,
 	resetBattle = resetBattle,
+	setWorldPlayerHp = setWorldPlayerHp,
 	playOpeningHand = playOpeningHand,
 	bumpDrawWave = bumpDrawWave,
 	bumpSoloIntroFor = bumpSoloIntroFor,
 	applySnapshot = applySnapshot,
+	applyExplorationPartyMirror = applyExplorationPartyMirror,
 }

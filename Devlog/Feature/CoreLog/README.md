@@ -26,5 +26,7 @@ Design notes for the **core card / summon / battle** loop (generation, hand, ene
 - [Keypointv1.md](Keypointv1.md) — **Version 1** battle-mock scope, remotes/snapshot summary, accepted risks, and real-testing success criteria.
 - [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md) — authoritative v1 rules for multi-summon run roster, single active summon, switch cost/cooldown, owner-bound card dormancy, and cast-lock redirect.
 - [Summon-Roster-Implementation-Roadmap.md](Summon-Roster-Implementation-Roadmap.md) — phased long-term plan for shipping 3-summon switching first, then inventory/card/summon/skill synchronization.
+- [Battle-HP-Bar-UI.md](Battle-HP-Bar-UI.md) — battle **player HP plate vs summon strip** data, **`HandChrome` / `HudBattleDesignCanvas`**, scrape keys; world monster HUD distinction.
+- [Upgrade-System.md](Upgrade-System.md) — **Summoner Forge** hub, four upgrade lanes (summon / gear / deck / hunt), shared currency ladder, v1 scope, data-driven catalog shape.
 
 Add new CoreLog entries here as separate `.md` files and link them from this README if the feature splits further.

@@ -6,6 +6,9 @@
 	If **`ownedSummonIds`** is empty/absent → **normalized “owned”** for the UI falls back to **belt ids + active**
 	(still filtered by summon defs); `devBypassOwnership` is **battle card** ownership only — it does **not**
 	unlock every summon here.
+
+	**`explorationEnergy*`** (+ belt `hpCurrent`/`hpMax`) are for **explorer HUD only** (`HandSessionStore.applyExplorationPartyMirror`);
+	combat snapshots remain authoritative once a battle starts.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,9 +38,20 @@ export type BeltSlotDto = {
 	slotIndex: number,
 	summonDefId: string,
 	label: string,
+	hpCurrent: number,
+	hpMax: number,
 }
 
 local ProfilesRef: { [Player]: any }? = nil
+
+local function combatHpMaxForSummonDef(summonDefId: string): number
+	local sdef = SummonDefs.get(summonDefId)
+	if not sdef then
+		return 100
+	end
+	local hpM = (sdef :: any).combatHpMax
+	return if type(hpM) == "number" then math.max(1, math.floor(hpM)) else 100
+end
 
 local function sortedStrings(ids: { string }): { string }
 	local copy = table.clone(ids)
@@ -191,14 +205,25 @@ local function buildPayload(player: Player, profile: any): { [string]: any }
 	local beltSlots: { BeltSlotDto } = {}
 	local loadout = battle.summonLoadoutIds
 	if type(loadout) == "table" then
+		local vitTbl = battle.summonHpCurrentByDefId
 		for i = 1, math.min(3, #loadout) do
 			local id = loadout[i]
 			if type(id) == "string" and id ~= "" then
 				local def = SummonDefs.get(id)
+				local hpMax = combatHpMaxForSummonDef(id)
+				local hpCurrent = hpMax
+				if type(vitTbl) == "table" then
+					local stored = (vitTbl :: { [string]: any })[id]
+					if type(stored) == "number" then
+						hpCurrent = math.clamp(math.floor(stored), 0, hpMax)
+					end
+				end
 				table.insert(beltSlots, {
 					slotIndex = i,
 					summonDefId = id,
 					label = if def then def.label else id,
+					hpCurrent = hpCurrent,
+					hpMax = hpMax,
 				})
 			end
 		end
@@ -230,6 +255,13 @@ local function buildPayload(player: Player, profile: any): { [string]: any }
 		end
 	end
 
+	--- Lazy require: top-level `BattleProfile` would recurse with `ProfileService → SummonRosterSync → BattleProfile → ProfileService`.
+	local BattleProfile = require(ServerRoot:WaitForChild("Battle"):WaitForChild("BattleProfile"))
+	local sheet = BattleProfile.resolveBattleSheet(player, nil)
+
+	local playerHpMax = battle.playerBattleHpMax
+	local playerHpCurrent = battle.playerBattleHpCurrent
+
 	return {
 		ownedSummonIds = ownedIds,
 		ownedEntries = entries,
@@ -239,6 +271,14 @@ local function buildPayload(player: Player, profile: any): { [string]: any }
 		activeSummonId = if type(activeId) == "string" then activeId else "",
 		activeSummonLabel = activeLabel,
 		devBypassOwnership = battle.devBypassOwnership == true,
+		explorationEnergyMax = sheet.maxEnergy,
+		explorationRegenPeriod = sheet.regenPeriod,
+		playerBattleHpMax = if typeof(playerHpMax) == "number" and playerHpMax > 0
+			then math.floor(playerHpMax)
+			else nil,
+		playerBattleHpCurrent = if typeof(playerHpCurrent) == "number" and playerHpCurrent >= 0
+			then math.floor(playerHpCurrent)
+			else nil,
 	}
 end
 

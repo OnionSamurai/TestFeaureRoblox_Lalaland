@@ -32,6 +32,8 @@ This doc is the single place to align **gameplay intent**, **server rules**, and
 
 **Run roster + active summon switching rules (authoritative v1):** [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md).
 
+**Battle HP bars (player vs summon HUD + design canvas):** [Battle-HP-Bar-UI.md](Battle-HP-Bar-UI.md).
+
 ---
 
 ## 0. Scope: battle-only UI (not lobby / default join)

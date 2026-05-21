@@ -569,12 +569,15 @@ local function HandApp()
 	local handMax = math.max(1, battle.handMax)
 
 	local uiScale, setUiScale = React.useState(1)
+	local viewportPx, setViewportPx = React.useState(Vector2.new(Config.REFERENCE_WIDTH, Config.REFERENCE_HEIGHT))
+	local guiInsetPx, setGuiInsetPx = React.useState(function()
+		return GuiService:GetGuiInset()
+	end)
 	local uiScaleLiveRef = React.useRef(uiScale)
 	uiScaleLiveRef.current = uiScale
 
 	local handTiltYPx, setHandTiltYPx = React.useBinding(0)
 	local handTiltSmoothRef = React.useRef(0)
-
 	React.useEffect(function()
 		if Config.Master.HAND_TILT_VIEW_ENABLED ~= true then
 			return function() end
@@ -620,18 +623,20 @@ local function HandApp()
 	end, {})
 
 	React.useEffect(function()
-		local function refreshScale()
+		local function refreshLayoutMetrics()
 			local cam = Workspace.CurrentCamera
 			if cam then
-				setUiScale(Config.computeUiScale(cam.ViewportSize))
+				setUiScale(Config.computeUniformDesignScale(cam.ViewportSize))
+				setViewportPx(cam.ViewportSize)
 			end
+			setGuiInsetPx(GuiService:GetGuiInset())
 		end
 
 		local viewportJanitor = Janitor.new()
 		local function hookCamera(cam: Camera?)
 			viewportJanitor:Cleanup()
 			if cam then
-				viewportJanitor:Add(cam:GetPropertyChangedSignal("ViewportSize"):Connect(refreshScale), "Disconnect")
+				viewportJanitor:Add(cam:GetPropertyChangedSignal("ViewportSize"):Connect(refreshLayoutMetrics), "Disconnect")
 			end
 		end
 
@@ -639,13 +644,15 @@ local function HandApp()
 		rootJanitor:Add(
 			Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 				hookCamera(Workspace.CurrentCamera)
-				refreshScale()
+				refreshLayoutMetrics()
 			end),
 			"Disconnect"
 		)
+		rootJanitor:Add(GuiService.MenuOpened:Connect(refreshLayoutMetrics), "Disconnect")
+		rootJanitor:Add(GuiService.MenuClosed:Connect(refreshLayoutMetrics), "Disconnect")
 
 		hookCamera(Workspace.CurrentCamera)
-		refreshScale()
+		refreshLayoutMetrics()
 
 		return function()
 			rootJanitor:Destroy()
@@ -1003,7 +1010,11 @@ local function HandApp()
 			end
 			local clientBootstrap = script.Parent.Parent.Parent:WaitForChild("bootstrap")
 			local cardHand = require(clientBootstrap:WaitForChild("CardHand"))
-			cardHand.stop()
+			if cardHand.exitBattleRetainPartyHud then
+				cardHand.exitBattleRetainPartyHud()
+			else
+				cardHand.stop()
+			end
 		end)
 	end, { battle.playerHpCurrent, battle.monsterPreview })
 
@@ -1406,7 +1417,6 @@ local function HandApp()
 			drawSpacingSeconds = Config.DRAW_SPACING_SECONDS,
 
 			draggingSlotIndex = draggingSlot,
-
 			onBeginDrag = onBeginDrag,
 		})
 	end
@@ -1426,45 +1436,46 @@ local function HandApp()
 		ZIndex = 1,
 	}, gridChildren)
 
+	--- Chrome must be full-screen; `HudZone_BottomStripe` is only ~HUD_ROW_HEIGHT tall and bottom-anchored.
+	--- Nesting chrome under that stripe made top-left HUD coordinates relative to the bottom band (wrong).
+	local sessionActive =
+		typeof(battle.battleSessionId) == "string" and battle.battleSessionId ~= ""
+
+	local scaleForInset = math.max(uiScale, 1e-4)
+	local canvasDesignSize = Vector2.new(viewportPx.X / scaleForInset, viewportPx.Y / scaleForInset)
+	local mainPartyInsetDesignPx = Vector2.zero
+	if Config.Master.APPLY_RUNTIME_GUI_INSET_TO_MAIN_PARTY == true then
+		mainPartyInsetDesignPx =
+			Vector2.new(guiInsetPx.X / scaleForInset, guiInsetPx.Y / scaleForInset)
+	end
+
+	local chromeLayer = React.createElement(HandChrome, {
+		energyCurrent = battle.energyCurrent,
+		energyMax = battle.energyMax,
+		nextEnergyServerTime = battle.nextEnergyServerTime,
+		regenPeriod = battle.regenPeriod,
+		playsCurrent = Config.MOCK_PLAYS_CURRENT,
+		playsMax = Config.MOCK_PLAYS_MAX,
+		handCount = handCount,
+		handMax = handMax,
+		playerHpCurrent = battle.playerHpCurrent,
+		playerHpMax = battle.playerHpMax,
+		wheels = battle.wheels,
+		monsterPreview = battle.monsterPreview,
+		rewardPreview = battle.rewardPreview,
+		spellCooldowns = battle.spellCooldowns,
+		reinforcementCount = math.max(0, #battle.enemies - 1),
+		summons = battle.summons,
+		rosterSummonDefIds = battle.rosterSummonDefIds,
+		activeSummonEntityId = battle.activeSummonEntityId,
+		worldPartyHud = not sessionActive,
+		mainPartyInsetDesignPx = mainPartyInsetDesignPx,
+	})
+
 	local bottomChildren: { [string]: any } = {
-
-		Chrome = React.createElement(HandChrome, {
-
-			energyCurrent = battle.energyCurrent,
-
-			energyMax = battle.energyMax,
-
-			nextEnergyServerTime = battle.nextEnergyServerTime,
-
-			regenPeriod = battle.regenPeriod,
-
-			playsCurrent = Config.MOCK_PLAYS_CURRENT,
-
-			playsMax = Config.MOCK_PLAYS_MAX,
-
-			handCount = handCount,
-
-			handMax = handMax,
-
-			playerHpCurrent = battle.playerHpCurrent,
-
-			playerHpMax = battle.playerHpMax,
-
-			wheels = battle.wheels,
-
-			uiScale = uiScale,
-
-			monsterPreview = battle.monsterPreview,
-
-			rewardPreview = battle.rewardPreview,
-
-			spellCooldowns = battle.spellCooldowns,
-			reinforcementCount = math.max(0, #battle.enemies - 1),
-		}),
-
 		HandCenter = React.createElement("Frame", {
 
-			Name = "HandBar",
+			Name = "HudZone_PlayerHandBar",
 
 			AnchorPoint = Vector2.new(0.5, 1),
 
@@ -1480,18 +1491,13 @@ local function HandApp()
 
 			Active = true,
 		}, {
-
-			UiScale = React.createElement("UIScale", {
-				Scale = uiScale,
-			}),
-
 			HandRow = handGrid,
 		}),
 	}
 
 	return React.createElement("Frame", {
 
-		Name = "CardHandLayer",
+		Name = "BattleHudRoot",
 
 		Size = UDim2.new(1, 0, 1, 0),
 
@@ -1499,37 +1505,54 @@ local function HandApp()
 
 		Active = false,
 	}, {
-
-		BottomStripe = React.createElement("Frame", {
-
-			Name = "CardHandBottom",
-
-			AnchorPoint = Vector2.new(0.5, 1),
-
-			Position = UDim2.new(0.5, 0, 1, -Config.HAND_BOTTOM_MARGIN),
-
-			Size = UDim2.new(1, -Config.HUD_SCREEN_PAD_X * 2, 0, Config.HUD_ROW_HEIGHT),
-
+		RootDesignScale = React.createElement("UIScale", {
+			Scale = uiScale,
+		}),
+		HudBattleDesignCanvas = React.createElement("Frame", {
+			Name = "HudBattleDesignCanvas",
+			Size = UDim2.fromOffset(canvasDesignSize.X, canvasDesignSize.Y),
+			Position = UDim2.fromOffset(0, 0),
 			BackgroundTransparency = 1,
+			ClipsDescendants = false,
+		}, {
+			ChromeLayer = chromeLayer,
 
-			Active = false,
-		}, bottomChildren),
-		DragRayDebug = if dragging
-			then React.createElement("TextLabel", {
-				Name = "DragRayDebug",
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 18),
-				Size = UDim2.fromOffset(320, 28),
-				BackgroundColor3 = Color3.fromRGB(15, 18, 24),
-				BackgroundTransparency = 0.2,
-				TextColor3 = Color3.fromRGB(230, 240, 255),
-				TextStrokeTransparency = 0.65,
-				TextSize = 15,
-				Font = Enum.Font.GothamMedium,
-				Text = "Drag target: " .. (dragRayDebugTarget or "none"),
-				ZIndex = 20,
-			})
-			else nil,
+			BottomStripe = React.createElement("Frame", {
+
+				Name = "HudZone_BottomStripe",
+
+				Visible = sessionActive,
+
+				AnchorPoint = Vector2.new(0.5, 1),
+
+				Position = UDim2.new(0.5, 0, 1, -Config.HAND_BOTTOM_MARGIN),
+
+				Size = UDim2.new(1, -Config.HUD_SCREEN_PAD_X * 2, 0, Config.HUD_ROW_HEIGHT),
+
+				BackgroundTransparency = 1,
+
+				Active = false,
+
+				ZIndex = 10,
+			}, bottomChildren),
+
+			DragRayDebug = if sessionActive and dragging
+				then React.createElement("TextLabel", {
+					Name = "DragRayDebug",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, 18),
+					Size = UDim2.fromOffset(320, 28),
+					BackgroundColor3 = Color3.fromRGB(15, 18, 24),
+					BackgroundTransparency = 0.2,
+					TextColor3 = Color3.fromRGB(230, 240, 255),
+					TextStrokeTransparency = 0.65,
+					TextSize = 15,
+					Font = Enum.Font.GothamMedium,
+					Text = "Drag target: " .. (dragRayDebugTarget or "none"),
+					ZIndex = 20,
+				})
+				else nil,
+		}),
 	})
 end
 

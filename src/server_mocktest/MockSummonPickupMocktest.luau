@@ -3,12 +3,15 @@
 	mocktest Summon pickups: **`mocksummon`** tag + optional `ProximityPrompt`; attribute **`Summon` = `A`|`B`|`C`**
 	(or **`1`|`2`|`3`**) grants the matching def; legacy truthy **`SummonA` / `SummonB` / `SummonC`** still work (`MockSummonPartKeys`).
 
-	If the `BasePart` has no ProximityPrompt child, one named `SummonPickupPrompt` is inserted.
+	If no child **`SummonPickupPrompt`** exists yet, one is inserted on the pickup **BasePart** (the tagged
+	part itself, else the **first descendant** `BasePart` under a tagged Model/Folder).
 
-	Workspace `Mocktest_SummonMockPickup = false` disables (MocktestPolicy).
+	Workspace **`Mocktest_SummonMockPickup = false`** disables (`MocktestPolicy`). Feature only starts when
+	**`MocktestEntry.server`** runs (**`server_mocktest`** mapped in your Rojo project).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -20,6 +23,8 @@ local SummonDefs = CatalogIndex.SummonDefs
 
 local ProfileServiceBootstrap =
 	require(ServerRoot:WaitForChild("bootstrap"):WaitForChild("Core"):WaitForChild("ProfileService"))
+local ParticipantState =
+	require(ServerRoot:WaitForChild("Battle"):WaitForChild("PlayerBattleParticipantState"))
 local SummonRosterSync = require(ServerRoot:WaitForChild("bootstrap"):WaitForChild("Summon"):WaitForChild("SummonRosterSync"))
 
 local MockSummonPartKeys = require(
@@ -45,12 +50,42 @@ local function appendUnique(list: { string }, id: string)
 	table.insert(list, id)
 end
 
+-- Keep current active companion unless it is no longer a valid alive belt member.
+local function syncActiveWithBelt(battle: any)
+	if type(battle) ~= "table" then
+		return
+	end
+	local loadout = battle.summonLoadoutIds
+	if type(loadout) ~= "table" or #loadout == 0 then
+		battle.activeSummonId = ""
+		return
+	end
+	local active = battle.activeSummonId
+	local activeStillEligible = false
+	if type(active) == "string" and active ~= "" then
+		for _, id in loadout do
+			if id == active and ParticipantState.summonDefCombatAlive(battle, active) then
+				activeStillEligible = true
+				break
+			end
+		end
+	end
+	if activeStillEligible then
+		return
+	end
+	ParticipantState.pickCompanionActiveSummonDef(battle)
+end
+
 local function resolveHostPart(inst: Instance): BasePart?
 	if inst:IsA("BasePart") then
 		return inst
 	end
-	local d = inst:FindFirstAncestorWhichIsA("BasePart", true)
-	return d
+	--- Tag is usually on a **Model**/Folder; geometry lives under it — ancestors are not the mesh.
+	local inside = inst:FindFirstDescendantWhichIsA("BasePart")
+	if inside then
+		return inside
+	end
+	return inst:FindFirstAncestorWhichIsA("BasePart", true)
 end
 
 local function ensurePrompt(host: BasePart): ProximityPrompt
@@ -72,7 +107,10 @@ local function ensurePrompt(host: BasePart): ProximityPrompt
 	return pp
 end
 
-local function grantSummonDefsToProfile(player: Player, defIds: { string })
+local PROFILE_WAIT_STEP_SEC = 0.1
+local PROFILE_WAIT_MAX_STEPS = 80
+
+local function grantSummonDefsToProfileImpl(player: Player, defIds: { string })
 	if #defIds == 0 then
 		return
 	end
@@ -119,14 +157,38 @@ local function grantSummonDefsToProfile(player: Player, defIds: { string })
 		end
 	end
 
-	if type(battle.activeSummonId) ~= "string" or battle.activeSummonId == "" then
-		if #loadout > 0 then
-			battle.activeSummonId = loadout[1]
-		end
-	end
+	--- Same bookkeeping as **`SummonRosterSync`**: clear explicit-empty suppression and prune stray vitality keys.
+	ParticipantState.notifySummonBeltEdited(battle)
+	syncActiveWithBelt(battle)
 
 	syncCompanionOrb(player)
 	SummonRosterSync.push(player, profile)
+end
+
+--- Profile may still be loading when the prompt fires (`Profiles[player]` nil). Retry briefly instead of silently no-op.
+local function grantSummonDefsToProfile(player: Player, defIds: { string })
+	if ProfileServiceBootstrap.Profiles[player] then
+		grantSummonDefsToProfileImpl(player, defIds)
+		return
+	end
+	task.spawn(function()
+		for step = 1, PROFILE_WAIT_MAX_STEPS do
+			if not player:IsDescendantOf(Players) then
+				return
+			end
+			if ProfileServiceBootstrap.Profiles[player] then
+				grantSummonDefsToProfileImpl(player, defIds)
+				return
+			end
+			task.wait(PROFILE_WAIT_STEP_SEC)
+		end
+		warn(
+			("[MockSummonPickupMocktest] Profile not ready after %gs; summon grant skipped for %s"):format(
+				PROFILE_WAIT_STEP_SEC * PROFILE_WAIT_MAX_STEPS,
+				player.Name
+			)
+		)
+	end)
 end
 
 local function connectHost(host: BasePart, rootDesc: Instance, janitor: any)

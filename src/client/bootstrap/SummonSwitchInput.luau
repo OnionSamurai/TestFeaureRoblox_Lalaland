@@ -2,8 +2,8 @@
 --[[
 	Summon switch input (battle + overworld).
 
-	**F** cycles: in battle through bench entity ids; overworld through profile loadout
-	(`__cycle_next__` on `BattleSwitchSummon`).
+	**F** cycles: in battle through **loadout order** (all alive roster slots, same as overworld
+	`__cycle_next__`); overworld uses `__cycle_next__` on `BattleSwitchSummon`.
 
 	Do **not** bind 1/2/3 here: `HandApp` uses them for spell hotkeys in battle; keeping
 	them free overworld avoids conflicting with other UI later. Use a future equip UI or
@@ -28,8 +28,6 @@ local started = false
 local janitor: any = nil
 local remote: RemoteEvent? = nil
 local lastFireAt = 0
-local battleJBenchPickCount = 0
-local battleJBenchSessionId: string? = nil
 
 local function canFire(): boolean
 	local now = os.clock()
@@ -54,6 +52,65 @@ local function fireSwitch(targetId: string)
 	ev:FireServer(HttpService:GenerateGUID(false), targetId)
 end
 
+--- Next alive summon entity in roster order (mirrors server `resolveOverworldNextSummonDefId`).
+local function resolveNextBattleSummonEntityId(view: HandSessionStore.BattleView): string?
+	local byId = view.summonByEntityId
+	local aliveOrdered: { string } = {}
+	local seenEntity: { [string]: boolean } = {}
+
+	local function pushEntityForDef(defId: string)
+		if defId == "" then
+			return
+		end
+		for _, row in view.summons do
+			if row.summonDefId == defId and typeof(row.summonEntityId) == "string" and row.summonEntityId ~= "" then
+				local eid = row.summonEntityId
+				if not seenEntity[eid] and typeof(row.hpCurrent) == "number" and row.hpCurrent > 0 then
+					seenEntity[eid] = true
+					table.insert(aliveOrdered, eid)
+				end
+				return
+			end
+		end
+	end
+
+	local roster = view.rosterSummonDefIds
+	if roster and #roster > 0 then
+		for _, defId in roster do
+			if typeof(defId) == "string" then
+				pushEntityForDef(defId)
+			end
+		end
+	else
+		for _, row in view.summons do
+			local eid = row.summonEntityId
+			if typeof(eid) == "string" and eid ~= "" and not seenEntity[eid] then
+				if typeof(row.hpCurrent) == "number" and row.hpCurrent > 0 then
+					seenEntity[eid] = true
+					table.insert(aliveOrdered, eid)
+				end
+			end
+		end
+	end
+
+	if #aliveOrdered == 0 then
+		return nil
+	end
+
+	local aid = view.activeSummonEntityId
+	local activeIdx = 0
+	if typeof(aid) == "string" and aid ~= "" then
+		for i, eid in aliveOrdered do
+			if eid == aid then
+				activeIdx = i
+				break
+			end
+		end
+	end
+	local nextIdx = if activeIdx > 0 then ((activeIdx % #aliveOrdered) + 1) else 1
+	return aliveOrdered[nextIdx]
+end
+
 local function switchToNextBench()
 	local view = HandSessionStore.getBattleView()
 	if not view.battleSessionId then
@@ -62,52 +119,34 @@ local function switchToNextBench()
 		return
 	end
 
-	local bench = view.benchSummonEntityIds
-	local byId = view.summonByEntityId
-	if not bench or #bench == 0 then
-		return
-	end
-	local alive: { string } = {}
-	for _, eid in bench do
-		if typeof(eid) == "string" and eid ~= "" then
-			local row = byId[eid]
-			if row and typeof(row.hpCurrent) == "number" and row.hpCurrent > 0 then
-				table.insert(alive, eid)
-			end
-		end
-	end
-	if #alive == 0 then
-		return
-	end
-	local sid = view.battleSessionId
-	if sid ~= battleJBenchSessionId then
-		battleJBenchSessionId = sid
-		battleJBenchPickCount = 0
-	end
 	local cd = view.switchCooldownRemaining or 0
 	local bypassCdOnce = view.switchCooldownBypassPending == true
+	local byId = view.summonByEntityId
 	local aid = view.activeSummonEntityId
 	local activeRow = if typeof(aid) == "string" and aid ~= "" then byId[aid] else nil
 	local activeDown = not activeRow or not (typeof(activeRow.hpCurrent) == "number" and activeRow.hpCurrent > 0)
 	if cd > 0.05 and not activeDown and not bypassCdOnce then
 		return
 	end
-	battleJBenchPickCount += 1
-	local idx = ((battleJBenchPickCount - 1) % #alive) + 1
-	fireSwitch(alive[idx])
+
+	local targetId = resolveNextBattleSummonEntityId(view)
+	if not targetId or targetId == "" or targetId == aid then
+		return
+	end
+	fireSwitch(targetId)
 end
 
 local function start()
 	if started then
 		return
 	end
-	started = true
 
-	local ev = ReplicatedStorage:WaitForChild(REMOTE_NAME, 10)
-	if not ev or not ev:IsA("RemoteEvent") then
-		Log:warn("switchInputRemoteMissing", "BattleSwitchSummon remote missing; switch input not started")
+	local ev = ReplicatedStorage:WaitForChild(REMOTE_NAME)
+	if not ev:IsA("RemoteEvent") then
+		Log:warn("switchInputRemoteInvalid", "BattleSwitchSummon found but is not a RemoteEvent")
 		return
 	end
+	started = true
 	remote = ev
 
 	janitor = Janitor.new()
@@ -123,7 +162,7 @@ local function start()
 		"Disconnect"
 	)
 	Log:debug("switchInputStarted", "Summon switch input started", {
-		key = "F cycle (bench / loadout)",
+		key = "F cycle (roster / loadout)",
 	})
 end
 

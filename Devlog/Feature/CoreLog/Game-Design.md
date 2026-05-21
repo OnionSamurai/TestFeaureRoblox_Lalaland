@@ -8,8 +8,11 @@ tags:
   - devlog/feature
   - devlog/core-log
   - game/battle
+  - game/afk
 packages: []
 related:
+  - "[[Feature/CoreLog/Upgrade-System]]"
+  - "[[Sketch/Game Design Canvas]]"
   - "[[Feature/Game-Features-Package-Map]]"
   - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
@@ -87,6 +90,8 @@ Use 4 parallel tracks so players always have "next goal":
    - Deck size progression 12 -> 20 and stronger card synergies.
 
 If one track stalls, players can progress another and still feel momentum.
+
+**Implementation detail:** all spend flows and Forge UX are specified in [[Feature/CoreLog/Upgrade-System]] (**Summoner Forge**, shared catalog, v1 scope).
 
 ---
 
@@ -254,6 +259,51 @@ Tune mechanics first, HP second.
    - Theme-driven events with clear, limited-time chase rewards.
 
 Do not overload new players; unlock complexity gradually by account progression.
+
+---
+
+## 10.5) Hunting Ground (AFK)
+
+> [!note] Simple v1 scope
+> **Hunting Ground only** — no separate Training Ground, no stand-and-roll loop. AFK = assign a summon to farm a **cleared zone**, claim later.
+
+**Purpose:** Players who love the game but have little time still earn **normal progression mats** between active sessions. Active play stays required for bosses, mastery, and breakthrough keys (see §6).
+
+### Player flow
+
+1. Unlock **Hunting Ground** (hub / camp UI) after early progression.
+2. **Assign** an owned summon (usually from **bench**, not the Active battle slot) + a **cleared zone** + a **duration** (e.g. 2h / 4h / 8h).
+3. **Claim** on return — burst “while you were away” loot from that zone’s **normal** drop table.
+
+### Expedition slots
+
+- Each slot = one parallel hunt timer (not extra monsters in combat).
+- Start with **1 slot**; unlock more via account progression (zone clears, quests).
+- Cap total stored time per slot (e.g. 8–12h) so AFK does not replace daily play.
+
+### What makes a summon good at hunting
+
+| Factor | v1 rule |
+|--------|---------|
+| **Element ↔ zone** | Matching element (when zones have one) → small yield bonus (+15–25%). |
+| **Combat power** | Does **not** affect hunt yield (DPS, cards, generator speed). |
+| **Future** | Optional `hunt` tag or region-native summon — not required for first ship. |
+
+### Rewards — in vs out
+
+| AFK hunting **can** drop | AFK hunting **cannot** drop |
+|--------------------------|-----------------------------|
+| Common Essence, gold, low shards (§6 normal mob tier) | Boss Cores, breakthrough keys, weekly catalysts |
+| Slow progress on material tracks | Combat skill mastery (25/50/100 uses) |
+| | Elite/world-boss-tier tables |
+
+### Design guardrails (vs Slime RNG reference)
+
+- **Borrow:** claim-on-return pacing, always something to collect.
+- **Reject:** AFK roll as the whole game; influencer bait as the hook.
+- **Combat unchanged:** still **one Active** summon in battle; hunting uses roster assignment, not extra field slots.
+
+**Sketch:** [[Sketch/Game Design Canvas]] (crossover + current product groups).
 
 ---
 

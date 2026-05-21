@@ -65,12 +65,13 @@ These are the **default** values for new players or “starter” encounter tuni
 | **`handMax`** (base) | **4** | Tighter hand → stronger **clog/burn** tension; pairs with pool cost spread |
 | **Opening hand** | **Full** (`handMax` cards) | Immediate options; wheels still add pressure once player burns slots |
 | **`maxEnergy`** | **10** | Room for **7–10 cost** finishers later; long climb from low start |
-| **`energy` at battle enter** | **3** (`startingEnergy`) | Player cannot spam expensive cards from frame one |
+| **`energy` at battle enter** | **0** (`computeInitialCombatEnergy` v1) | First-release “empty field”; future equipment / summon innate bonuses live in that hook only |
+| **Explorer HUD energy (not combat)** | Shows **full** between fights | Driven by roster **`explorationEnergy*`** + `applyExplorationPartyMirror` (see **`Battle-HP-Bar-UI`** core log) |
 | **Regen** | **+1 energy every 2 s** (`regenPeriod = 2`) | See §4 for momentum |
 
 **Derived pacing**
 
-- **0 → full (10)** from empty: **7** ticks × **2 s** = **14 s** (excluding start-at-3; from 3→10 is **7** ticks = **14 s**).
+- **0 → full (10)** from empty: **10** ticks × **2 s** = **20 s** (combat start at 0 v1).
 - That sits in the **“real-time battler / strategic”** band (~10–15 s to recover from empty to full), not chaotic (&lt;5 s).
 
 ---

@@ -2,8 +2,8 @@
 	Per-player battle session: energy regen, opening hand, two generators (character + summon pools),
 	encounter HP with enemyMonster modifiers, spell cooldowns (server time), play validation.
 
-	Battle **start** uses fixed `BATTLE_START_ENERGY` + `BATTLE_START_DRAW_COUNT` (not "fill all hand slots"),
-	so larger `handMax` from equipment does not change the opening 3 energy / 4 cards baseline.
+	Combat **start energy** is seeded by **`computeInitialCombatEnergy`** (v1: **0**); add equipment / summon
+	innate bonuses there only. Opening draw count uses **`BATTLE_START_DRAW_COUNT`** (not "fill all hand slots").
 ]]
 
 local Workspace = game:GetService("Workspace")
@@ -152,11 +152,16 @@ local REDIRECT_MISS_TO_ACTIVE = "locked_miss_redirect_active_summon"
 local REDIRECT_MISS_TO_PLAYER = "locked_miss_redirect_player"
 local REDIRECT_MISS_STAYS_MISS = "locked_miss_redirect_miss"
 
---- Battle **open** only: fixed values so roster/switch logic and larger `handMax` never change this baseline.
-local BATTLE_START_ENERGY = 3
+--- Battle **open** only: fixed draw count so larger `handMax` never changes the opening 4-card baseline.
 local BATTLE_START_DRAW_COUNT = 4
 --- Nominal chance each opening card is drawn from the summon (pet) pool vs character pool (PRD smooths streaks).
 local OPENING_SUMMON_POOL_NOMINAL = 0.5
+
+--- First-session combat energy (**not** explorer HUD energy). v1 empty field; gate future bonuses here.
+local function computeInitialCombatEnergy(mockSheet: PlayerProfileSheet.PlayerBattleSheet): number
+	local _ = mockSheet
+	return math.clamp(0, 0, math.max(1, mockSheet.maxEnergy))
+end
 
 local function cloneCards(cards: { Types.CardInstance }): { Types.CardInstance }
 	local out = table.create(#cards)
@@ -682,7 +687,7 @@ function BattleSession.new(
 		drawWave = 0,
 		hand = HandService.new(handMax),
 		catalog = catalog,
-		currentEnergy = BATTLE_START_ENERGY,
+		currentEnergy = computeInitialCombatEnergy(mockSheet),
 		maxEnergy = mockSheet.maxEnergy,
 		regenPeriod = mockSheet.regenPeriod,
 		nextEnergyServerTime = 0,
@@ -773,26 +778,6 @@ local function getFirstAliveEnemy(self: BattleSession): Types.EnemySnapshot?
 		end
 	end
 	return nil
-end
-
-local function getActiveSummonHpPair(self: BattleSession): (number, number)
-	local activeId = self.activeSummonEntityId
-	if activeId then
-		local row = self.summonById[activeId]
-		if row then
-			return math.max(0, row.hpCurrent), math.max(1, row.hpMax)
-		end
-	end
-	return 0, 1
-end
-
-local function activeSummonAliveForHud(self: BattleSession): boolean
-	local activeId = self.activeSummonEntityId
-	if not activeId then
-		return false
-	end
-	local row = self.summonById[activeId]
-	return row ~= nil and row.hpCurrent > 0
 end
 
 local function parseAllowedKindsFromTargetMode(targetMode: any): { [string]: boolean }?
@@ -1012,7 +997,6 @@ function BattleSession:buildSnapshot(): Types.BattleStatePayload
 	local mult = self:getRewardMultipliers()
 	local spellRows = buildSpellCooldownSnapshot(self)
 	local primary = getPrimaryEnemy(self)
-	local orbHpCurrent, orbHpMax = getActiveSummonHpPair(self)
 
 	return {
 		battleSessionId = self.battleSessionId,
@@ -1041,9 +1025,9 @@ function BattleSession:buildSnapshot(): Types.BattleStatePayload
 				nextActionServerTime = primary.nextActionServerTime,
 			}
 			else nil,
-		--- Companion HP orb only while the **active** summon row exists and is alive; otherwise mirror **player** HP.
-		playerHpCurrent = if activeSummonAliveForHud(self) then orbHpCurrent else self.playerHpCurrent,
-		playerHpMax = if activeSummonAliveForHud(self) then orbHpMax else self.playerHpMax,
+		--- Profile / player battle HP (always). Summon HP lives on **`summons`** + summon strip UI.
+		playerHpCurrent = self.playerHpCurrent,
+		playerHpMax = self.playerHpMax,
 		rewardPreview = {
 			goldGainMul = mult.goldGain,
 			expGainMul = mult.expGain,

@@ -1,9 +1,8 @@
 --[[
-	Merged runtime config: **layout** from `CardHandMaster`, **viewport scaling** from
-	`CardHandDeviceProfile` via `computeUiScale`. Helpers for raycast / tags at bottom.
+	Merged runtime config: **layout** from `CardHandMaster`, helpers for viewport + raycasts.
 
-	- Author layout at master resolution → edit `CardHandMaster.luau`.
-	- Tweak phones / ultrawide / touch → edit `CardHandDeviceProfile.luau`.
+	Battle HUD WYSIWYG: **`computeUniformDesignScale`** — `min(vwp/REFERENCE)` only (no profile upscaling).
+	Optional legacy: **`computeUiScale`** keeps `CardHandDeviceProfile` tweaks (inventory-style tuning).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -27,7 +26,24 @@ Config.HAND_BAR_WIDTH = Config.HAND_SIZE * Config.CELL_WIDTH
 	+ Config.HAND_BAR_EXTRA_PAD
 
 --[[
-	Uniform UIScale for the card-hand layer: design pixels in Config match REFERENCE_* after scaling.
+	Scale for **`HudBattleDesignCanvas`** (1920×1080 subtree): identical to authoring “fit smallest axis”.
+	Matches scraper **`design_1080p`** mapping and avoids edit vs Play drift from device presets.
+]]
+function Config.computeUniformDesignScale(viewport: Vector2): number
+	local vw = viewport.X
+	local vh = viewport.Y
+	if vw <= 0 or vh <= 0 then
+		return 1
+	end
+	return math.clamp(
+		math.min(vw / Master.REFERENCE_WIDTH, vh / Master.REFERENCE_HEIGHT),
+		0.28,
+		4
+	)
+end
+
+--[[
+	Legacy: profile-based multiplier (inventory / tooling). Prefer **`computeUniformDesignScale`** for `HandApp`.
 ]]
 function Config.computeUiScale(viewport: Vector2): number
 	local vw = viewport.X
@@ -40,7 +56,14 @@ function Config.computeUiScale(viewport: Vector2): number
 	local preset = DeviceProfile.resolvePreset(vw, UserInputService.TouchEnabled)
 	Config.ACTIVE_SCALE_PRESET = preset.name
 
-	local s = base * preset.scaleMultiplier
+	local mult = preset.scaleMultiplier
+	--- Presets may use **>1** to help small windows / phones. At **full design resolution or larger**
+	--- (`REFERENCE_WIDTH`×`REFERENCE_HEIGHT`), extra upscale breaks 1080p layout (HUD overflows).
+	if vw >= Master.REFERENCE_WIDTH and vh >= Master.REFERENCE_HEIGHT and mult > 1 then
+		mult = 1
+	end
+
+	local s = base * mult
 	return math.clamp(s, preset.clampMin, preset.clampMax)
 end
 

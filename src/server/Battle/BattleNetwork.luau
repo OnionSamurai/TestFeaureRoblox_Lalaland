@@ -376,6 +376,7 @@ local function endSession(sessionId: string, reason: string)
 			battle.playerBattleHpMax = hpMax
 			battle.playerBattleHpCurrent = hpCurrent
 			ParticipantState.persistSummonBeltAfterSessionEnds(battle, session)
+			ParticipantState.applyPlayerBattleHpToHumanoid(session.player, hpCurrent, hpMax)
 		end
 	end
 	local profileAfterPersist = ProfileServiceBootstrap.Profiles[session.player]
@@ -1250,6 +1251,9 @@ local function start()
 					SummonSwitchCooldown.noteSuccessfulSwitch(player)
 					local activeRow = session.summonById[session.activeSummonEntityId]
 					local activeDef = if activeRow and type(activeRow.summonDefId) == "string" then activeRow.summonDefId else "?"
+					--- Active def → profile mirror is handled in **`SummonEquipService.trySwitchActiveEntity`** so both
+					--- manual F switches and KO auto-promote (`SummonDeathService`) write `Battle.activeSummonId` and
+					--- push `SummonRosterSync` through the same chokepoint.
 					switchLog:info("summonSwitchApplied", "Battle summon switch succeeded", {
 						sessionId = sid,
 						targetSummonEntityId = entityId,
@@ -1579,6 +1583,25 @@ local function start()
 		end
 		return buildSnapshotForParticipant(sessionId, winner, session)
 	end
+	ProximityBattleBridge.getBattleSessionForPlayer = function(p: Player): any?
+		local sid = sessionByPlayer[p]
+		if sid then
+			return sessionsById[sid]
+		end
+		return nil
+	end
+	ProximityBattleBridge.pushBattleStateForPlayer = function(p: Player)
+		local sid = sessionByPlayer[p]
+		if not sid then
+			return
+		end
+		local session = sessionsById[sid]
+		if not session or session.destroyed then
+			return
+		end
+		battleStateUpdated:FireClient(p, buildSnapshotForParticipant(sid, p, session))
+	end
+	ProximityBattleBridge.markCompanionSwitchTransition = markCompanionSwitchTransition
 
 	_keepJanitor = janitor
 end

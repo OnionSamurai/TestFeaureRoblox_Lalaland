@@ -1,6 +1,10 @@
 ---
 name: obsidian-cli
-description: Interact with Obsidian vaults using the Obsidian CLI to read, create, search, and manage notes, tasks, properties, and more. Also supports plugin and theme development with commands to reload plugins, run JavaScript, capture errors, take screenshots, and inspect the DOM. Use when the user asks to interact with their Obsidian vault, manage notes, search vault content, perform vault operations from the command line, or develop and debug Obsidian plugins and themes.
+description: >-
+  [Obsidian vault][CLI] Documents `obsidian` CLI flows (vault CRUD, search, screenshots, DOM inspection,
+  plugin reloads) requiring a running Obsidian instance. Keywords obsidian CLI, terminal vault, automate Obsidian.
+  NOT for authoring Markdown offline only—obsidian-markdown; NOT executable inside Cursor chats without the user running commands.
+disable-model-invocation: true
 ---
 
 # Obsidian CLI

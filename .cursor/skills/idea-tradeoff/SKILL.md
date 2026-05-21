@@ -1,9 +1,15 @@
 ---
-name: idea-tradeoff-decider
-description: Convert completed idea-refiner analysis into a scoped implementation strategy by classifying tradeoff type, defining v1 boundaries, and creating v1-v2 upgrade map. Use only after core idea refinement is complete or when user explicitly asks for tradeoff decisions.
+name: idea-tradeoff
+description: >-
+  [Product / scope] Converts completed idea-refiner output into implementation strategy: tradeoff class,
+  v1 boundaries, and a v1→v2 upgrade map. Use when the user asks for tradeoffs, cheaper v1, phased delivery;
+  keywords tradeoff, v1 scope, workaround, upgrade path; still grounded in `Devlog/Feature/CoreLog/Idearefiner.md`.
+  NOT for first-pass idea polishing—default to idea-refiner first unless analysis is already finished or the
+  user demands tradeoffs immediately. Invoke via @idea-tradeoff or explicit naming.
+disable-model-invocation: true
 ---
 
-# Idea Tradeoff Decider Skill
+# Idea Tradeoff Skill
 
 Use this skill when the user asks:
 - "what is the lower-cost version?"
@@ -22,7 +28,7 @@ Use this skill only when you already have:
 - top failure modes
 
 If missing, first run:
-- `idea-refiner-core`
+- `@idea-refiner`
 
 ## Required workflow
 

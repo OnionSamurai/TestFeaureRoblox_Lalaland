@@ -78,7 +78,13 @@ local function enterBattle(encounterMonsterId: string?, worldHint: { [string]: a
 end
 
 local function exitBattle()
-	CardHandBootstrap.stop()
+	if CardHandBootstrap.exitBattle then
+		CardHandBootstrap.exitBattle()
+	elseif CardHandBootstrap.exitBattleRetainPartyHud then
+		CardHandBootstrap.exitBattleRetainPartyHud()
+	else
+		CardHandBootstrap.stop()
+	end
 end
 
 local function wireTaggedInstance(inst: Instance, mode: "enter" | "exit")

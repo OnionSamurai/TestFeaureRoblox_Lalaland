@@ -1,9 +1,15 @@
 ---
-name: idea-refiner-core
-description: Run core idea refinement using sections 1-8 (purpose to success criteria) and a quick scorecard, without selecting implementation tradeoffs. Use when user asks to refine core concept quality, clarity, and value before scope decisions.
+name: idea-refiner
+description: >-
+  [Product / design thinking] Runs sections 1–8 idea refinement (purpose through success criteria) with
+  a quick scorecard and omits implementation tradeoffs. Use when assessing whether a core idea is
+  worthwhile; keywords refine idea, feature worth it, depth, clarity; primary note `Devlog/Feature/CoreLog/Idearefiner.md`.
+  NOT for v1 scope, tradeoffs, or build strategy—use idea-tradeoff after refinement unless the user explicitly
+  skips ahead. Invoke via @idea-refiner or clear naming; reduces accidental overlap with other skills.
+disable-model-invocation: true
 ---
 
-# Idea Refiner Core Skill
+# Idea Refiner Skill
 
 Use this skill when the user asks questions like:
 - "is this feature worth it?"
@@ -33,7 +39,7 @@ This skill does NOT do:
 - v1/v1.5/v2 roadmap decisions
 
 If user asks for implementation tradeoffs, hand off to:
-- `idea-tradeoff-decider`
+- `@idea-tradeoff`
 
 ## Output format (always use)
 
@@ -68,4 +74,4 @@ Decision:
 
 - Keep output concise and diagnosis-first.
 - Do not prescribe implementation slices in this skill.
-- If analysis is mature, explicitly recommend running `idea-tradeoff-decider`.
+- If analysis is mature, explicitly recommend running `@idea-tradeoff`.

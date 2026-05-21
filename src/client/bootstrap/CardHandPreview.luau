@@ -63,7 +63,11 @@ local function start()
 	screenGui.Name = SCREEN_GUI_NAME
 	screenGui.ResetOnSpawn = false
 	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	screenGui.IgnoreGuiInset = false
+	screenGui.IgnoreGuiInset = true
+	screenGui.ClipToDeviceSafeArea = false
+	pcall(function()
+		(screenGui :: any).ScreenInsets = Enum.ScreenInsets.None
+	end)
 	screenGui.DisplayOrder = 40
 	screenGui.Parent = playerGui
 

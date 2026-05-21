@@ -1,6 +1,10 @@
 ---
 name: json-canvas
-description: Create and edit JSON Canvas files (.canvas) with nodes, edges, groups, and connections. Use when working with .canvas files, creating visual canvases, mind maps, flowcharts, or when the user mentions Canvas files in Obsidian.
+description: >-
+  [Obsidian vault][Canvas] Creates or edits JSON Canvas `.canvas` files (nodes, edges, groups, connections)
+  for mind maps, flowcharts, and Obsidian Canvas. Use when paths match `**/*.canvas` or the user names Canvas,
+  visual boards, node graphs. NOT for Obsidian Bases `.base` SQL-like views—use obsidian-bases. NOT for
+  Markdown note bodies (wikilinks, callouts)—use obsidian-markdown.
 ---
 
 # JSON Canvas Skill

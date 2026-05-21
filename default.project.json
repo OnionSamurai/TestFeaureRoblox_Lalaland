@@ -10,6 +10,18 @@
       "Packages": {
         "$path": "Packages"
       },
+      "DevTools": {
+        "$className": "Folder",
+        "GuiHierarchyScraperCore": {
+          "$path": "tools/studio/GuiHierarchyScraperCore.luau"
+        },
+        "GuiCmd": {
+          "$path": "tools/studio/GuiCmd.luau"
+        },
+        "Scrap": {
+          "$path": "tools/studio/Scrap.luau"
+        }
+      },
       "Assets": {
         "$className": "Folder",
         "Summons": {

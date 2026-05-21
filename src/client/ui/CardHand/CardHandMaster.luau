@@ -1,8 +1,7 @@
 --[[
 	Master reference: all layout numbers are **design pixels at REFERENCE_* resolution**.
 
-	`CardHandConfig.computeUiScale(viewport)` maps the live viewport → UIScale so these
-	values read correctly across phones, 1080p, and ultrawide without retuning each knob.
+	Battle HUD: **`HandApp`** nests layout under **`HudBattleDesignCanvas`** (REFERENCE_* px) × **`computeUniformDesignScale`** only.
 
 	Edit layout / card size / HUD here. Tune cross-device behavior in `CardHandDeviceProfile`.
 ]]
@@ -45,6 +44,38 @@ local Master = {
 	HUD_ROW_HEIGHT = 228,
 	HUD_SCREEN_PAD_X = 20,
 	HUD_SIDE_INSET = 12,
+
+	--[[
+		Party HUD — `Main GUi` panel stacks Player HP then Summon 1–3 (`Sketch/BattleUI/Summoon.canvas` → Temp scrape).
+
+		Inner layout uses **design-pixel offsets** converted from `tools/studio/Temp/Temp.md`.
+		See `tools/studio/BattleHud-Layout-1080p.md`.
+	]]
+	HUD_MAIN_PARTY_W = 515,
+	HUD_MAIN_PARTY_H = 628,
+
+	HUD_PLAYER_CLUSTER_W = 410,
+	--- Outer **`Player`** frame (`BattleEnergyCluster` root); scrape `tools/studio/Temp/Temp.md` Player row (**119** @1080p).
+	HUD_PLAYER_CLUSTER_H = 119,
+	HUD_MAIN_PARTY_PLAYER_POS_X = 32,
+	HUD_MAIN_PARTY_PLAYER_POS_Y = 28,
+
+	HUD_SUMMON_POS_X = 0.06265922635793686,
+	HUD_SUMMON_1_POS_Y = 0.3203337490558624,
+	HUD_SUMMON_2_POS_Y = 0.5257477760314941,
+	HUD_SUMMON_3_POS_Y = 0.7279770970344543,
+	HUD_SUMMON_SLOT_W = 353,
+	HUD_SUMMON_SLOT_H = 102,
+
+	HUD_TOP_CLUSTER_HEIGHT = 146,
+	--- Top strip design width (`REFERENCE_*` space); widened in `HandChrome` if `#wheels` needs room.
+	HUD_TOP_CLUSTER_W = 560,
+
+	--- `Main GUi` **outer** placement on the design canvas (`AbsolutePosition` − canvas origin; see scraper).
+	HUD_MAIN_PARTY_POS_X = 0,
+	HUD_MAIN_PARTY_POS_Y = 0,
+	--- If **true**, `HandApp` adds `GetGuiInset()/uiScale` to `HudZone_MainParty`. If you paste **`Position_design_1080p_netGuiInset` − canvas_net** from `GuiHierarchyScraper_Standalone`, set **false** to avoid double-offset.
+	APPLY_RUNTIME_GUI_INSET_TO_MAIN_PARTY = true,
 	ORB_SIZE = 72,
 	ENERGY_ORB_FILL = Color3.fromRGB(158, 210, 232),
 	ENERGY_ORB_STROKE = Color3.fromRGB(88, 138, 168),

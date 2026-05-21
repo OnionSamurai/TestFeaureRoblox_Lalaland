@@ -1,6 +1,10 @@
 ---
 name: wally-packages-docs
-description: Use Wally packages consistently with this repo by reading Devlog Tooling package docs before recommending APIs. Apply when writing Luau, picking libraries (Janitor, Charm, Networker, React, etc.), or refactoring toward project conventions.
+description: >-
+  [Luau][Roblox][Packages] Aligns `require(Packages.*)` guidance with `Devlog/Tooling/docs/**` before recommending
+  Janitor, Charm, Signal Plus, Networker, React stacks, etc. Use when editing `src/**/*.luau`, discussing Wally deps,
+  or refactoring toward repo conventions. NOT for Obsidian vault docs—use obsidian-* skills. NOT for proposing new
+  unpublished packages unless the user requests dependency changes.
 ---
 
 # Wally packages — consult Devlog docs first

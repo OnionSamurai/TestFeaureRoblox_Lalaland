@@ -1,0 +1,30 @@
+{
+	"nodes":[
+		{"id":"3aec0416d8fabc34","type":"text","text":"## Ref: CardHand bootstrap (outside vault)\n\nPath: `src/client/bootstrap/CardHand.luau`\n\nCreates `CardHand` ScreenGui and refreshes exploration mirror after roster updates / battle exit.","x":500,"y":1040,"width":440,"height":210,"color":"3"},
+		{"id":"a1f3c9d2e4b60718","type":"text","text":"# Battle HUD Current Logic\n\nAuthoritative view of runtime UI behavior:\n- Player cluster at top (`BattleEnergyCluster`)\n- Summon rows below (`summonHpStripStacked` x3)\n- Explorer mirror and combat snapshot authority\n- Active summon dims non-active summon HP bars","x":-220,"y":-300,"width":420,"height":320},
+		{"id":"e5f7a9b1c3d5e7f9","type":"text","text":"## Ref: BattleEnergyCluster (outside vault)\n\nPath: `src/client/ui/CardHand/BattleEnergyCluster.luau`\n\nPlayer-only cluster (`PlayerBodyUI`):\n- orb + energy number\n- profile frame/image\n- player HP/energy bars\n- clipping-safe container flags","x":1350,"y":320,"width":500,"height":300,"color":"3"},
+		{"id":"18cae2f4b6d8fa12","type":"text","text":"## Recent Behavior Fixes\n\n1) HP text duplication removed\n- Single `HpOverlay` inside HP bar\n\n2) Active summon focus\n- If active summon id matches a visible slot,\n  non-active summon HP track/fill uses\n  `BackgroundTransparency = 0.5`\n- If no slot matches active id, no dimming","x":1410,"y":660,"width":500,"height":280,"color":"2"},
+		{"id":"4bfd1527e9abcd45","type":"text","text":"## Ref: HandSessionStore (outside vault)\n\nPath: `src/client/ui/CardHand/HandSessionStore.luau`\n\nState mapping:\n- battle snapshot -> BattleView\n- `applyExplorationPartyMirror`\n- explorer full energy + belt hp rows","x":1080,"y":980,"width":520,"height":270,"color":"3"},
+		{"id":"5c0e2638fabcde56","type":"text","text":"## Ref: SummonRosterSync (outside vault)\n\nPath: `src/server/bootstrap/Summon/SummonRosterSync.luau`\n\nRoster payload fields consumed by explorer HUD:\n- `rosterSummonDefIds`\n- `beltSlots[].hpCurrent/hpMax`\n- `explorationEnergyMax` + `explorationRegenPeriod`","x":1650,"y":980,"width":520,"height":270,"color":"3"},
+		{"id":"07b9d1f3a5c7e901","type":"text","text":"## Ref: CardHandMaster (outside vault)\n\nPath: `src/client/ui/CardHand/CardHandMaster.luau`\n\nDesign constants used by this canvas:\n- `HUD_PLAYER_CLUSTER_W/H`\n- `HUD_SUMMON_SLOT_W/H`\n- party/top-cluster positions","x":440,"y":660,"width":520,"height":280,"color":"3"},
+		{"id":"b2e4a6c8d0f21357","type":"file","file":"Feature/CoreLog/Battle-HP-Bar-UI.md","x":460,"y":-30,"width":500,"height":260},
+		{"id":"d4e6f8a0b1c2d3e4","type":"text","text":"## Ref: HandChrome (outside vault)\n\nPath: `src/client/ui/CardHand/HandChrome.luau`\n\nOwns main party composition:\n- `HudZone_MainParty`\n- `PlayerMountColumn` list\n- `BattleEnergyCluster` + 3 summon stacks\n- active-summon dim flag wiring","x":460,"y":320,"width":520,"height":300,"color":"3"},
+		{"id":"c3d5e7f9012a4b6c","type":"text","text":"## Layout Structure\n\n`HandChrome` / `HudZone_MainParty`\n-> `PlayerMountColumn` (`UIListLayout`)\n  1. `BattleEnergyCluster` (player HP + energy orb)\n  2. `SummonStack1`\n  3. `SummonStack2`\n  4. `SummonStack3`","x":-220,"y":200,"width":420,"height":240,"color":"4"},
+		{"id":"f6a8c0e2b4d6f809","type":"text","text":"## Player vs Summon Body\n\nPlayer:\n- Outer: `HUD_PLAYER_CLUSTER_W/H`\n- Inner: `PlayerBodyUI`\n\nSummon slot:\n- Outer: `HUD_SUMMON_SLOT_W/H` (353x102)\n- Inner: `SummonBodyUI` (330x85)\n- `Profile` branch has portrait + small orb\n- `ClipsDescendants=false` to avoid clipping negative offsets","x":-220,"y":520,"width":420,"height":420,"color":"5"},
+		{"id":"29dbf305c7e9ab23","type":"text","text":"## Data Authority\n\nExplorer (no battle):\n- `SummonRosterStateUpdated`\n- `applyExplorationPartyMirror`\n- energy shown full from exploration caps\n\nCombat:\n- `BattleStatePayload` authoritative\n- player HP = player only\n- summon HP from `summons[]` rows","x":-220,"y":1040,"width":420,"height":360,"color":"6"}
+	],
+	"edges":[
+		{"id":"a11b22c33d44e55f","fromNode":"a1f3c9d2e4b60718","fromSide":"right","toNode":"b2e4a6c8d0f21357","toSide":"left","label":"doc anchor"},
+		{"id":"b22c33d44e55f66a","fromNode":"c3d5e7f9012a4b6c","fromSide":"right","toNode":"d4e6f8a0b1c2d3e4","toSide":"left","label":"render tree"},
+		{"id":"c33d44e55f66a77b","fromNode":"d4e6f8a0b1c2d3e4","fromSide":"right","toNode":"e5f7a9b1c3d5e7f9","toSide":"left","label":"player cluster component"},
+		{"id":"d44e55f66a77b88c","fromNode":"f6a8c0e2b4d6f809","fromSide":"right","toNode":"07b9d1f3a5c7e901","toSide":"left","label":"constants source"},
+		{"id":"e55f66a77b88c99d","fromNode":"f6a8c0e2b4d6f809","fromSide":"right","toNode":"18cae2f4b6d8fa12","toSide":"left","label":"summon behavior"},
+		{"id":"f66a77b88c99da0e","fromNode":"29dbf305c7e9ab23","fromSide":"right","toNode":"3aec0416d8fabc34","toSide":"left","label":"bootstrap wiring"},
+		{"id":"077b88c99da0eb1f","fromNode":"29dbf305c7e9ab23","fromSide":"right","toNode":"4bfd1527e9abcd45","toSide":"left","label":"mirror + state mapping"},
+		{"id":"188c99da0eb1fc20","fromNode":"29dbf305c7e9ab23","fromSide":"right","toNode":"5c0e2638fabcde56","toSide":"left","label":"roster payload"}
+	],
+	"metadata":{
+		"version":"1.0-1.0",
+		"frontmatter":{}
+	}
+}

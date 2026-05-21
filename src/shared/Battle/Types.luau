@@ -123,7 +123,7 @@ export type BattleStatePayload = {
 	drawWave: number?,
 	enemies: { EnemySnapshot }?,
 	monsterPreview: MonsterPreview?,
-	--- Player battle HP orb: **summon fights** mirror active summon HP; **no-summon fights** use profile player HP.
+	--- Player profile battle HP (always). Summon combat HP is on **`summons`** entries.
 	playerHpCurrent: number,
 	playerHpMax: number,
 	allyUserIds: { number }?,

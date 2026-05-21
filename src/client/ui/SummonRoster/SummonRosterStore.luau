@@ -1,5 +1,7 @@
 --[[
 	Read-only summon roster snapshot: owned ids, belt, active. Server-authored.
+
+	**`explorationEnergy*`** hydrate explorer party HUD (`HandSessionStore.applyExplorationPartyMirror`); combat uses snapshots.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +16,8 @@ export type BeltSlot = {
 	slotIndex: number,
 	summonDefId: string,
 	label: string,
+	hpCurrent: number?,
+	hpMax: number?,
 }
 
 export type SummonRosterSnapshot = {
@@ -25,6 +29,10 @@ export type SummonRosterSnapshot = {
 	activeSummonId: string,
 	activeSummonLabel: string,
 	devBypassOwnership: boolean,
+	explorationEnergyMax: number,
+	explorationRegenPeriod: number,
+	playerBattleHpMax: number?,
+	playerBattleHpCurrent: number?,
 }
 
 local subs: { (SummonRosterSnapshot) -> () } = {}
@@ -38,6 +46,10 @@ local state: SummonRosterSnapshot = {
 	activeSummonId = "",
 	activeSummonLabel = "",
 	devBypassOwnership = false,
+	explorationEnergyMax = 10,
+	explorationRegenPeriod = 2,
+	playerBattleHpMax = nil,
+	playerBattleHpCurrent = nil,
 }
 
 local function notify()
@@ -85,10 +97,14 @@ local function coerceBeltSlots(raw: any): { BeltSlot }
 		if typeof(idx) ~= "number" or type(summonDefId) ~= "string" or type(label) ~= "string" then
 			continue
 		end
+		local hc = row.hpCurrent
+		local hm = row.hpMax
 		table.insert(out, {
 			slotIndex = math.floor(idx),
 			summonDefId = summonDefId,
 			label = label,
+			hpCurrent = if typeof(hc) == "number" then math.max(0, math.floor(hc)) else nil,
+			hpMax = if typeof(hm) == "number" and hm > 0 then math.floor(hm) else nil,
 		})
 	end
 	table.sort(out, function(a, b)
@@ -123,6 +139,24 @@ local function coerceSummonHpMap(raw: any): { [string]: number }
 	return out
 end
 
+local function coercePositiveInt(raw: any, fallback: number): number
+	if typeof(raw) ~= "number" or raw ~= raw then
+		return fallback
+	end
+	local n = math.floor(raw)
+	if n < 1 then
+		return fallback
+	end
+	return n
+end
+
+local function coercePositiveSeconds(raw: any, fallback: number): number
+	if typeof(raw) ~= "number" or raw ~= raw or raw <= 0 then
+		return fallback
+	end
+	return raw
+end
+
 local function applyPayload(payload: any)
 	if typeof(payload) ~= "table" then
 		return
@@ -137,6 +171,14 @@ local function applyPayload(payload: any)
 		activeSummonId = if type(payload.activeSummonId) == "string" then payload.activeSummonId else "",
 		activeSummonLabel = if type(payload.activeSummonLabel) == "string" then payload.activeSummonLabel else "",
 		devBypassOwnership = payload.devBypassOwnership == true,
+		explorationEnergyMax = coercePositiveInt(payload.explorationEnergyMax, 10),
+		explorationRegenPeriod = coercePositiveSeconds(payload.explorationRegenPeriod, 2),
+		playerBattleHpMax = if typeof(payload.playerBattleHpMax) == "number" and payload.playerBattleHpMax > 0
+			then math.floor(payload.playerBattleHpMax)
+			else nil,
+		playerBattleHpCurrent = if typeof(payload.playerBattleHpCurrent) == "number" and payload.playerBattleHpCurrent >= 0
+			then math.floor(payload.playerBattleHpCurrent)
+			else nil,
 	}
 	notify()
 end

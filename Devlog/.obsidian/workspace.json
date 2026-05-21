@@ -11,17 +11,14 @@
             "id": "ebedca063c340a0e",
             "type": "leaf",
             "state": {
-              "type": "canvas",
+              "type": "markdown",
               "state": {
-                "file": "Sketch/Animation/Animation Weapon Handle.canvas",
-                "viewState": {
-                  "x": 1069.6573604060914,
-                  "y": -650.1903553299492,
-                  "zoom": -0.8146597226808374
-                }
+                "file": "Feature/CoreLog/Battle-Content-Suite.md",
+                "mode": "source",
+                "source": false
               },
-              "icon": "lucide-layout-dashboard",
-              "title": "Animation Weapon Handle"
+              "icon": "lucide-file",
+              "title": "Battle-Content-Suite"
             }
           }
         ]
@@ -97,7 +94,6 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "Sketch/Animation/Animation Weapon Handle.canvas",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -107,7 +103,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for Animation Weapon Handle"
+              "title": "Backlinks"
             }
           },
           {
@@ -116,12 +112,11 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "Sketch/Animation/Animation Weapon Handle.canvas",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
               "icon": "links-going-out",
-              "title": "Outgoing links from Animation Weapon Handle"
+              "title": "Outgoing links"
             }
           },
           {
@@ -159,13 +154,12 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "Sketch/Animation/Animation Weapon Handle.canvas",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of Animation Weapon Handle"
+              "title": "Outline"
             }
           },
           {
@@ -199,36 +193,51 @@
   },
   "active": "ebedca063c340a0e",
   "lastOpenFiles": [
-    "09d31ed8-5994-4adf-bc9f-7c5136b3fd28.png",
-    "Sketch/Animation/Animation Weapon Handle.canvas",
-    "Sketch/Animation/Challenge.md",
-    "Sketch/Animation/Template animation.md",
-    "Sketch/Animation/Pasted image 20260505120230.png",
-    "Sketch/Animation/Untitled.md",
-    "image",
-    "image/Pasted image 20260505121458.png",
-    "Sketch/README.md",
-    "image/Pasted image 20260505120239.png",
+    "Feature/CoreLog/Battle-HP-Bar-UI.md",
+    "Feature/CoreLog/Battle-Starter-Tuning.md",
+    "Feature/CoreLog/Battle-Targeting-Reorg-Architecture.md",
+    "Feature/CoreLog/Card-Summon-Battle-Core.md",
+    "Feature/CoreLog/Game-Design.md",
+    "Feature/CoreLog/Hand-Drag-And-Card-Add.md",
+    "Feature/CoreLog/Idearefiner.md",
+    "Feature/CoreLog/Keypointv1.md",
+    "Feature/CoreLog/PlaceLimit-strategy.md",
+    "Feature/CoreLog/Progression-Loop-And-Battle-Stacks.md",
+    "Feature/CoreLog/README.md",
     "Feature/CoreLog/Battle-Content-Suite.md",
-    "Tooling/docs/charm.md",
-    "Feature/Architecture/DataService.md",
-    "Feature/VFX/Skill-VFX-Manager-Flow.md",
+    "Feature/CoreLog/HandApp-Temporary-Preview-Mode.md",
+    "Feature/CoreLog/Mocktest-Inventory.md",
+    "Feature/CoreLog/Skill-System-Architecture.md",
+    "Feature/CoreLog/Summon-Roster-Implementation-Roadmap.md",
+    "Feature/CoreLog/Summon-Roster-Switching-Rules.md",
+    "Feature/CoreLog/Upgrade-System.md",
+    "Feature/CoreLog/Zone-Totem-spawn-responsibility.md",
+    "Sketch/Game Design Canvas.canvas",
+    "Feature/Moocktestlist/Featurelist.md",
+    "Sketch/README.md",
+    "Sketch/Simple-6-nodes.canvas",
+    "Sketch/Game balance.canvas",
+    "Sketch/HP bar UI/Current-UI-Logic.canvas",
+    "Sketch/HP bar UI/SummonUI+character.png",
+    "Sketch/HP bar UI/Summoon.canvas",
+    "Diary/2026-05-06.md",
+    "Diary",
+    "Sketch/HP bar UI/UI.md",
+    "Sketch/HP bar UI",
+    "Sketch/Animation/Untitled.md",
+    "image/Pasted image 20260505120239.png",
+    "image/Pasted image 20260505121458.png",
+    "Sketch/Animation/Animation Weapon Handle.canvas",
+    "Sketch/Animation/Sword-Model-Axes-Spec.md",
+    "Sketch/Animation/SnapSwordToLeftHand-CommandBar.luau",
+    "09d31ed8-5994-4adf-bc9f-7c5136b3fd28.png",
+    "Sketch/Animation/Challenge.md",
+    "Sketch/Animation/Pasted image 20260505120230.png",
+    "image",
     "Feature/_rollout_packages_sections.py",
-    "Feature/Game-Features-Package-Map.md",
-    "Feature/README.md",
-    "Guideline/Obsidian-Plugins-Installed.md",
     "Sketch/Animation",
     "Sketch",
-    "Feature/Architecture/Central-DebugLog-Architecture.md",
-    "Feature/Moocktestlist/Featurelist.md",
-    "Feature/Central-DebugLog-Architecture.md",
     "Feature/_apply_feature_frontmatter.py",
-    "Guideline/Feature-Package-Devlog-Organization.md",
-    "2026-05-05.md",
-    "Feature/VFX/VFXReaction.md",
-    "Security/Module-Organization-Security.md",
-    "Feature/CoreLog/Keypointv1.md",
-    "Guideline/Obsidian-Devlog-Workflow.md",
     "Guideline"
   ]
 }

@@ -24,8 +24,7 @@ local BattleDamageVizClient = require(
 local BattleCharacterFaceMonster = require(
 	script.Parent:WaitForChild("ui"):WaitForChild("CardHand"):WaitForChild("BattleCharacterFaceMonster")
 )
--- Card hand + hand-bar HUD are battle-only; see Devlog/Feature/CoreLog/Card-Summon-Battle-Core.md §0.
--- Mount with: require(bootstrap:WaitForChild("CardHand")).start() when battle session begins (teardown via ScreenGui destroy / janitor).
+-- Party HP plate mounts on join via `CardHand.startWorldHud()`; full hand + battle overlays use `CardHand.start(...)`.
 -- Isolated hand UI dev: toggle in `bootstrap/CardHandPreview.luau` (`ENABLE_CARD_HAND_PREVIEW_AUTOSTART`).
 
 local function spawnAll(modules: { any })
@@ -54,6 +53,9 @@ local function startUI()
 		SummonRosterUIBootstrap,
 	})
 	CardHandPreviewBootstrap.autostartIfEnabled()
+	task.defer(function()
+		CardHandBootstrap.startWorldHud()
+	end)
 end
 
 startCore()

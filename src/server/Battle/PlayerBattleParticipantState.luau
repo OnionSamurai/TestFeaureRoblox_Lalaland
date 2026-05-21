@@ -27,6 +27,22 @@ local PlayerBattleParticipantState = {}
 
 export type AnySession = any
 
+--- Mirror **`Battle.playerBattleHp*`** onto the live character so client **`syncHumanoidHpToStore`** matches session persistence after battle.
+function PlayerBattleParticipantState.applyPlayerBattleHpToHumanoid(player: Player, hpCurrent: number, hpMax: number)
+	local maxHp = math.max(1, math.floor(hpMax + 0.5))
+	local cur = math.clamp(math.floor(hpCurrent + 0.5), 0, maxHp)
+	local char = player.Character
+	if not char then
+		return
+	end
+	local hum = char:FindFirstChildWhichIsA("Humanoid")
+	if not hum then
+		return
+	end
+	hum.MaxHealth = maxHp
+	hum.Health = cur
+end
+
 local function summonDefMaxHpFloor(summonDefId: string): number
 	local sdef = SummonDefs.get(summonDefId)
 	if not sdef then
@@ -170,7 +186,33 @@ function PlayerBattleParticipantState.notifySummonBeltEdited(battle: any)
 	pruneSummonVitalityToLoadout(battle)
 end
 
+--- Resolve the session's **current active summon def id** (entity → def via `summonById`).
+local function sessionActiveSummonDefId(session: AnySession): string?
+	if type(session) ~= "table" then
+		return nil
+	end
+	local aid = session.activeSummonEntityId
+	if typeof(aid) ~= "string" or aid == "" then
+		return nil
+	end
+	local byId = session.summonById
+	if type(byId) ~= "table" then
+		return nil
+	end
+	local row = (byId :: { [string]: any })[aid]
+	if type(row) ~= "table" then
+		return nil
+	end
+	local def = row.summonDefId
+	if typeof(def) ~= "string" or def == "" then
+		return nil
+	end
+	return def
+end
+
 --- Preserve full **`session.rosterSummonDefIds`** order; snapshot HP per def (**0** keeps them dead on belt).
+--- **Single source of truth:** honors the **session's** active summon when it's still on the belt and combat‑alive,
+--- so an in‑battle `F` switch persists into the overworld profile (`Battle.activeSummonId`) on session end.
 function PlayerBattleParticipantState.persistSummonBeltAfterSessionEnds(battle: any, session: AnySession)
 	local sums = session.summons
 	if type(sums) ~= "table" or #sums == 0 then
@@ -217,13 +259,29 @@ function PlayerBattleParticipantState.persistSummonBeltAfterSessionEnds(battle: 
 	battle.summonLoadoutIds = ordered
 	battle.summonHpCurrentByDefId = vitality
 	battle.summonLoadoutExplicitlyEmpty = nil
-	PlayerBattleParticipantState.pickCompanionActiveSummonDef(battle)
+
+	local desiredActive = sessionActiveSummonDefId(session)
+	local kept = false
+	if desiredActive then
+		for _, defId in ordered do
+			if defId == desiredActive and PlayerBattleParticipantState.summonDefCombatAlive(battle, desiredActive) then
+				battle.activeSummonId = desiredActive
+				kept = true
+				break
+			end
+		end
+	end
+	if not kept then
+		PlayerBattleParticipantState.pickCompanionActiveSummonDef(battle)
+	end
 
 	Log:info("sessionEndPersistSummonVitality", "Persisted summon belt + vitality after session", {
 		playerName = pname,
 		playerId = puid,
 		rosterCount = #ordered,
+		sessionActiveDefId = desiredActive,
 		activeCompanionDefId = battle.activeSummonId,
+		preservedSessionActive = kept,
 	})
 end
 

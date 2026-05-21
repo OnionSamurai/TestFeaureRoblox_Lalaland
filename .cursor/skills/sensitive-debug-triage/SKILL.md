@@ -1,6 +1,11 @@
 ---
 name: sensitive-debug-triage
-description: Classify debug logs by sensitivity and assign debug weight 1-5 for noise/value prioritization. Use when adding, reviewing, or refactoring logs in battle/client/server systems, especially when handling production safety, exploit surface, and DebugLog policy alignment.
+description: >-
+  [Luau][DebugLog] Classifies new/changed logs with `sensitive` plus `debugWeight` 1–5 per `DebugLog`/`LogPolicy`
+  architecture. Use when touching `src/**` logging in battle/client/server contexts or user mentions prod safety,
+  exploit surface, log noise. NOT for pure UI layout refactors with no telemetry; NOT a substitute for gameplay
+  design—use idea-* or game-balance skills when scope is product not logging.
+disable-model-invocation: true
 ---
 
 # Sensitive Debug Triage
