@@ -1,9 +1,9 @@
 --[[
 	Master reference: all layout numbers are **design pixels at REFERENCE_* resolution**.
 
-	Battle HUD: **`HandApp`** nests layout under **`HudBattleDesignCanvas`** (REFERENCE_* px) × **`computeUniformDesignScale`** only.
+	Battle HUD: **`HandApp`** mounts layout under **`HudBattleDesignCanvas`** (REFERENCE_* px) × **`computeUniformDesignScale`** only.
 
-	Edit layout / card size / HUD here. Tune cross-device behavior in `CardHandDeviceProfile`.
+	Edit layout / card size / HUD numbers here. Cross-device scaling rules live in `.cursor/skills/roblox-hud-1080p/SKILL.md`.
 ]]
 
 local Master = {
@@ -60,10 +60,7 @@ local Master = {
 	HUD_MAIN_PARTY_PLAYER_POS_X = 32,
 	HUD_MAIN_PARTY_PLAYER_POS_Y = 28,
 
-	HUD_SUMMON_POS_X = 0.06265922635793686,
-	HUD_SUMMON_1_POS_Y = 0.3203337490558624,
-	HUD_SUMMON_2_POS_Y = 0.5257477760314941,
-	HUD_SUMMON_3_POS_Y = 0.7279770970344543,
+	--- Summon slot size in design px. Stacking position is handled by `UIListLayout` inside `PlayerMountColumn` (no per-slot Y constants needed).
 	HUD_SUMMON_SLOT_W = 353,
 	HUD_SUMMON_SLOT_H = 102,
 

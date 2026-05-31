@@ -13,15 +13,30 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Feature/CoreLog/Battle-Content-Suite.md",
+                "file": "Ideas.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Battle-Content-Suite"
+              "title": "Ideas"
+            }
+          },
+          {
+            "id": "43046db1d09a7163",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Feature/CoreLog/Asset-Batch-Architecture.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Asset-Batch-Architecture"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -78,7 +93,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 316.5
   },
   "right": {
     "id": "b664c9dbff3eca3f",
@@ -171,13 +186,23 @@
               "icon": "calendar-with-checkmark",
               "title": "Calendar"
             }
+          },
+          {
+            "id": "f17c273da2fda2a1",
+            "type": "leaf",
+            "state": {
+              "type": "advanced-tables-toolbar",
+              "state": {},
+              "icon": "spreadsheet",
+              "title": "Advanced Tables"
+            }
           }
-        ]
+        ],
+        "currentTab": 6
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -191,53 +216,60 @@
       "table-editor-obsidian:Advanced Tables Toolbar": false
     }
   },
-  "active": "ebedca063c340a0e",
+  "active": "43046db1d09a7163",
   "lastOpenFiles": [
-    "Feature/CoreLog/Battle-HP-Bar-UI.md",
-    "Feature/CoreLog/Battle-Starter-Tuning.md",
+    "Authoring checklist.md",
+    "Diary/canvas/2026-05-27.canvas",
+    "Diary/2026-05-06.md",
+    "Diary/2026-05-27.md",
+    "Diary/2026-05-31.md",
+    "Feature/CoreLog/Asset-Batch-Architecture.md",
+    "Sketch/Animation/Untitled.canvas",
+    "Sketch/Animation/Template animation.md",
+    "Sketch/Animation/Sword-Model-Axes-Spec.md",
+    "Sketch/Animation/Challenge.md",
+    "Sketch/Animation/Animation Weapon Handle.canvas",
     "Feature/CoreLog/Battle-Targeting-Reorg-Architecture.md",
-    "Feature/CoreLog/Card-Summon-Battle-Core.md",
     "Feature/CoreLog/Game-Design.md",
     "Feature/CoreLog/Hand-Drag-And-Card-Add.md",
-    "Feature/CoreLog/Idearefiner.md",
     "Feature/CoreLog/Keypointv1.md",
-    "Feature/CoreLog/PlaceLimit-strategy.md",
-    "Feature/CoreLog/Progression-Loop-And-Battle-Stacks.md",
-    "Feature/CoreLog/README.md",
-    "Feature/CoreLog/Battle-Content-Suite.md",
-    "Feature/CoreLog/HandApp-Temporary-Preview-Mode.md",
     "Feature/CoreLog/Mocktest-Inventory.md",
-    "Feature/CoreLog/Skill-System-Architecture.md",
+    "Feature/CoreLog/PlaceLimit-strategy.md",
+    "Feature/CoreLog/README.md",
     "Feature/CoreLog/Summon-Roster-Implementation-Roadmap.md",
     "Feature/CoreLog/Summon-Roster-Switching-Rules.md",
     "Feature/CoreLog/Upgrade-System.md",
     "Feature/CoreLog/Zone-Totem-spawn-responsibility.md",
+    "Teachnique/RefImage/Pasted image 20260529011542.png",
+    "Teachnique/IC8.md",
+    "Teachnique/Blender skinning Technique.md",
+    "Teachnique/RefImage/Pasted image 20260529011639.png",
+    "Ideas.md",
+    "Teachnique/RefImage/Pasted image 20260528160947.png",
+    "Teachnique/RefImage",
+    "Teachnique/RefImage/Pasted image 20260528161526.png",
+    "Teachnique",
+    "Teachnique/RefImage/Pasted image 20260528161511.png",
+    "Teachnique/RefImage/Pasted image 20260528161114.png",
+    "Untitled.base",
+    "Untitled 1.base",
+    "Diary/Rawidea.md",
+    "Diary/@Rawidea.md",
+    "Diary/rawidea/Inbox.md",
+    "Diary/rawidea",
+    "Diary/@Rawidea/Untitled",
+    "Diary/@Rawidea",
+    "Diary/canvas",
+    "Sketch/Diary'",
+    "GameDesign",
     "Sketch/Game Design Canvas.canvas",
-    "Feature/Moocktestlist/Featurelist.md",
-    "Sketch/README.md",
     "Sketch/Simple-6-nodes.canvas",
     "Sketch/Game balance.canvas",
     "Sketch/HP bar UI/Current-UI-Logic.canvas",
     "Sketch/HP bar UI/SummonUI+character.png",
     "Sketch/HP bar UI/Summoon.canvas",
-    "Diary/2026-05-06.md",
-    "Diary",
-    "Sketch/HP bar UI/UI.md",
-    "Sketch/HP bar UI",
-    "Sketch/Animation/Untitled.md",
     "image/Pasted image 20260505120239.png",
     "image/Pasted image 20260505121458.png",
-    "Sketch/Animation/Animation Weapon Handle.canvas",
-    "Sketch/Animation/Sword-Model-Axes-Spec.md",
-    "Sketch/Animation/SnapSwordToLeftHand-CommandBar.luau",
-    "09d31ed8-5994-4adf-bc9f-7c5136b3fd28.png",
-    "Sketch/Animation/Challenge.md",
-    "Sketch/Animation/Pasted image 20260505120230.png",
-    "image",
-    "Feature/_rollout_packages_sections.py",
-    "Sketch/Animation",
-    "Sketch",
-    "Feature/_apply_feature_frontmatter.py",
-    "Guideline"
+    "09d31ed8-5994-4adf-bc9f-7c5136b3fd28.png"
   ]
 }

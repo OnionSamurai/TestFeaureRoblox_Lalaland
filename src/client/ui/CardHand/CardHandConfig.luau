@@ -1,33 +1,26 @@
 --[[
 	Merged runtime config: **layout** from `CardHandMaster`, helpers for viewport + raycasts.
 
-	Battle HUD WYSIWYG: **`computeUniformDesignScale`** — `min(vwp/REFERENCE)` only (no profile upscaling).
-	Optional legacy: **`computeUiScale`** keeps `CardHandDeviceProfile` tweaks (inventory-style tuning).
+	HUD scaling is the single 1080p anchor: **`computeUniformDesignScale`** (`min(vpW/REFERENCE_W, vpH/REFERENCE_H)`).
+	See `.cursor/skills/roblox-hud-1080p/SKILL.md` for the canonical scaling rules.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Master = require(script.Parent:WaitForChild("CardHandMaster"))
-local DeviceProfile = require(script.Parent:WaitForChild("CardHandDeviceProfile"))
 
 local Config: { [string]: any } = {}
 for key, value in pairs(Master) do
 	Config[key] = value
 end
 
---- Stable refs for tools / debugging (same tables as modules).
+--- Stable ref to the master layout module (kept for tools / debugging).
 Config.Master = Master
-Config.DeviceProfile = DeviceProfile
-
-Config.HAND_BAR_WIDTH = Config.HAND_SIZE * Config.CELL_WIDTH
-	+ math.max(0, Config.HAND_SIZE - 1) * Config.CELL_PADDING_X
-	+ Config.HAND_BAR_EXTRA_PAD
 
 --[[
 	Scale for **`HudBattleDesignCanvas`** (1920×1080 subtree): identical to authoring “fit smallest axis”.
-	Matches scraper **`design_1080p`** mapping and avoids edit vs Play drift from device presets.
+	Matches scraper **`design_1080p`** mapping and the root `UIScale` rule from `roblox-hud-1080p`.
 ]]
 function Config.computeUniformDesignScale(viewport: Vector2): number
 	local vw = viewport.X
@@ -40,31 +33,6 @@ function Config.computeUniformDesignScale(viewport: Vector2): number
 		0.28,
 		4
 	)
-end
-
---[[
-	Legacy: profile-based multiplier (inventory / tooling). Prefer **`computeUniformDesignScale`** for `HandApp`.
-]]
-function Config.computeUiScale(viewport: Vector2): number
-	local vw = viewport.X
-	local vh = viewport.Y
-	if vw <= 0 or vh <= 0 then
-		return 1
-	end
-
-	local base = math.min(vw / Master.REFERENCE_WIDTH, vh / Master.REFERENCE_HEIGHT)
-	local preset = DeviceProfile.resolvePreset(vw, UserInputService.TouchEnabled)
-	Config.ACTIVE_SCALE_PRESET = preset.name
-
-	local mult = preset.scaleMultiplier
-	--- Presets may use **>1** to help small windows / phones. At **full design resolution or larger**
-	--- (`REFERENCE_WIDTH`×`REFERENCE_HEIGHT`), extra upscale breaks 1080p layout (HUD overflows).
-	if vw >= Master.REFERENCE_WIDTH and vh >= Master.REFERENCE_HEIGHT and mult > 1 then
-		mult = 1
-	end
-
-	local s = base * mult
-	return math.clamp(s, preset.clampMin, preset.clampMax)
 end
 
 function Config.findTaggedMonsterName(hitInstance: Instance?): string?
