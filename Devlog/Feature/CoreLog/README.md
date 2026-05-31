@@ -28,5 +28,7 @@ Design notes for the **core card / summon / battle** loop (generation, hand, ene
 - [Summon-Roster-Implementation-Roadmap.md](Summon-Roster-Implementation-Roadmap.md) — phased long-term plan for shipping 3-summon switching first, then inventory/card/summon/skill synchronization.
 - [Battle-HP-Bar-UI.md](Battle-HP-Bar-UI.md) — battle **player HP plate vs summon strip** data, **`HandChrome` / `HudBattleDesignCanvas`**, scrape keys; world monster HUD distinction.
 - [Upgrade-System.md](Upgrade-System.md) — **Summoner Forge** hub, four upgrade lanes (summon / gear / deck / hunt), shared currency ladder, v1 scope, data-driven catalog shape.
+- [PlaceLimit-strategy.md](PlaceLimit-strategy.md) — place-size vs runtime constraints, hybrid loading, readiness states, queue/priority rules for 200+ assets.
+- [Asset-Batch-Architecture.md](Asset-Batch-Architecture.md) — production **asset-ID** loading in three batches (**CORE / PROFILE / EVENT-ZONE**), bundle schema, `AssetLoadService`, and **anti-misload** invariants. Companion skill: `asset-batch-assignment`.
 
 Add new CoreLog entries here as separate `.md` files and link them from this README if the feature splits further.
