@@ -25,14 +25,17 @@
             "id": "43046db1d09a7163",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "canvas",
               "state": {
-                "file": "Feature/CoreLog/Asset-Batch-Architecture.md",
-                "mode": "source",
-                "source": false
+                "file": "Sketch/Animation/Untitled.canvas",
+                "viewState": {
+                  "x": -215.05494505494505,
+                  "y": 350.7692307692308,
+                  "zoom": -0.7210240502971849
+                }
               },
-              "icon": "lucide-file",
-              "title": "Asset-Batch-Architecture"
+              "icon": "lucide-layout-dashboard",
+              "title": "Untitled"
             }
           }
         ],
@@ -218,12 +221,12 @@
   },
   "active": "43046db1d09a7163",
   "lastOpenFiles": [
+    "Feature/CoreLog/Asset-Batch-Architecture.md",
     "Authoring checklist.md",
     "Diary/canvas/2026-05-27.canvas",
     "Diary/2026-05-06.md",
     "Diary/2026-05-27.md",
     "Diary/2026-05-31.md",
-    "Feature/CoreLog/Asset-Batch-Architecture.md",
     "Sketch/Animation/Untitled.canvas",
     "Sketch/Animation/Template animation.md",
     "Sketch/Animation/Sword-Model-Axes-Spec.md",
