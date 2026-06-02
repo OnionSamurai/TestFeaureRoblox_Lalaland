@@ -29,6 +29,12 @@ Design notes for the **core card / summon / battle** loop (generation, hand, ene
 - [Battle-HP-Bar-UI.md](Battle-HP-Bar-UI.md) — battle **player HP plate vs summon strip** data, **`HandChrome` / `HudBattleDesignCanvas`**, scrape keys; world monster HUD distinction.
 - [Upgrade-System.md](Upgrade-System.md) — **Summoner Forge** hub, four upgrade lanes (summon / gear / deck / hunt), shared currency ladder, v1 scope, data-driven catalog shape.
 - [PlaceLimit-strategy.md](PlaceLimit-strategy.md) — place-size vs runtime constraints, hybrid loading, readiness states, queue/priority rules for 200+ assets.
-- [Asset-Batch-Architecture.md](Asset-Batch-Architecture.md) — production **asset-ID** loading in three batches (**CORE / PROFILE / EVENT-ZONE**), bundle schema, `AssetLoadService`, and **anti-misload** invariants. Companion skill: `asset-batch-assignment`.
+- [Asset-Batch-Architecture.md](Asset-Batch-Architecture.md) — batch **policies** (CORE / PROFILE / EVENT-ZONE), queue rules, anti-misload invariants.
+- [Asset-Manager-Spec.md](Asset-Manager-Spec.md) — **Asset Manager** implementation: defs as catalog, triggers → resolver → `AssetLoadService`, tracking, project layout, scale authoring (200 summons / 100 cards), FAQ. Companion skill: `asset-batch-assignment`.
+
+**Equipment:**
+
+- [Equipment/README.md](Equipment/README.md) — equipment CoreLog index (grip, attach, summoner gear visuals).
+- [Equipment/Gripping-System.md](Equipment/Gripping-System.md) — **gripping system**: `PivotBone` / `WeaponBone`, Motor6D snap, Blender ↔ Studio slash sync, swappable weapon contract, planned `src/` layout.
 
 Add new CoreLog entries here as separate `.md` files and link them from this README if the feature splits further.

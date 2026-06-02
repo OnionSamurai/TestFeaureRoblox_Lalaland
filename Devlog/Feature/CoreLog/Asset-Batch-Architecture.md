@@ -13,6 +13,7 @@ packages:
   - sift
   - promise
 related:
+  - "[[Feature/CoreLog/Asset-Manager-Spec]]"
   - "[[Feature/CoreLog/PlaceLimit-strategy]]"
   - "[[Tooling/docs/Roblox-Platform-Storage-Limits]]"
   - "[[Feature/CoreLog/Battle-Content-Suite]]"
@@ -22,7 +23,7 @@ related:
 ---
 
 > [!abstract] Read first
-> This doc is the **runtime asset loading** half of [[Feature/CoreLog/PlaceLimit-strategy]]. PlaceLimit says *what* to store and *why*; this doc says *when each asset loads, who loads it, and how we guarantee no misload*. Hard platform numbers live in [[Tooling/docs/Roblox-Platform-Storage-Limits]].
+> This doc is the **batch policy** half of runtime loading (CORE / PROFILE / EVENT-ZONE, invariants, queue rules). For **defs, triggers, AssetLoadService, tracking, and how to add assets at scale**, read **[[Feature/CoreLog/Asset-Manager-Spec]]**. PlaceLimit says *what* to store and *why*; hard platform numbers: [[Tooling/docs/Roblox-Platform-Storage-Limits]].
 
 # Asset Batch Architecture
 
@@ -38,8 +39,8 @@ related:
 |-------|------|
 | Heavy assets in production | **Asset ID only** (`rbxassetid://…`); loaded at runtime |
 | Embedded models in `ReplicatedStorage` | **Dev / test only** (current `Assets.Summons.Base` placeholders) |
-| Who owns gameplay models | **Server** loads + spawns; clients receive replicated instances |
-| Who owns 2D / anim / sound | **Client** preloads (UI icons, sprite sheets, animations, SFX) |
+| Who owns gameplay models | **Server** loads model templates + spawns only real world clones; clients receive replicated instances |
+| Who owns 2D / anim / sound | **Client** preloads light UI/presentation assets (icons, sprite sheets, animations, SFX) |
 | Source of truth for what to load | **Server-owned defs** (`SummonDef`, `MonsterDef`, `ZoneDef`) + profile |
 
 This matches the reserved `visualRigAssetId` on `SummonDef` (`src/server/Data/Battle/Summon/Registry.luau`) and the existing `spriteSheet.imageAssetId` ID pattern on `MonsterDef`.
@@ -96,7 +97,7 @@ flowchart TD
 ### Batch 1 — PROFILE (ownership)
 - **Trigger:** after `ProfileService` loads + roster/inventory sync fire (existing `SummonRosterSync.onProfileLoaded`, `Inventory.onProfileLoaded`).
 - **Membership:** **computed** from the profile — bundles for **owned** summons, equipped weapons, active deck cards, visible inventory items.
-- **Priority order inside the batch:** active summon → visible roster/inventory slots → remaining owned catalog (background).
+- **Priority order inside the batch:** active summon → visible roster/inventory slots → remaining owned catalog (background). UI lists should request the light slice first (`icon` / `spriteSheet` / small SFX); full `model` loads are for world spawn, equip, summon switch, or explicit 3D preview.
 - **Eviction:** background-loaded owned assets unseen for N minutes may be evicted; **active summon + visible slots are pinned.**
 
 ### Batch 2 — EVENT / ZONE (context)
@@ -148,13 +149,13 @@ zoneManifest    = union of bundles for ZoneDef.allowedMonsterIds (current zone)
 
 | Asset type | Loader | API | Notes |
 |------------|--------|-----|-------|
-| 3D model / rig | **Server** | `InsertService:LoadAsset(id)` → clone to `Workspace` | Reserved via `visualRigAssetId`. Wrap in **`promise`**; never block the main thread. |
+| 3D model / rig | **Server** | `InsertService:LoadAsset(id)` → cache template off-world → clone to `Workspace` when gated | Reserved via `visualRigAssetId`. Wrap in **`promise`**; never block the main thread. |
 | Texture / sprite sheet / UI icon | **Client** | `ContentProvider:PreloadAsync({...})` | Same pattern monsters already use (`spriteSheet.imageAssetId`). |
 | Animation | **Client** (server too if server-driven) | preload then `Animator:LoadAnimation` | Preload before first play to avoid first-use hitch. |
 | Sound | **Client** | `ContentProvider:PreloadAsync` | |
 
 > [!warning] Do not put production gameplay models in `ReplicatedStorage`
-> Everything in RS replicates to every client at join. For 200+ entities this is the mobile-crash path PlaceLimit warns about. Server loads models on demand and replicates only the **active** instance.
+> Everything in RS replicates to every client at join. For 200+ entities this is the mobile-crash path PlaceLimit warns about. Server loads model templates on demand, keeps cold templates off-world, and replicates only **spawned world clones** (for example the current companion, equipped weapon, or alive zone monsters) — not the whole owned roster or full catalog.
 
 ---
 

@@ -2,7 +2,7 @@
 name: asset-batch-assignment
 description: >-
   [Roblox][Assets] Assigns a production asset (summon, monster, weapon, card, VFX) to the correct load
-  batch (CORE / PROFILE / EVENT-ZONE) and bundle, following Devlog/Feature/CoreLog/Asset-Batch-Architecture.md,
+  batch (CORE / PROFILE / EVENT-ZONE) and bundle, following Devlog/Feature/CoreLog/Asset-Manager-Spec.md and Asset-Batch-Architecture.md,
   so the game loads smoothly with zero misload. Use when adding/moving an asset ID, editing a def's
   assetBundle/requiredForSpawn/batchTags, wiring AssetLoadService, or when the user mentions asset batches,
   preload tiers, InsertService loading, place limit runtime loading, or stutter-free asset loading.
@@ -12,7 +12,12 @@ disable-model-invocation: true
 
 # Asset Batch Assignment
 
-Repeatable procedure to put a production asset in the right batch + bundle with **no misload**. The full design is [`Devlog/Feature/CoreLog/Asset-Batch-Architecture.md`](../../../Devlog/Feature/CoreLog/Asset-Batch-Architecture.md). This skill is the decision procedure; read the spec for rationale.
+Repeatable procedure to put a production asset in the right batch + bundle with **no misload**.
+
+- **Author workflow & manager:** [`Devlog/Feature/CoreLog/Asset-Manager-Spec.md`](../../../Devlog/Feature/CoreLog/Asset-Manager-Spec.md)
+- **Batch policies:** [`Devlog/Feature/CoreLog/Asset-Batch-Architecture.md`](../../../Devlog/Feature/CoreLog/Asset-Batch-Architecture.md)
+
+This skill is the short checklist; read the specs for rationale.
 
 ## Fixed terms (do not invent synonyms)
 

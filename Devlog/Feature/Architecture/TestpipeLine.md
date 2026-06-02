@@ -40,6 +40,88 @@ Master roadmap from the first line of code to the final live update. Combines **
 
 ---
 
+## When to write a spec (decision guide)
+
+> **Default:** No spec is required for every module. Specs are **opt-in** except where this guide says **must**.
+
+### Policy (one sentence)
+
+Write a **`.spec.luau`** (or a **Lune case** in `test.luau`) only when **you ask**, when a **production bug** needs a regression lock, or when the code is **Tier A** below.
+
+Do **not** add specs proactively for UI glue, mocktests, or “every new file.”
+
+### Tier A — spec expected (important logic)
+
+| Signal | Examples in this repo |
+|--------|------------------------|
+| Pure/shared logic, no `game` | `src/shared/Battle/MonsterLootRoll.luau`, loot rolls, PRD, parsers |
+| Math / economy / combat rules | Damage formulas, card costs, drop tables, cooldown math |
+| RNG or weighted choice | Anything with `Random`, weights, loot, gacha |
+| State machines / invariants | Turn order, buff stacking rules, “can’t equip twice” |
+| Wide reuse | Modules under `src/shared/**` consumed by server + client |
+| Persistence shape | Serializers, profile merge rules (mock DataStore in test) |
+
+**Runner:** Prefer **Lune** (`lune run test`) when the module has **no Roblox services**. Use **Studio TestEZ** (`src/server/runTests`, `Config.Enabled = true`) when the spec needs `ReplicatedStorage` layout or Roblox types—but keep assertions in **pure helpers** when possible.
+
+### Tier B — spec optional (mock-heavy)
+
+| Signal | Prefer instead |
+|--------|----------------|
+| Server orchestration wiring many services | Thin tests on extracted pure functions; Studio play for the rest |
+| One-off fixes in a large file | Regression `it` for the bug only, not full file coverage |
+
+### Tier C — no spec (unless you ask)
+
+| Signal | Why skip |
+|--------|----------|
+| Client UI layout / React / Flipper visuals | Playtest + `roblox-hud-1080p` skill; little value in TestEZ |
+| `*_mocktest` / `Mocktest/**` | Temporary; not production regression targets |
+| Thin `require` re-exports, bootstrap, `Main.server` | Tests the framework, not your design |
+| VFX, animations, camera feel | Studio QA / staging |
+| Config tables with no logic | Data-only; test the code that *reads* config |
+
+### Mandatory spec triggers
+
+| Trigger | Action |
+|---------|--------|
+| **You ask** | Write or extend spec / Lune case (see `@testez-spec` skill) |
+| **Bug reached players** | One regression `it` (or Lune assert) that fails before fix, passes after |
+| **New/changed Tier A logic** | Happy path + 1–2 edges + regression if fixing a bug |
+| **PR / CI** | Only specs that already exist or you added must pass (`lune run test`) |
+
+### Quick decision flow
+
+```mermaid
+flowchart TD
+  A[Change or bug] --> B{User asked for spec?}
+  B -->|yes| W[Write spec / Lune case]
+  B -->|no| C{Production bug?}
+  C -->|yes| W
+  C -->|no| D{Tier A pure logic?}
+  D -->|yes| E{New rules or risky change?}
+  E -->|yes| W
+  E -->|no| S[Skip spec; LSP + playtest]
+  D -->|no| F{Tier C UI / mocktest / glue?}
+  F -->|yes| S
+  F -->|no| G[Tier B: extract pure helper OR bug-only it]
+```
+
+### Lune vs TestEZ spec — same purpose, different runner
+
+| Artifact | Role |
+|----------|------|
+| **`ModuleName.spec.luau`** | TestEZ: `describe` / `it` / `expect`; discovered under `Shared` in Studio |
+| **`test.luau` cases** | Lune entry: load `.luau` via `@lune/luau`, plain asserts OK for small pure modules |
+| **Mock module** | Injected dependency so Lune never needs `game` |
+
+Not every Tier A file needs **both** Lune and Studio—pick one runner that can load the module without Roblox.
+
+### Agent / Cursor
+
+Use the project skill **`testez-spec`** (`.cursor/skills/testez-spec/SKILL.md`) when writing specs. It is **invocation-only** unless you asked for a spec or the target is **Tier A** per this section.
+
+---
+
 ## Phase 1: Local Development (The Inner Loop)
 
 Work entirely in VS Code. This is where you catch most bugs.
@@ -231,11 +313,13 @@ If the code thinks it's talking to a real DataStore but it's actually talking to
 
 ## Key Takeaways
 
+- **Spec policy** — Default **no** spec per file; **must** for user request, production regressions, and **Tier A** logic (see [When to write a spec](#when-to-write-a-spec-decision-guide)).
 - **DI + Mock** — Enables fast, reliable tests without Roblox.
 - **Inner Loop** — Catch 90% of bugs locally before any server.
 - **CI** — Don't trust "it works on my machine" — run tests in the cloud.
 - **CD** — Merge → Build → Staging → QA → Production.
 - **Regression** — Every production bug gets a test so it never returns.
+- **Cursor** — `@testez-spec` when you want an agent-written spec; agent must not spam specs on Tier C work.
 
 ---
 
@@ -314,3 +398,19 @@ end)
 | **Lune** | Rokit | CLI to run `lune run test` in terminal |
 | **TestEZ** | Wally | Library you `require()` in Roblox scripts |
 | **Rojo, Wally** | Rokit | CLI tools |
+
+---
+
+## Linting: Selene not used (project decision)
+
+**This project does not use Selene** as part of the standard workflow.
+
+| Approach | Status |
+|----------|--------|
+| **Cursor / VS Code Luau extension (LSP)** | Primary static checks while editing (types, undefined names, etc.) |
+| **Selene CLI** (`selene src`) | **Not used** — no root `selene.toml` for `src/`, no CI lint step |
+| **StyLua** | Optional formatter via Rokit; not a lint gate |
+
+**Why:** Selene overlaps with the IDE checker. Pre-run quality gates for this repo are **`lune run test`** (pure logic) and **TestEZ in Studio** (`runTests` when `Config.Enabled`), plus manual play / staging — not a second CLI linter.
+
+`selene` remains listed in `rokit.toml` only as an available tool; do not add Selene to PR checklists or CI unless this decision is explicitly reversed.
