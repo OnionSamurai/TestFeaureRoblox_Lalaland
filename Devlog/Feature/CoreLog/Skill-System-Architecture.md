@@ -14,7 +14,7 @@ packages:
   - react
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
 ---
@@ -29,6 +29,8 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 # Skill System Architecture (Stitched Flow)
+
+> **Agents:** `@skill-effect-pipeline` — card → effects → StateManager → VFX bridge.
 
 Purpose: keep card/skill gameplay scalable by separating effect composition, authoritative state mutation, and VFX orchestration.
 

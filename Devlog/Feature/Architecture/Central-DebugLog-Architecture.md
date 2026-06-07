@@ -139,7 +139,7 @@ So severity affects both filtering and which Studio output channel receives the 
 
 ## Review policy: `debugWeight` and sensitivity (not enforced by `DebugLog`)
 
-The Cursor skill **`.cursor/skills/sensitive-debug-triage`** describes:
+The Cursor skill **`.cursor/skills/coding-practice/sensitive-debug-triage/SKILL.md`** describes:
 
 - **`sensitive`: boolean** — should this payload be treated as risky for prod / clients?
 - **`debugWeight`: 1–5** — noise vs value for triage.

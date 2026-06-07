@@ -10,7 +10,7 @@ tags:
 packages: []
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
 ---
@@ -34,3 +34,5 @@ When a feature (e.g. **Ice Slide**) groups all its components inside one folder,
 - **Encapsulation / high cohesion** — **Encapsulation**: the feature’s logic and data live inside that unit. **High cohesion**: everything in the folder serves one purpose (the feature).
 
 In practice, this kind of hierarchy is often called a **feature folder** or **feature module**: one feature at the top level, with its components as sibling scripts inside it.
+
+> **Agents:** `@feature-module-packing` Layer 1 — namespace + workers (**[[Feature/Architecture/Module-workers-orchestration]]**). Layer 2 app startup: **[[Feature/Architecture/Startup-Single-Entry-Point]]**.

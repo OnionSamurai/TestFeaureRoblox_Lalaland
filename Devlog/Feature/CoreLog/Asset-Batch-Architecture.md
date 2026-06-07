@@ -15,15 +15,15 @@ packages:
 related:
   - "[[Feature/CoreLog/Asset-Manager-Spec]]"
   - "[[Feature/CoreLog/PlaceLimit-strategy]]"
-  - "[[Tooling/docs/Roblox-Platform-Storage-Limits]]"
+  - "[[Tooling/package-docs/Roblox-Platform-Storage-Limits]]"
   - "[[Feature/CoreLog/Battle-Content-Suite]]"
   - "[[Feature/CoreLog/Summon-Roster-Implementation-Roadmap]]"
   - "[[Feature/CoreLog/Zone-Totem-spawn-responsibility]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
 ---
 
 > [!abstract] Read first
-> This doc is the **batch policy** half of runtime loading (CORE / PROFILE / EVENT-ZONE, invariants, queue rules). For **defs, triggers, AssetLoadService, tracking, and how to add assets at scale**, read **[[Feature/CoreLog/Asset-Manager-Spec]]**. PlaceLimit says *what* to store and *why*; hard platform numbers: [[Tooling/docs/Roblox-Platform-Storage-Limits]].
+> This doc is the **batch policy** half of runtime loading (CORE / PROFILE / EVENT-ZONE, invariants, queue rules). For **defs, triggers, AssetLoadService, tracking, and how to add assets at scale**, read **[[Feature/CoreLog/Asset-Manager-Spec]]**. PlaceLimit says *what* to store and *why*; hard platform numbers: [[Tooling/package-docs/Roblox-Platform-Storage-Limits]].
 
 # Asset Batch Architecture
 
@@ -141,7 +141,7 @@ profileManifest = union of bundles for owned summon/weapon/card IDs
 zoneManifest    = union of bundles for ZoneDef.allowedMonsterIds (current zone)
 ```
 
-**Dedupe is mandatory:** the same asset ID appearing in CORE + PROFILE loads **once**; the cache is keyed by **asset ID**, and bundles **reference** cache entries. This is a natural fit for **`sift`** set ops on ID lists (see [[Tooling/docs/PACKAGES_OVERVIEW]]).
+**Dedupe is mandatory:** the same asset ID appearing in CORE + PROFILE loads **once**; the cache is keyed by **asset ID**, and bundles **reference** cache entries. This is a natural fit for **`sift`** set ops on ID lists (see [[Tooling/package-docs/PACKAGES_OVERVIEW]]).
 
 ---
 
@@ -175,7 +175,7 @@ Responsibilities (from PlaceLimit §"Suggested implementation boundaries"):
 - **Retry:** bounded exponential backoff on `Failed`.
 - **Timeout:** deterministic per **required** bundle; on timeout → `Fallback`, keep retrying in background.
 - **Cache + eviction:** keyed by asset ID; LRU eviction of low-priority/`Stale` entries; **pin** CORE + active.
-- **Cleanup:** every connection / `InsertService` result / preload thread tracked with **`janitor`** (see [[Tooling/docs/PACKAGES_OVERVIEW]] and the project Janitor rule); link per-player loaders to the player so leaving cleans up zone batches.
+- **Cleanup:** every connection / `InsertService` result / preload thread tracked with **`janitor`** (see [[Tooling/package-docs/PACKAGES_OVERVIEW]] and the project Janitor rule); link per-player loaders to the player so leaving cleans up zone batches.
 
 ---
 
@@ -237,7 +237,7 @@ This catches misload causes **before** runtime — the same way zone/monster cro
 7. **Gate swap:** route `SummonWorldVisuals` / pack spawn through the readiness gate; retire RS-clone path for production assets.
 
 > [!note] Skill
-> The repeatable decision procedure for *assigning an asset to a batch without misload* lives in the project skill **`asset-batch-assignment`** (`.cursor/skills/asset-batch-assignment/SKILL.md`). Use it whenever adding or moving an asset.
+> The repeatable decision procedure for *assigning an asset to a batch without misload* lives in the project skill **`asset-batch-assignment`** (`.cursor/skills/features/asset-batch-assignment/SKILL.md`). Use it whenever adding or moving an asset.
 
 ---
 

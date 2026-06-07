@@ -54,4 +54,4 @@ Notes on which Sift module to use for common game features in inventory/tools.
 | Unlocked content       | Set          |
 | Hotbar / slots (order) | Array        |
 
-See `docs/sift.md` for full API.
+See `[[Tooling/package-docs/sift]]` for full API.

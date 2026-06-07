@@ -12,10 +12,10 @@ packages:
   - profileservice
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/profileservice]]"
+  - "[[Tooling/package-docs/profileservice]]"
   - "[[Feature/Architecture/DataService]]"
 ---
 ## Packages in use
@@ -26,8 +26,10 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/profileservice]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Dataservice Race Condition
+
+> **Agents:** `@data-service-profile` (readiness rules)
 
 Date: 2026-04-01
 

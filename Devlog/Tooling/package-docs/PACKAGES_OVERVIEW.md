@@ -75,6 +75,6 @@ Game-feature design notes live under **`Feature/`**. When a note describes imple
 
 ---
 
-## Cursor: `wally-packages-docs` skill
+## Cursor: `package-docs` skill
 
-For implementation help that should follow this folder’s APIs and priorities, use the Cursor skill **`wally-packages-docs`** — **`.cursor/skills/wally-packages-docs/SKILL.md`**. It instructs agents to read **`PACKAGES_OVERVIEW`**, **`CONVENTIONS`**, and the relevant per-package `*.md` here before suggesting `require` usage.
+For implementation help that should follow this folder’s APIs and priorities, use the Cursor skill **`package-docs`** — **`.cursor/skills/coding-practice/package-docs/SKILL.md`**. It instructs agents to read **`PACKAGES_OVERVIEW`**, **`CONVENTIONS`**, and the relevant per-package `*.md` here before suggesting `require` usage.

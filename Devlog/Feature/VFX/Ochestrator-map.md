@@ -12,10 +12,14 @@ packages:
   - janitor
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
+  - "[[Guideline/Data-Roles-And-Scope-Glossary]]"
   - "[[Feature/README]]"
 ---
+
+> **Agent workflow:** `@vfx-orchestrator-wiring` (`.cursor/skills/features/vfx-orchestrator-wiring/SKILL.md`) — read this map before changing tags or orchestration attributes.
+
 ## Packages in use
 
 > [!abstract]- janitor

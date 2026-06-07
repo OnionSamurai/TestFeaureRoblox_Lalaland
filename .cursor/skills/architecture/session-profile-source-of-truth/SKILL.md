@@ -17,6 +17,7 @@ Use this skill when a piece of game state (active summon, equipped item, energy 
 both a **runtime session** and the **persistent profile**, and the two have drifted.
 
 Primary references:
+- `@data-service-profile` — broader profile/persistence (this skill = session↔profile mirror only)
 - `src/server/Battle/BattleSession.luau` — runtime session writer
 - `src/server/Battle/Summon/SummonEquipService.luau` — chokepoint pattern (every active-summon change)
 - `src/server/Battle/PlayerBattleParticipantState.luau` — boundary persist (`persistSummonBeltAfterSessionEnds`)

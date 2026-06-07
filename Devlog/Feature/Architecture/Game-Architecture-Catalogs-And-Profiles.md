@@ -13,10 +13,10 @@ packages:
   - profileservice
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/profileservice]]"
+  - "[[Tooling/package-docs/profileservice]]"
 ---
 ## Packages in use
 
@@ -26,7 +26,7 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/profileservice]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Game Architecture Guideline: Catalogs and Player Battle Profile
 
 ## Purpose

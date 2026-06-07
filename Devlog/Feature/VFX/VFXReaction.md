@@ -13,7 +13,7 @@ packages:
   - janitor
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
 ---
@@ -34,6 +34,8 @@ Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 Gameplay authority stays on server. Visual authority stays on clients.  
 `VfxManager` and `VfxOrchestrator` should never become gameplay authority.
+
+> **Agents:** `@vfx-broadcast` (who receives the remote) · `@vfx-orchestrator-wiring` (client play after receive).
 
 ---
 

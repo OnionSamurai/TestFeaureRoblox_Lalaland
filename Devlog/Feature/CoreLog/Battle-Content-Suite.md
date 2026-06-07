@@ -15,10 +15,10 @@ packages:
   - sift
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/profileservice]]"
+  - "[[Tooling/package-docs/profileservice]]"
 ---
 ## Packages in use
 
@@ -34,7 +34,7 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/profileservice]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # CoreLog — Battle Content Suite (IDs, catalogs, modifiers)
 
 **Purpose:** Define a scalable content "suite" for battle systems: cards, monsters, summons, equipment, spells, and time-limited boosts.  

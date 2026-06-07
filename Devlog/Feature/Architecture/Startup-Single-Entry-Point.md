@@ -12,10 +12,10 @@ packages:
   - profileservice
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/profileservice]]"
+  - "[[Tooling/package-docs/profileservice]]"
 ---
 ## Packages in use
 
@@ -25,10 +25,12 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/profileservice]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Startup & Single-Entry-Point Behavior (Namespace-Script Hierarchy)
 
 Guideline for how the single-entry-point bootstrap pattern should behave under the Namespace-Script hierarchy.
+
+> **Agents:** Layer 2 of `@feature-module-packing` — app entry (`Main.client` / phased startup). Layer 1 (feature workers) in same skill.
 
 ---
 

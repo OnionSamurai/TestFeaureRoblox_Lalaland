@@ -7,5 +7,5 @@
 
 sourcemap.json
 
-# Upstream clone of kepano/obsidian-skills (update locally; skills are copied to .cursor/skills)
+# Upstream clone of kepano/obsidian-skills (update locally; skills are copied to .cursor/skills/devlog)
 .cursor/obsidian-skills/

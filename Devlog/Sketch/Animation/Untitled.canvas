@@ -131,6 +131,46 @@
 			"y":-380,
 			"width":260,
 			"height":60
+		},
+		{
+			"id":"9131e6b83945e093",
+			"type":"text",
+			"text":"make model",
+			"styleAttributes":{},
+			"x":260,
+			"y":100,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"b9bf2f3172b18d41",
+			"type":"text",
+			"text":"Setup model which direction is which where is the grip",
+			"styleAttributes":{},
+			"x":260,
+			"y":240,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"0d77e42fe9d26fd2",
+			"type":"text",
+			"text":"sync with the script of how we set it up",
+			"styleAttributes":{},
+			"x":260,
+			"y":400,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"cd87bc7a14c4010d",
+			"type":"text",
+			"text":"Where is the edge whihc way the grip show face ? how to attach grip into hand , Which direction is pointer ,which orientation is correct ( we wanna set it up in blender everything )",
+			"styleAttributes":{},
+			"x":660,
+			"y":220,
+			"width":260,
+			"height":60
 		}
 	],
 	"edges":[
@@ -232,6 +272,33 @@
 			"fromSide":"bottom",
 			"toNode":"1b5f230e9708b30e",
 			"toSide":"top"
+		},
+		{
+			"id":"6ae1362b06945c7c",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"9131e6b83945e093",
+			"fromSide":"bottom",
+			"toNode":"b9bf2f3172b18d41",
+			"toSide":"top"
+		},
+		{
+			"id":"819b3895f7f8a6f1",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"b9bf2f3172b18d41",
+			"fromSide":"bottom",
+			"toNode":"0d77e42fe9d26fd2",
+			"toSide":"top"
+		},
+		{
+			"id":"07420a93b24db0be",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"b9bf2f3172b18d41",
+			"fromSide":"right",
+			"toNode":"cd87bc7a14c4010d",
+			"toSide":"left"
 		}
 	],
 	"metadata":{

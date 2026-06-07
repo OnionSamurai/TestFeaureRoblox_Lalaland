@@ -2,7 +2,7 @@
 	Merged runtime config: **layout** from `CardHandMaster`, helpers for viewport + raycasts.
 
 	HUD scaling is the single 1080p anchor: **`computeUniformDesignScale`** (`min(vpW/REFERENCE_W, vpH/REFERENCE_H)`).
-	See `.cursor/skills/roblox-hud-1080p/SKILL.md` for the canonical scaling rules.
+	See `.cursor/skills/features/roblox-hud-1080p/SKILL.md` for the canonical scaling rules.
 ]]
 
 local CollectionService = game:GetService("CollectionService")

@@ -11,7 +11,7 @@ packages: []
 related:
   - "[[Feature/README]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
 ---
 
 # CoreLog
@@ -36,5 +36,6 @@ Design notes for the **core card / summon / battle** loop (generation, hand, ene
 
 - [Equipment/README.md](Equipment/README.md) — equipment CoreLog index (grip, attach, summoner gear visuals).
 - [Equipment/Gripping-System.md](Equipment/Gripping-System.md) — **gripping system**: `PivotBone` / `WeaponBone`, Motor6D snap, Blender ↔ Studio slash sync, swappable weapon contract, planned `src/` layout.
+- [Equipment/Custom-Equipment-Pipeline-Study.md](Equipment/Custom-Equipment-Pipeline-Study.md) — **custom equip pipeline study**: Sketch L-key test, `Special/SetN`, mesh vs rigged snap, slot/dual-sword Q&A, implemented modules, open work.
 
 Add new CoreLog entries here as separate `.md` files and link them from this README if the feature splits further.

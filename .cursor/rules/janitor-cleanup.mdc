@@ -13,4 +13,4 @@ Always consider using **Janitor** when you create resources that must be dispose
 
 Per-lifecycle pattern: create a Janitor per object (e.g. per character, per UI), add all resources to it, and use `janitor:LinkToInstance(instance)` so cleanup runs when the instance is destroyed. This prevents memory leaks from stray connections and orphaned instances.
 
-Package: `howmanysmall/janitor` (see `docs/janitor.md`).
+Package: `howmanysmall/janitor` (see `Devlog/Tooling/package-docs/janitor.md`; picker: `@package-docs`).

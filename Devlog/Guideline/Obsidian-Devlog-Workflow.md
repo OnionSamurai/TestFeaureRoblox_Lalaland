@@ -41,7 +41,7 @@ Cursor sees all of this as **text**; there is no separate “tag database API”
 
 ## Plugins installed in this vault (Tasks, Calendar, Table Editor, Advanced Canvas)
 
-Community plugins are listed in **`Devlog/.obsidian/community-plugins.json`**. For **AI-assisted** note writing that matches those plugins (Tasks emoji metadata, `tasks` query blocks, GFM tables, Canvas habits), use the Cursor skill **`obsidian-devlog-plugins`** — **`.cursor/skills/obsidian-devlog-plugins/SKILL.md`**.
+Community plugins are listed in **`Devlog/.obsidian/community-plugins.json`**. For **AI-assisted** note writing that matches those plugins (Tasks emoji metadata, `tasks` query blocks, GFM tables, Canvas habits), use the Cursor skill **`obsidian-devlog-plugins`** — **`.cursor/skills/devlog/obsidian-devlog-plugins/SKILL.md`**.
 
 Human-readable inventory: **`[[Obsidian-Plugins-Installed]]`**.
 
@@ -53,15 +53,15 @@ Human-readable inventory: **`[[Obsidian-Plugins-Installed]]`**.
 
 ### Installed in this repo (Cursor)
 
-These live under **`.cursor/skills/`** next to your other project skills. Each folder has a **`SKILL.md`** plus **`references/`** where needed. Invoke by name in chat (e.g. *use the obsidian-markdown skill*) or attach the skill file with `@`.
+These live under **`.cursor/skills/devlog/`** alongside other categorized project skills. See **`.cursor/skills/README.md`** for the full index. Each folder has a **`SKILL.md`** plus **`references/`** where needed. Invoke by name in chat (e.g. *use the obsidian-markdown skill*) or attach the skill file with `@`.
 
 | Skill folder | Use for |
 |--------------|---------|
-| `obsidian-markdown` | Obsidian Flavored Markdown: wikilinks, embeds, callouts, properties, tags. |
-| `obsidian-bases` | Obsidian Bases (`.base`) views, filters, formulas. |
-| `json-canvas` | JSON Canvas (`.canvas`) nodes, edges, groups. |
-| `defuddle` (optional) | Clean markdown from web pages / less noise. |
-| `obsidian-cli` (optional) | Obsidian CLI / vault automation. |
+| `devlog/obsidian-markdown` | Obsidian Flavored Markdown: wikilinks, embeds, callouts, properties, tags. |
+| `devlog/obsidian-bases` | Obsidian Bases (`.base`) views, filters, formulas. |
+| `devlog/json-canvas` | JSON Canvas (`.canvas`) nodes, edges, groups. |
+| `devlog/defuddle` (optional) | Clean markdown from web pages / less noise. |
+| `devlog/obsidian-cli` (optional) | Obsidian CLI / vault automation. |
 
 ### Refresh from upstream (optional)
 
@@ -70,7 +70,7 @@ A full clone is kept at **`.cursor/obsidian-skills/`** (gitignored) for `git pul
 ```powershell
 git -C .cursor/obsidian-skills pull
 $src = ".cursor/obsidian-skills/skills"
-$dst = ".cursor/skills"
+$dst = ".cursor/skills/devlog"
 foreach ($n in "obsidian-markdown","obsidian-bases","json-canvas","defuddle","obsidian-cli") {
   Copy-Item "$src\$n" "$dst\$n" -Recurse -Force
 }
@@ -99,8 +99,8 @@ If the clone is missing: `git clone --depth 1 https://github.com/kepano/obsidian
 
 ## Feature notes + Wally packages
 
-- **`Devlog/Feature/`** holds **feature/design** docs; **`Devlog/Tooling/docs/`** holds **package** usage (`PACKAGES_OVERVIEW`, per-library notes).
-- When a feature doc depends on libraries, add **`packages`** (and links to **`[[Tooling/docs/PACKAGES_OVERVIEW]]`**) in frontmatter — see **`[[Feature-Package-Devlog-Organization]]`**.
+- **`Devlog/Feature/`** holds **feature/design** docs; **`Devlog/Tooling/package-docs/`** holds **package** usage (`PACKAGES_OVERVIEW`, per-library notes).
+- When a feature doc depends on libraries, add **`packages`** (and links to **`[[Tooling/package-docs/PACKAGES_OVERVIEW]]`**) in frontmatter — see **`[[Feature-Package-Devlog-Organization]]`**.
 - **Feature map (MOC):** **`[[Feature/README]]`** at `Devlog/Feature/README.md`.
 
 ---

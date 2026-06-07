@@ -10,11 +10,13 @@ tags:
   - game/equipment
   - weapon/grip
   - weapon/motor6d
+  - weapon/special-sets
   - alignWeapon
 packages:
   - janitor
 related:
   - "[[Feature/CoreLog/Equipment/README]]"
+  - "[[Feature/CoreLog/Equipment/Custom-Equipment-Pipeline-Study]]"
   - "[[Feature/CoreLog/Game-Design#7) Equipment Progression (Staff/Hat/Cloak)]]"
   - "[[Feature/CoreLog/Upgrade-System]]"
   - "[[Feature/CoreLog/Asset-Manager-Spec]]"
@@ -22,15 +24,15 @@ related:
   - "[[Sketch/Animation/Challenge]]"
   - "[[Sketch/Animation/Sword-Model-Axes-Spec]]"
   - "[[Sketch/Animation/SnapSwordToLeftHand-CommandBar]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
 ---
 
 > [!abstract] Purpose
-> Custom equipment **does not** use Roblox default `Tool` parenting. Weapons attach to the character hand via a **grip contract** (`PivotBone` / `Grip`), **Motor6D**, and shared combat animations. This doc is the CoreLog source of truth for **how gripping works** and how **Blender swings** stay in sync when equipment is **swappable**.
+> Custom equipment **does not** use Roblox default `Tool` parenting. Gear attaches via **Motor6D** (or future mount profiles), a **grip contract** (`Pivotbone` or weapon **`Grip`** attachment), and optional **`Special/SetN`** animation folders. This doc is the CoreLog **source of truth** for contracts and runtime layout. Implementation log and Q&A: [[Feature/CoreLog/Equipment/Custom-Equipment-Pipeline-Study]].
 
 # Gripping System — attach, snap, and animation sync
 
-**Out of scope here:** full equipment stat progression (see [[Feature/CoreLog/Game-Design#7) Equipment Progression (Staff/Hat/Cloak)]] and [[Feature/CoreLog/Upgrade-System]]). **In scope:** model rig, snap pivot, hand joint, animation layering, and per-weapon offsets.
+**Out of scope here:** full equipment stat progression (see [[Feature/CoreLog/Game-Design#7) Equipment Progression (Staff/Hat/Cloak)]] and [[Feature/CoreLog/Upgrade-System]]). **In scope:** model rig, snap pivot, hand joint, animation layering, per-weapon offsets, bundle vs def responsibilities.
 
 ---
 
@@ -38,11 +40,12 @@ related:
 
 | Goal | Meaning |
 |------|---------|
-| **No default Tool equip** | Runtime spawns gear model and attaches to `RightHand` / `LeftHand` (or mount bone) via script. |
-| **Stable snap point** | Every weapon exposes the same logical grip: **`PivotBone`** (DCC) ↔ **`Grip` Attachment** or grip part (Studio). |
-| **Reusable combat anims** | One slash (per style) plays on every weapon of that style; mesh swap does **not** require new slash assets. |
+| **No default Tool equip** | Runtime spawns gear and attaches to `RightHand` / `LeftHand` (or future mount profiles) via central script — **never** per-bundle scripts. |
+| **Stable snap point** | Rigged: **`Pivotbone`**. Pure mesh: weapon **`Grip`** attachment at the hold point. |
+| **Optional animation sets** | **`Special/Set1..Set24`** on bundle (sparse OK; folder may be absent → attach only). |
+| **Appointment in data** | **Equipment def** decides slot (right hand, left, dual, head, legging); bundle is geometry only. |
 | **Blender ↔ Studio parity** | Bind pose and grip axes match so exported keys look the same in both tools. |
-| **Optional weapon layer** | **`WeaponBone`** carries extra blade motion when the arm alone is not enough. |
+| **Optional weapon layer** | **`WeaponBone`** / `Special/SetN/Weapon` carries extra blade motion when the arm alone is not enough. |
 
 ---
 
@@ -50,42 +53,91 @@ related:
 
 | Term | Role |
 |------|------|
-| **PivotBone** | Authoring snap pivot at the hilt; aligns to the character hand grip target. Becomes Motor6D **`Part1`** root (or the part that owns grip). |
-| **WeaponBone** | Child of pivot; receives **weapon-only** animation keys (Model B). Mesh is weighted or parented under it. |
-| **Grip** | Roblox `Attachment` on the weapon (or pivot part) at the same point as **PivotBone** in Blender. |
-| **Hand grip** | R15 `RightGripAttachment` / `LeftGripAttachment` on the hand (or project-standard mount). |
-| **Grip handler** | Runtime code that snaps weapon to hand and writes **Motor6D `C0` / `C1`** from the aligned pose. |
-| **Grip offset** | Per-weapon `C1` (or stored `CFrame`) for hilt length / slight twist; **not** a new slash animation. |
+| **Pivotbone** | Rigged weapon snap bone at the hilt. Motor6D joints the **handle BasePart**; C0/C1 place the joint at the pivot (bones cannot be Part1). |
+| **WeaponBone / WeaponRig** | Child of pivot; weapon-only animation keys (Model B). |
+| **Grip** | Roblox `Attachment` on the weapon mesh at the hold point — **required for pure mesh** gear; same logical point as Pivotbone on rigged assets. |
+| **Hand grip** | R15 `RightGripAttachment` / `LeftGripAttachment` (or project mount attachments). |
+| **Special/** | Optional folder of animation **sets** (`Set1` … `Set24`). Not combat skill ids. |
+| **SetN** | One animation set (idle, run, slash, emote, …): **`Char`** + **`Weapon`** `Animation` instances. |
+| **Grip handler** | Central code (`WeaponGripAttach`) — snap + Motor6D C0/C1. |
+| **Grip offset / tuning** | Per-weapon `CFrame` tweak in equipment def — not a new animation. |
 
 ---
 
 ## 3. Weapon model contract (authoring)
 
-Every swappable weapon **must** share the same skeleton names and rest bind pose.
+Two **weapon kinds**. Pick one per asset (or per child model in a dual bundle).
+
+### 3.1 Rigged weapon (skinned + optional Special)
+
+For swords, axes, dual-blade rigs — shared bone template across swappable meshes.
 
 ```text
 WeaponModel (Model)
-  PrimaryPart / Root          -- optional; often pivot part
-  PivotBonePart               -- snap root; Motor6D Part1
-    WeaponBonePart            -- animated sub-root (Model B)
-      MeshParts…
-  Attachments/
-    Grip                      -- same location/basis as PivotBone
+  MeshPart …
+    Pivotbone (Bone)
+      WeaponRig …
+  AnimationController          (+ Animator created at runtime if missing)
+  Special/                     optional
+    Set1/
+      Char     (Animation)     → R15 Humanoid publish
+      Weapon   (Animation)     → weapon bone rig publish
+    Set3/                      sparse OK
+    …
+    Set24/                     hard cap
 ```
 
 **Rules**
 
 1. **One bind pose** project-wide (A-pose or T-pose) — same in Blender and Studio.
-2. **Katana-style axes** (when applicable): follow [[Sketch/Animation/Sword-Model-Axes-Spec]] so `Grip`, `C1`, and DCC export agree.
-3. **Do not** rename `PivotBone` / `WeaponBone` per asset; only mesh and materials change.
-4. After mesh edits, re-snap and verify Motor6D (Studio: [[Sketch/Animation/SnapSwordToLeftHand-CommandBar]] or DCC plugin).
+2. **Katana-style axes** (when applicable): [[Sketch/Animation/Sword-Model-Axes-Spec]].
+3. **Do not** rename `Pivotbone` / weapon bone template per asset; only mesh and materials change.
+4. **Skinned snap:** prefer `Pivotbone.WorldCFrame` for offset math — `Transform = 0` can still look wrong visually (see §10).
+5. **`Special/`** may be missing or empty → equip is attach-only with no animation warning.
+
+### 3.2 Pure mesh weapon (static — hat, staff, attach-only)
+
+No bones, usually no `Special/`.
+
+```text
+WeaponModel (Model)
+  MeshPart
+    Grip (Attachment)          at hilt / brim / mount point
+```
+
+**Rules**
+
+1. **`Grip`** parented to the MeshPart that becomes Motor6D **Part1**.
+2. No `Pivotbone` required.
+3. Snap: weapon `Grip` ↔ hand (or future head/leg) mount attachment.
+
+### 3.3 Dual weapon bundle (one equip item) — designed, not fully coded
+
+```text
+DualBundle (Model)
+  RightBlade (Model)             each child = §3.1 or §3.2
+  LeftBlade (Model)
+```
+
+Equipment def maps `childName` → mount profile (`handRight`, `handLeft`). Central code attaches each child; plays **Char once** + **Weapon on both** for the same `SetN`.
+
+### 3.4 What lives in bundle vs equipment def
+
+| Layer | Owns |
+|-------|------|
+| **Bundle** | Mesh, `Grip` / `Pivotbone`, optional `Special/`. |
+| **Equipment def** | Slot, mount profile(s), per-item `tuning`, dual child names. |
+| **GripContract / MountContract** | R15 part + attachment + motor names per profile. |
+| **Central attach code** | Always runs snap + Motor6D — never scripts inside the bundle. |
+
+Optional bundle **Attributes** (`SuggestedMount`, etc.) = Studio import hints only — **not** production source of truth.
 
 ### Authoring checklist (short)
 
 1. Orient mesh to project axis table ([[Sketch/Animation/Sword-Model-Axes-Spec]]).
-2. Place **Grip** at the hilt; attachment `Axis` / `SecondaryAxis` match hand hold in rest pose.
-3. In Blender, parent weapon root to **hand bone** for preview; export using the same rest pose as Studio.
-4. Store per-weapon **grip offset** in equipment def after first successful snap (see §6).
+2. Place **Grip** or **Pivotbone** at the hold point; axes match rest pose in hand.
+3. For rigged + Model B: publish **two** animations per set (Char from R15, Weapon from weapon rig).
+4. Store per-weapon **tuning** in equipment def after first successful snap (see §6).
 
 ---
 
@@ -95,151 +147,194 @@ High-level equip flow:
 
 ```mermaid
 flowchart LR
-  A[Equip request] --> B[Spawn weapon model]
-  B --> C[Snap PivotBone/Grip to hand attachment]
-  C --> D[Create or update Motor6D on hand]
-  D --> E[Apply per-weapon grip offset if any]
-  E --> F[Idle / combat animations]
+  A[Equip request] --> B[Load / clone bundle]
+  B --> C[Resolve snap: Pivotbone or Grip]
+  C --> D[Snap to mount attachment]
+  D --> E[Motor6D on mount part]
+  E --> F[Optional: play Special/SetN]
   F --> G[Unequip: destroy motor + model]
 ```
 
+### Implemented (sketch)
+
+| Module | Path | Role |
+|--------|------|------|
+| `GripContract` | `src/shared/equipment/` | `handRight` / `handLeft` profiles; `Pivotbone`, `Grip` names. |
+| `WeaponGripAttach` | `src/shared/equipment/` | `resolveSnapAnchor` → `pivotBone` \| `gripAttachment`; `attach()`. |
+| `WeaponSpecialContract` | `src/shared/equipment/` | Scan `Special/Set1..Set24`. |
+| `WeaponSetPlayer` | `src/shared/equipment/` | Play set index; Char + Weapon tracks. |
+
+Prototype: `Devlog/Sketch/Animation/LeftHandSword-L-Key-Test.*` — see [[Feature/CoreLog/Equipment/Custom-Equipment-Pipeline-Study]].
+
+### Snap modes
+
+| Mode | When | Offset source |
+|------|------|----------------|
+| `pivotBone` | Rigged mesh | `handle.CFrame:ToObjectSpace(pivot.WorldCFrame)` (fallback: `pivot.Transform`) |
+| `gripAttachment` | Pure mesh | `handle.CFrame:ToObjectSpace(weaponGrip.WorldCFrame)` |
+
+Motor6D: **Part0** = character mount part (e.g. hand); **Part1** = weapon handle BasePart. **Never** Part1 = Bone.
+
 ### Snap math (conceptual)
 
-Align weapon grip to hand grip in world space, then solve joint offsets:
-
 ```lua
--- jointWorld = where hand and weapon grips meet
-local jointWorld = handAttach.WorldCFrame
-sword.CFrame = jointWorld * grip.CFrame:Inverse()
--- optional: local twist around part Y (see SnapSword script)
+local jointWorld = handAttach.WorldCFrame * tuning
+handle.CFrame = jointWorld * snapOffset:Inverse()
 
-local c0 = hand.CFrame:ToObjectSpace(jointWorld)
-local c1 = sword.CFrame:ToObjectSpace(jointWorld)
 motor.Part0 = hand
-motor.Part1 = sword
-motor.C0 = c0
-motor.C1 = c1
-motor.Transform = CFrame.new()
+motor.Part1 = handle
+motor.C0 = hand.CFrame:ToObjectSpace(jointWorld)
+motor.C1 = handle.CFrame:ToObjectSpace(jointWorld)
 ```
 
-Reference implementation: [[Sketch/Animation/SnapSwordToLeftHand-CommandBar]].
+Reference: [[Sketch/Animation/SnapSwordToLeftHand-CommandBar]]; implementation: `WeaponGripAttach.luau`.
 
 ### Responsibility split
 
 | Concern | Owner |
 |---------|--------|
-| Rest-pose position/orientation in hand | **Grip** + Motor6D **`C0` / `C1`** (and DCC rest pose) |
-| Swing / attack path | **Character animation** (R15 arm/hand) |
-| Extra blade motion | **WeaponBone** track (Model B only) |
-| Longer hilt / different mesh length | **Per-weapon grip offset** on `C1` |
-| Aim-at-target / procedural correction | Separate **align** layer — not static grip ([[Sketch/Animation/Template animation]]) |
+| Rest-pose position/orientation | `Grip` / `Pivotbone` + Motor6D C0/C1 + def `tuning` |
+| Which hand / head / leg | Equipment def |
+| Swing path | `Special/SetN/Char` (or shared character anim style) |
+| Extra blade motion | `Special/SetN/Weapon` (Model B) |
+| Attach-only gear | Mesh + `Grip`; no `Special/` |
 
 ---
 
 ## 5. Animation sync — Blender to Studio
 
-### Model A — Hand drives weapon (default)
+### 5.1 Bundle sets (`Special/SetN`) — preferred for swappable weapons
 
-**Use when:** swappable swords/staves share one combat style; blade follows the hand.
+Each **Set** is one logical motion (idle, run, slash, emote):
+
+| Child | Target | Publish from |
+|-------|--------|--------------|
+| `Char` | Humanoid Animator | R15 character rig |
+| `Weapon` | weapon `AnimationController` | Weapon bone rig |
+
+- **Cap:** `Set1` … `Set24`; sparse folders OK.
+- **Missing `Special/`:** attach only — no error.
+- **Play:** same set index on Char + Weapon; same fade (see Model B below).
+- **Do not** use KeyframeSequence in bundle — publish `Animation` with `AnimationId`.
+
+### 5.2 Model A — Hand drives weapon (default)
+
+**Use when:** blade follows hand; Char set only or Char-heavy sets.
 
 | Blender | Studio |
 |---------|--------|
-| Parent weapon root to **hand bone** | `Motor6D`: hand → weapon root |
-| Keyframe **character** bones only | Play **one** character `Animation` (slash) |
-| Weapon follows hand in viewport | Hand motion drives weapon via Motor6D |
+| Parent weapon to **hand bone** | Motor6D: hand → weapon |
+| Keyframe **character** bones only | Play `SetN/Char` (weapon follows via motor) |
 
-**Swapping weapons:** same character slash ID for all; only change model + grip offset on equip.
+### 5.3 Model B — Character + weapon bone layer
 
-### Model B — Character + WeaponBone (optional layer)
-
-**Use when:** slash needs motion the arm cannot sell (lag, twist, oversized arc).
+**Use when:** slash needs motion the arm cannot sell.
 
 | Blender | Studio |
 |---------|--------|
-| `Hand → PivotBone → WeaponBone` | Same hierarchy in model |
-| Character keys + **WeaponBone** keys (local to pivot) | Two tracks: `Humanoid` Animator + weapon `AnimationController` |
-| Preview both in one timeline | `Play()` both at same time; same speed |
+| `Hand → Pivotbone → WeaponRig` | Same hierarchy |
+| Character + weapon bone keys | `SetN/Char` + `SetN/Weapon` same frame |
 
 ```lua
--- same frame, same fade
 charTrack:Play(0.1)
 weaponTrack:Play(0.1)
 ```
 
-**Swapping weapons:** weapon slash asset must target the **same** `WeaponBone` rest pose on every mesh.
-
 > [!warning] Dual-track requirement
-> If Model B is used, every weapon in that style **must** use the identical bone template. Different rest poses or bone names break sync.
+> Identical bone template across swappable weapons in that style. Char and Weapon must be **different** published rigs (same `AnimationId` on both = broken).
+
+### 5.4 Dual wield playback (planned)
+
+One **Char** track + **Weapon** track per blade (`RightBlade`, `LeftBlade`) for the same `SetN`.
 
 ### Animation markers (gameplay)
 
-Put combat events on the **character** track when possible: `Hit`, `TrailStart`, `CanCombo`, etc. Weapon track stays visual unless you duplicate markers deliberately.
+Put combat events on the **character** track when possible: `Hit`, `TrailStart`, `CanCombo`, etc.
+
+### Legacy: anim ids on equipment def
+
+Older shape (`assetBundle.anims.slash`, `animStyle`) may remain for gear without bundle folders. New weapon line should prefer **`Special/SetN`** on the model.
 
 ---
 
 ## 6. Data shape (equipment def)
 
-Grip data lives on the **equipment entity def** (alongside `assetBundle` from [[Feature/CoreLog/Asset-Manager-Spec]]). Example shape:
+Grip and mount data live on the **equipment entity def** (alongside `assetBundle` from [[Feature/CoreLog/Asset-Manager-Spec]]).
+
+### Single one-hand item
 
 ```lua
--- equipment_staff_t1.luau (conceptual)
 return {
-    id = "gear_staff_t1",
-    slot = "staff",
-    assetBundle = {
-        model = "rbxassetid://…",
-        anims = {
-            idle = "rbxassetid://…",
-            slash = "rbxassetid://…",           -- character (Model A)
-            slashWeapon = nil,                  -- or rbxassetid for Model B
-        },
-    },
-    grip = {
-        hand = "RightHand",                     -- or LeftHand
-        motorName = "RightWeaponMotor",
-        -- baked once from bind-pose snap; optional if snap is always computed live
-        c1 = CFrame.new(0, 0, 0),               -- per-weapon offset
-        localYawDeg = 0,
-    },
-    animStyle = "one_hand_slash",               -- shared anim set key
+  id = "gear_staff_t1",
+  slot = "handRight",                       -- game slot
+  assetBundle = { model = "rbxassetid://…" },
+  mount = {
+    mode = "single",
+    profile = "handRight",                  -- GripContract profile
+    tuning = CFrame.new(0, 0, 0),
+  },
 }
 ```
 
+### Dual sword (one bundle id)
+
+```lua
+return {
+  id = "gear_dual_katana_t1",
+  slot = "dualHand",
+  assetBundle = { model = "rbxassetid://…" },
+  mount = {
+    mode = "dual",
+    parts = {
+      { childName = "RightBlade", profile = "handRight", gripName = "Grip", tuning = CFrame.new() },
+      { childName = "LeftBlade", profile = "handLeft", gripName = "Grip", tuning = CFrame.new() },
+    },
+  },
+}
+```
+
+### Future mounts (planned)
+
+`head`, `legLeft`, `legRight`, `back` — same pattern: def appoints profile; `MountContract` maps to R15 parts (not yet implemented).
+
 | Field | Purpose |
 |-------|---------|
-| `grip.hand` | Which limb owns `Part0` |
-| `grip.c1` | Per-weapon hilt/orientation tweak |
-| `animStyle` | Maps to shared character (+ optional weapon) animation IDs |
-| `anims.slash` / `slashWeapon` | Model A vs Model B |
+| `slot` | Game/inventory slot |
+| `mount.profile` / `mount.parts` | Where on the character |
+| `mount.tuning` | Per-weapon orientation / offset |
+| `assetBundle.model` | Parent bundle id (single or dual container) |
 
-**Do not** author a unique slash animation per staff tier — only grip offset and mesh change.
+**Do not** author a unique slash animation per cosmetic tier — mesh + tuning change; reuse sets.
 
 ---
 
-## 7. Planned code layout (not implemented)
+## 7. Code layout
 
-Suggested modules when implementing:
+### Implemented (sketch — `src/shared/equipment/`)
+
+| Module | Status |
+|--------|--------|
+| `GripContract.luau` | Done — hand profiles |
+| `WeaponGripAttach.luau` | Done — single-weapon attach |
+| `WeaponSpecialContract.luau` | Done — `Special/` scan |
+| `WeaponSetPlayer.luau` | Done — single-weapon set play |
+
+### Not yet implemented
 
 ```text
 src/shared/equipment/
-  EquipmentTypes.luau
-  GripContract.luau          -- hand names, bone names, axis notes
+  MountContract.luau           -- head, leg, dual orchestration
+  EquipmentMount.luau          -- attachFromDef, attachDual
 
 src/server/equipment/
-  EquipmentService.luau      -- authoritative equip state
+  EquipmentService.luau        -- authoritative equip state
 
 src/client/equipment/
-  GripAttachClient.luau      -- snap + Motor6D
-  EquipmentAnimClient.luau   -- load/play slash, dual-track sync
+  GripAttachClient.luau        -- optional client-side visuals
+  EquipmentAnimClient.luau
 ```
 
-| Layer | Responsibility |
-|-------|----------------|
-| **Server** | Validate equip, replicate equipped id |
-| **Client** | Snap, Motor6D, play animations, VFX from markers |
-| **Shared** | Def schema, anim style table, grip constants |
-
-Use **Janitor** per character equip: Motor6D, weapon model, animation tracks, marker connections — see [[Tooling/docs/PACKAGES_OVERVIEW]] / `docs/janitor.md`.
+Use **Janitor** per character equip in production — see `[[Tooling/package-docs/janitor]]`.
 
 ---
 
@@ -247,20 +342,21 @@ Use **Janitor** per character equip: Motor6D, weapon model, animation tracks, ma
 
 | System | How gripping connects |
 |--------|------------------------|
-| **Asset Manager** | `assetBundle.model` + `anims.*` loaded before equip; `requiredForSpawn`-style gates for visible gear |
-| **Upgrade / Game design** | Staff/Hat/Cloak are equipment **slots**; gripping is how **staff mesh** (and future weapons) appears on the summoner |
-| **Battle / skills** | Skill defs reference `animStyle` or anim ids; hit windows use character markers |
-| **Sketch pipeline** | Prototype scripts and axis spec remain in `Sketch/Animation/` until promoted to `src/` |
+| **Asset Manager** | `assetBundle.model` loaded before equip; load gates for visible gear |
+| **Upgrade / Game design** | Staff/Hat/Cloak slots; gripping = how mesh appears on summoner |
+| **Battle / skills** | Combat skills reference set index or anim style; markers on Char track |
+| **Sketch pipeline** | L-key test in `Devlog/Sketch/Animation/` until `EquipmentService` ships |
 
 ---
 
 ## 9. Verification order (Studio)
 
-1. Character in **bind pose**; equip weapon with grip handler only — rest pose looks correct.
-2. Play **idle** — no drift, no twist.
-3. Play **slash** (Model A) — blade path believable; swap second weapon with different `c1` only.
-4. If needed, enable Model B — weapon track phase-matched with character track.
-5. Respawn / unequip — no orphan Motor6D or models (Janitor / destroy on cleanup).
+1. Equip in bind pose — rest pose correct; log shows `snapMode`.
+2. Pure mesh without `Special/` — attach only; no false warnings.
+3. Rigged `Special/Set1` — Char + Weapon track lengths > 0; motion synced.
+4. Swap def `tuning` — orientation fix without re-export.
+5. Respawn / unequip — no orphan Motor6D or equipped models.
+6. (Future) Dual bundle — both hands; one Char + two Weapon tracks.
 
 ---
 
@@ -269,24 +365,30 @@ Use **Janitor** per character equip: Motor6D, weapon model, animation tracks, ma
 | Symptom | Likely cause | Fix |
 |---------|----------------|-----|
 | Weapon twisted 90° at rest | Part axes / Grip basis ≠ DCC | Re-author axes; re-snap ([[Sketch/Animation/Sword-Model-Axes-Spec]]) |
-| Good in Blender, wrong in Studio | Different bind pose or R15 vs Blender rig | Align rest pose; re-export |
-| Swap breaks slash | New mesh changed bone rest or names | Enforce weapon template §3 |
-| Hand and blade out of phase | Dual tracks different length/speed | Match clips; start same frame |
-| Tip wrong mid-swing | Only grip tweaked | Add WeaponBone keys (Model B) or fix arm keys |
+| Snap math OK but mesh wrong | Skinned: `Transform = 0` but `WorldCFrame` offset | Use WorldCFrame snap; or mesh origin at hilt in Blender |
+| Motor6D fails on bone | Part1 must be BasePart | Joint handle; C0/C1 at grip |
+| `Char` length 0 | Char anim from weapon rig | Re-publish from R15 Humanoid |
+| `Weapon` length 0 | Same id as Char; missing Animator | Two publishes; runtime adds Animator if needed |
+| Weapon drops on spam equip | Motor6D after physics | Anchor until motor; equipping flag |
+| Swap breaks slash | Bone rest or names changed | Enforce §3.1 template |
+| Hand and blade out of phase | Dual tracks mismatch | Match clips; same start frame |
+| KeyframeSequence in bundle | Not runtime-playable | Publish Animation with AnimationId |
 
 ---
 
 ## 11. Open questions
 
-- [ ] **Left vs right hand** standard per slot (staff right, off-hand left?) — document in equipment slot table.
-- [ ] **Live snap vs baked `c1`** on defs — bake for perf/consistency or always compute from attachments?
-- [ ] **DCC export plugin** — pick one Roblox/Blender bridge and link it here when chosen.
-- [ ] **Model B** default for staff line or only large melee weapons?
+- [ ] **Left vs right hand** standard per slot — document in equipment slot table.
+- [ ] **Live snap vs baked tuning** on defs — always compute vs bake after first snap?
+- [ ] **DCC export plugin** — pick one Blender bridge and link here.
+- [ ] **Model B** default for staff line or only large melee?
+- [ ] **Production attach** on client vs server — server authority on item id only?
 
 ---
 
 ## See also
 
+- [[Feature/CoreLog/Equipment/Custom-Equipment-Pipeline-Study]] — implementation log, Studio lessons, not-done checklist
 - [[Feature/CoreLog/Equipment/README]] — equipment CoreLog index
 - [[Sketch/Animation/Challenge]] — Motor6D / grip / orientation challenge
 - [[Sketch/Animation/Template animation]] — grip vs swing responsibility

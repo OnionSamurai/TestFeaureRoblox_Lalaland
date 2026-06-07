@@ -48,8 +48,8 @@ Please patch only related files, then re-run verification and report results.
 
 ## Suggested Package Patterns (Project Convention)
 
-- Cleanup/lifecycle logic: use Janitor (`docs/janitor.md`, `docs/CONVENTIONS.md`).
-- Shared state/state transitions: use Charm (`docs/charm.md`, `docs/CONVENTIONS.md`).
-- Collection/set operations: use Sift (`docs/PACKAGES_OVERVIEW.md`).
+- Cleanup/lifecycle logic: use Janitor (`package-docs/janitor.md`, `package-docs/CONVENTIONS.md`).
+- Shared state/state transitions: use Charm (`package-docs/charm.md`, `package-docs/CONVENTIONS.md`).
+- Collection/set operations: use Sift (`package-docs/PACKAGES_OVERVIEW.md`).
 
 When adding new systems, prefer project-documented package patterns before custom utilities.

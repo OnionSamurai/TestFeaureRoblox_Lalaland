@@ -11,12 +11,12 @@ packages: []
 related:
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Guideline/Obsidian-Devlog-Workflow]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
 ---
 
 # Feature
 
-Design and architecture notes for **game features** (battle, summon, VFX, networking, data). **Wally packages** are documented under **`Tooling/docs/`**; link them from individual feature notes via frontmatter **`packages`** and wikilinks.
+Design and architecture notes for **game features** (battle, summon, VFX, networking, data). **Wally packages** are documented under **`Tooling/package-docs/`**; link them from individual feature notes via frontmatter **`packages`** and wikilinks.
 
 > [!tip] Organization
 > See **`[[Guideline/Feature-Package-Devlog-Organization]]`** for folder roles, recommended YAML metadata, and package ↔ feature relations.
@@ -37,5 +37,5 @@ Each note under **Architecture/**, **CoreLog/**, **VFX/**, and **Moocktestlist/*
 - **Sketch / early ideas (non-spec):** `[[Sketch/README]]`
 - **Central debug logging (levels, TRACE, buffer, policy):** `[[Central-DebugLog-Architecture]]`
 - **Debug / MCP workflow:** `[[Tooling/MCP-Debugging-Workflow]]`
-- **Packages (Wally):** `[[Tooling/docs/PACKAGES_OVERVIEW]]`
+- **Packages (Wally):** `[[Tooling/package-docs/PACKAGES_OVERVIEW]]`
 

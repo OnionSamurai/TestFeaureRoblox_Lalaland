@@ -14,20 +14,22 @@ packages:
   - sift
   - signalplus
 related:
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/charm]]"
-  - "[[Tooling/docs/janitor]]"
-  - "[[Tooling/docs/profileservice]]"
-  - "[[Tooling/docs/sift]]"
-  - "[[Tooling/docs/signalplus]]"
+  - "[[Tooling/package-docs/charm]]"
+  - "[[Tooling/package-docs/janitor]]"
+  - "[[Tooling/package-docs/profileservice]]"
+  - "[[Tooling/package-docs/sift]]"
+  - "[[Tooling/package-docs/signalplus]]"
   - "[[Feature/Architecture/Data-Storage-Design]]"
 ---
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/charm]] · [[Tooling/docs/janitor]] · [[Tooling/docs/profileservice]] · [[Tooling/docs/sift]] · [[Tooling/docs/signalplus]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/charm]] · [[Tooling/package-docs/janitor]] · [[Tooling/package-docs/profileservice]] · [[Tooling/package-docs/sift]] · [[Tooling/package-docs/signalplus]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # DataService: Client-Server Data Management Practice
+
+> **Agents:** `@data-service-profile` — profile + write gate + races; session battle mirror: `@session-profile-source-of-truth`.
 
 Use a single **DataService** as the write/read gate for all player data mutations.
 
@@ -175,8 +177,8 @@ Use project-priority packages first:
    - Clean connections with Janitor
 
 See package docs (vault `Devlog/` wikilinks):
-- `[[Tooling/docs/CONVENTIONS]]`
-- `[[Tooling/docs/profileservice]]` · `[[Tooling/docs/janitor]]` · `[[Tooling/docs/charm]]` · `[[Tooling/docs/sift]]` · `[[Tooling/docs/signalplus]]`
+- `[[Tooling/package-docs/CONVENTIONS]]`
+- `[[Tooling/package-docs/profileservice]]` · `[[Tooling/package-docs/janitor]]` · `[[Tooling/package-docs/charm]]` · `[[Tooling/package-docs/sift]]` · `[[Tooling/package-docs/signalplus]]`
 
 ---
 

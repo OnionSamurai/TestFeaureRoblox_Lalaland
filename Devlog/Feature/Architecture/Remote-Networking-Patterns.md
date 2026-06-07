@@ -12,21 +12,23 @@ packages:
   - networker
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/networker]]"
+  - "[[Tooling/package-docs/networker]]"
 ---
 ## Packages in use
 
 > [!abstract]- networker
 > **Why:** Typed remotes — **`networker`** in `wally.toml`.
 
-Index: **`[[Tooling/docs/networker]]`** · **`[[Feature/Game-Features-Package-Map]]`**
+Index: **`[[Tooling/package-docs/networker]]`** · **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/networker]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/networker]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Remote Networking Patterns (Pro)
+
+> **Agents:** `@remote-networking` — remote checklist; pair **[[Feature/Architecture/Client-Server-State-Remote]]** and **[[Feature/Architecture/Server-Client-Relation]]**.
 
 Notes on typed remotes, middleware, and request/response patterns for client-server communication.
 

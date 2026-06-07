@@ -12,10 +12,10 @@ packages:
   - profileservice
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/profileservice]]"
+  - "[[Tooling/package-docs/profileservice]]"
 ---
 ## Packages in use
 
@@ -25,8 +25,12 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/profileservice]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Server & Client Namespace Hierarchy
+
+> **Agents:** `@repo-folder-map` — where files go; startup phases: `@feature-module-packing` Layer 2.
+
+**Naming:** this doc uses **namespace** for feature folder naming inside `src/*`; `@repo-folder-map` is the physical repo tree placement skill.
 
 Both server and client use a **single-entry orchestrator** plus feature bootstrap modules.
 

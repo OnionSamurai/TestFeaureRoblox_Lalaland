@@ -18,15 +18,15 @@ related:
   - "[[Feature/CoreLog/Battle-Content-Suite]]"
   - "[[Feature/CoreLog/Zone-Totem-spawn-responsibility]]"
   - "[[Feature/CoreLog/Summon-Roster-Implementation-Roadmap]]"
-  - "[[Tooling/docs/Roblox-Platform-Storage-Limits]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/Roblox-Platform-Storage-Limits]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
 ---
 
 > [!abstract] How this doc relates to others
 > - **Start here → §1 Authoring** — upload asset ID → paste on def; no manual batch lists.
 > - **[[Feature/CoreLog/Asset-Batch-Architecture]]** — batch *policies* (CORE / PROFILE / EVENT-ZONE), anti-misload invariants, queue rules.
 > - **[[Feature/CoreLog/PlaceLimit-strategy]]** — place size vs runtime memory; hybrid UX (placeholder / fallback).
-> - **Skill:** `.cursor/skills/asset-batch-assignment/SKILL.md` — short checklist when adding one asset.
+> - **Skill:** `.cursor/skills/features/asset-batch-assignment/SKILL.md` — short checklist when adding one asset.
 
 # Asset Manager — implementation & author spec
 
@@ -460,7 +460,7 @@ Cache loads `SHARED_RIG_01` once; 50 variants reuse it.
 | What are CORE / PROFILE / ZONE rules? | [[Feature/CoreLog/Asset-Batch-Architecture]] |
 | How do I add one asset without misload? | Skill `asset-batch-assignment` |
 | Manager internals, triggers, scale? | §2–§7 this doc |
-| Place file 100MB vs RAM? | [[Tooling/docs/Roblox-Platform-Storage-Limits]], [[Feature/CoreLog/PlaceLimit-strategy]] |
+| Place file 100MB vs RAM? | [[Tooling/package-docs/Roblox-Platform-Storage-Limits]], [[Feature/CoreLog/PlaceLimit-strategy]] |
 | Server authority for defs? | [[Feature/CoreLog/Battle-Content-Suite]] |
 
 ---

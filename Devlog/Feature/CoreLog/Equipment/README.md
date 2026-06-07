@@ -21,6 +21,7 @@ Design notes for **summoner gear** and **visual/combat attachment** (non-default
 
 | Document | Scope |
 |----------|--------|
-| [Gripping-System.md](Gripping-System.md) | Pivot/grip contract, Motor6D attach, Blender ↔ Studio swing sync, swappable weapon template |
+| [Gripping-System.md](Gripping-System.md) | **Source of truth** — rigged vs mesh Grip, `Special/SetN`, mount def, implemented modules, failure modes |
+| [Custom-Equipment-Pipeline-Study.md](Custom-Equipment-Pipeline-Study.md) | **Study archive** — Sketch L-key test log, Q&A (slots, dual sword), Studio lessons, not-done checklist |
 
 Add new equipment CoreLog entries here and link them from [CoreLog README](../README.md).

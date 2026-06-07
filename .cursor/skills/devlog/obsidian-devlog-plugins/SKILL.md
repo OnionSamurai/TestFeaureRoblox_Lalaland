@@ -5,7 +5,7 @@ description: >-
   Advanced Canvas plus core plugins (Bases, Daily notes, Canvas, Templates). Use when edits live under `Devlog/**`,
   when parsing `![[`/`![](` image paths into on-disk reads, or conversations mention Devlog tooling. Produce syntax
   those plugins consume; Cursor cannot launch Obsidian. NOT for generic `.md` outside Devlog conventions—pair with
-  obsidian-markdown; NOT for Wally/Luau package selection—wally-packages-docs.
+  obsidian-markdown; NOT for Wally/Luau package selection—package-docs.
 ---
 
 # Obsidian Devlog vault — installed plugins skill
@@ -89,7 +89,7 @@ Avoid broken column counts. For wide specs, split tables or use **callouts** + s
 
 **For the AI:**
 
-- **`.canvas` files** remain **JSON Canvas**. Follow **`json-canvas`** skill (`.cursor/skills/json-canvas/SKILL.md`) for nodes/edges/groups.
+- **`.canvas` files** remain **JSON Canvas**. Follow **`json-canvas`** skill (`.cursor/skills/devlog/json-canvas/SKILL.md`) for nodes/edges/groups.
 - Advanced Canvas does **not** change the on-disk JSON schema for basic nodes; generated maps should still open in Obsidian.
 - If the user asks for “slides” or presentation flows, describe structure in Canvas groups/nodes or refer them to plugin docs—avoid inventing nonstandard JSON fields unless the user confirms their Advanced Canvas version supports them.
 - **Vault-safe file cards (required for this repo):**
@@ -101,7 +101,7 @@ Avoid broken column counts. For wide specs, split tables or use **callouts** + s
 
 ## Core: Bases & Daily notes & Templates
 
-- **Bases:** Optional `.base` files — use **`obsidian-bases`** skill (`.cursor/skills/obsidian-bases`).
+- **Bases:** Optional `.base` files — use **`obsidian-bases`** skill (`.cursor/skills/devlog/obsidian-bases/SKILL.md`).
 - **Daily notes:** Filename/date conventions—confirm with user or vault layout.
 - **Templates:** Frontmatter + repeatable sections—respect existing Devlog YAML patterns (`Guideline/Feature-Package-Devlog-Organization.md`).
 
@@ -165,4 +165,4 @@ Prefer **dual form** only when the user wants preview in Cursor: keep Obsidian *
 
 - `Devlog/Guideline/Obsidian-Plugins-Installed.md` — inventory + versions
 - `Devlog/Guideline/Obsidian-Devlog-Workflow.md` — vault + Cursor workflow
-- `.cursor/skills/obsidian-markdown`, `obsidian-bases`, `json-canvas` — Kepano-style syntax skills
+- `.cursor/skills/devlog/obsidian-markdown`, `obsidian-bases`, `json-canvas` — Kepano-style syntax skills

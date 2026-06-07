@@ -13,11 +13,11 @@ packages:
   - profileservice
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/janitor]]"
-  - "[[Tooling/docs/profileservice]]"
+  - "[[Tooling/package-docs/janitor]]"
+  - "[[Tooling/package-docs/profileservice]]"
 ---
 ## Packages in use
 
@@ -30,7 +30,7 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/janitor]] · [[Tooling/docs/profileservice]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/janitor]] · [[Tooling/package-docs/profileservice]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # CoreLog — Keypoint v1 (battle mock, real testing)
 
 **Purpose:** Lock scope and known tradeoffs for **Version 1** of the battle mock so Studio playtests match design intent. This is the checkpoint before ProfileService, real combat resolution, or production hardening.

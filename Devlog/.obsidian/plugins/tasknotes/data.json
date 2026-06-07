@@ -501,6 +501,85 @@
       "requestedAt": 1780411361091,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/Camera Sketch.md",
+      "requestedAt": 1780472901025,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/UI.md",
+      "requestedAt": 1780840967736,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/Card.md",
+      "requestedAt": 1780841037303,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/Hp bar.md",
+      "requestedAt": 1780841041900,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/Inventory.md",
+      "requestedAt": 1780841046758,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/Shop.md",
+      "requestedAt": 1780841060525,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/Package bundle design.md",
+      "requestedAt": 1780841070379,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
+    }
+  ],
+  "lastSelectedTaskPath": "TaskNotes/Tasks/Camera Sketch.md",
+  "pomodoroState": {
+    "isRunning": false,
+    "timeRemaining": 1500
+  },
+  "lastPomodoroDate": "2026-06-02",
+  "pomodoroHistory": [
+    {
+      "id": "1780472950681",
+      "startTime": "2026-06-03T14:49:10.681+07:00",
+      "endTime": "2026-06-03T14:59:10.681+07:00",
+      "plannedDuration": 10,
+      "type": "work",
+      "taskPath": "TaskNotes/Tasks/Camera Sketch.md",
+      "completed": true,
+      "activePeriods": [
+        {
+          "startTime": "2026-06-03T14:49:10.681+07:00",
+          "endTime": "2026-06-03T14:59:10.681+07:00"
+        }
+      ]
+    },
+    {
+      "id": "1780473552048",
+      "startTime": "2026-06-03T14:59:12.048+07:00",
+      "endTime": "2026-06-03T14:59:45.194+07:00",
+      "plannedDuration": 5,
+      "type": "short-break",
+      "completed": false,
+      "activePeriods": [
+        {
+          "startTime": "2026-06-03T14:59:12.048+07:00",
+          "endTime": "2026-06-03T14:59:45.194+07:00"
+        }
+      ]
     }
   ]
 }

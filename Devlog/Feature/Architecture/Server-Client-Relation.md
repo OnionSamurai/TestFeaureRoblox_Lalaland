@@ -12,21 +12,23 @@ packages:
   - charm
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/charm]]"
+  - "[[Tooling/package-docs/charm]]"
 ---
 ## Packages in use
 
 > [!abstract]- charm
 > **Why:** Shared-state doc — **`charm`** declared; not widely `require`d yet.
 
-Index: **`[[Tooling/docs/charm]]`** · **`[[Feature/Game-Features-Package-Map]]`**
+Index: **`[[Tooling/package-docs/charm]]`** · **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/charm]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/charm]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Server–Client Relation
+
+> **Agents:** `@remote-networking`
 
 Notes on how to make all players see the same thing and how client ↔ server communication works.
 

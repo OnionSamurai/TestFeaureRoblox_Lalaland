@@ -1,29 +1,14 @@
 ---
-description: Check docs folder for package patterns and suggest appropriate packages when developing or editing features
+description: Before suggesting Wally packages, follow package-docs and read Devlog/Tooling/package-docs — do not invent APIs from memory.
 alwaysApply: true
 ---
 
-# Package patterns and suggestions
+# Package patterns
 
-## Check docs before using packages
+Before suggesting `require(Packages.*)` or `require(ServerPackages.*)`:
 
-When writing or editing code that could use an **installed package** (Wally packages in `Packages/`), always:
+1. Follow **`@package-docs`** (`.cursor/skills/coding-practice/package-docs/SKILL.md`).
+2. Read **`Devlog/Tooling/package-docs/CONVENTIONS.md`** and the relevant per-package doc under **`Devlog/Tooling/package-docs/`**.
+3. **Do not invent APIs from memory** — use documented patterns from those files.
 
-1. **Consult the docs folder** (`docs/`) for the right pattern:
-   - **Start with** [docs/CONVENTIONS.md](docs/CONVENTIONS.md) — summarizes which package to prefer for cleanup, state, sets, events.
-   - **Then** [docs/PACKAGES_OVERVIEW.md](docs/PACKAGES_OVERVIEW.md) — lists all installed packages, when to use each, and links to individual docs.
-   - **Use the specific doc** for that package (e.g. `docs/janitor.md`, `docs/charm.md`) for API, examples, and Janitor/Charm integration.
-
-2. **Follow the documented pattern** — use the package the way the doc shows (e.g. Janitor for cleanup, Charm for state, Sift for sets, Signal Plus for custom events).
-
-## Suggest packages when the user is developing or editing a feature
-
-Whenever the user is **adding a new feature** or **editing an existing feature**, proactively:
-
-1. **Infer the need** from the feature (e.g. cleanup, shared state, unique lists, networking, UI, animations).
-2. **Suggest which package(s) are appropriate** and why, pointing to the relevant doc:
-   - *"For lifecycle cleanup here, consider **Janitor** — see `docs/janitor.md`."*
-   - *"For shared state between client and server, **Charm** is preferred — see `docs/charm.md` and `docs/CONVENTIONS.md`."*
-3. **Offer to apply the pattern** — e.g. "I can wire this up with Janitor and link it to the character if you want."
-
-Keep suggestions short and tied to `docs/CONVENTIONS.md` and the specific package doc so the user can adopt the project’s patterns easily.
+When adding or editing a feature, proactively suggest the matching package and cite its doc.

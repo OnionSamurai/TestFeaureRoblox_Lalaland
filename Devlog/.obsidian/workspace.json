@@ -70,6 +70,30 @@
             "id": "60b3e15c3308cf09",
             "type": "leaf",
             "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Teachnique/Orientation Synchronization Roblox-Blender.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Orientation Synchronization Roblox-Blender"
+            }
+          },
+          {
+            "id": "864a7252f03a66cb",
+            "type": "leaf",
+            "state": {
+              "type": "tasknotes-pomodoro-stats-view",
+              "state": {},
+              "icon": "lucide-ghost",
+              "title": "tasknotes-pomodoro-stats-view"
+            }
+          },
+          {
+            "id": "8a1122b62d04fccf",
+            "type": "leaf",
+            "state": {
               "type": "bases",
               "state": {
                 "file": "TaskNotes/Views/kanban-default.base",
@@ -78,9 +102,63 @@
               "icon": "tasknotes-simple",
               "title": "kanban-default"
             }
+          },
+          {
+            "id": "cb19f82457322725",
+            "type": "leaf",
+            "state": {
+              "type": "bases",
+              "state": {
+                "file": "TaskNotes/Views/tasks-default.base",
+                "viewName": "Manual Order"
+              },
+              "icon": "tasknotes-simple",
+              "title": "tasks-default"
+            }
+          },
+          {
+            "id": "dde981ba83c79daa",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Ideas.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Ideas"
+            }
+          },
+          {
+            "id": "c278499d5dfe1e5a",
+            "type": "leaf",
+            "state": {
+              "type": "bases",
+              "state": {
+                "file": "TaskNotes/Views/calendar-default.base",
+                "viewName": "Calendar"
+              },
+              "icon": "tasknotes-simple",
+              "title": "calendar-default"
+            }
+          },
+          {
+            "id": "8d84aebb30e622c2",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Sketch/README.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "README"
+            }
           }
         ],
-        "currentTab": 4
+        "currentTab": 6
       }
     ],
     "direction": "vertical"
@@ -258,7 +336,6 @@
       "command-palette:Open command palette": false,
       "bases:Create new base": false,
       "table-editor-obsidian:Advanced Tables Toolbar": false,
-      "card-board:CardBoard": false,
       "tasknotes:Open mini calendar view": false,
       "tasknotes:Open calendar view": false,
       "tasknotes:Open tasks view": false,
@@ -269,56 +346,58 @@
       "tasknotes:Create new task": false
     }
   },
-  "active": "60b3e15c3308cf09",
+  "active": "8a1122b62d04fccf",
   "lastOpenFiles": [
-    "TaskNotes/Tasks/Attach Script and play animation for that weapon.md",
-    "TaskNotes/Tasks/rig weaponn and attach weapon to hand and animate it.md",
-    "TaskNotes/Tasks/Grip animation.md",
-    "TaskNotes/Views/agenda-default.base",
-    "Ideas.md",
-    "Feature/README.md",
-    "TaskNotes/Views/tasks-default.base",
-    "TaskNotes/Views/kanban-default.base",
-    "TaskNotes/Tasks",
-    "TaskNotes/Views/relationships.base",
-    "TaskNotes/Views/pomodoro-stats.base",
+    "Tooling/package-docs/sift.md",
+    "Tooling/package-docs/signalplus.md",
+    "Tooling/package-docs/Roblox-Platform-Storage-Limits.md",
+    "Tooling/package-docs/ripple.md",
+    "Tooling/package-docs/react.md",
+    "Tooling/package-docs/promise.md",
+    "Tooling/package-docs/profileservice.md",
+    "Tooling/package-docs/PACKAGES_OVERVIEW.md",
+    "Tooling/package-docs/networker.md",
+    "Tooling/package-docs/janitor.md",
+    "Tooling/package-docs/flipper.md",
+    "Tooling/package-docs/fastcastredux.md",
+    "Tooling/package-docs/CONVENTIONS.md",
+    "Tooling/package-docs/charm.md",
+    "Tooling/package-docs",
+    "Guideline/Data-Roles-And-Scope-Glossary.md",
+    "TaskNotes/Tasks/Package bundle design.md",
+    "TaskNotes/Tasks/Shop.md",
+    "TaskNotes/Tasks/Inventory.md",
+    "TaskNotes/Tasks/Hp bar.md",
+    "TaskNotes/Tasks/Card.md",
+    "TaskNotes/Tasks/UI.md",
     "TaskNotes/Views/calendar-default.base",
-    "TaskNotes/Views/mini-calendar-default.base",
-    "TaskNotes/Views",
-    "TaskNotes",
-    "Authoring checklist.md",
-    "Sketch/Animation/Untitled.canvas",
-    "Feature/CoreLog/Asset-Manager-Spec.md",
-    "Feature/CoreLog/Asset-Batch-Architecture.md",
+    "TaskNotes/Views/tasks-default.base",
+    "Sketch/README.md",
+    "Sketch/Untitled.canvas",
+    "Sketch/Mission Design.md",
+    "Sketch/Game Design Canvas.canvas",
     "Diary/canvas/2026-05-27.canvas",
-    "Diary/2026-05-06.md",
-    "Diary/2026-05-27.md",
-    "Diary/2026-05-31.md",
-    "Sketch/Animation/Template animation.md",
-    "Sketch/Animation/Sword-Model-Axes-Spec.md",
-    "Sketch/Animation/Challenge.md",
+    "Feature/CoreLog/Battle-Starter-Tuning.md",
+    "Diary/2026-06-04.md",
+    "Sketch/Camera.canvas",
+    "Sketch/Game balance.canvas",
+    "Teachnique/Camera/Camera-Bone-Rig-Moon-Animator-Workflow.md",
+    "Teachnique/Camera",
+    "Sketch/Camera/Calib-Camera-Base-Look-Target-Edit.luau",
+    "Sketch/Camera",
+    "Sketch/Camera/Calib-Camera-Debug-Edit.luau",
+    "Sketch/Camera/Calib-Camera-Snap-Viewport-Edit.luau",
+    "Sketch/Camera/Calib-Camera-To-Front-Blender.py",
+    "Sketch/Camera/Calib-Camera-To-Front-Studio-Selection.luau",
+    "Sketch/Animation/Untitled.canvas",
     "Sketch/Animation/Animation Weapon Handle.canvas",
-    "Feature/CoreLog/Battle-Targeting-Reorg-Architecture.md",
-    "Feature/CoreLog/Game-Design.md",
-    "Feature/CoreLog/Hand-Drag-And-Card-Add.md",
-    "Feature/CoreLog/Keypointv1.md",
-    "Feature/CoreLog/Mocktest-Inventory.md",
-    "Feature/CoreLog/PlaceLimit-strategy.md",
-    "Feature/CoreLog/README.md",
-    "Feature/CoreLog/Summon-Roster-Implementation-Roadmap.md",
-    "Feature/CoreLog/Summon-Roster-Switching-Rules.md",
-    "Feature/CoreLog/Upgrade-System.md",
-    "Feature/CoreLog/Zone-Totem-spawn-responsibility.md",
     "Teachnique/RefImage/Pasted image 20260529011542.png",
-    "Teachnique/IC8.md",
     "Teachnique/RefImage/Pasted image 20260529011639.png",
     "Teachnique/RefImage/Pasted image 20260528160947.png",
     "Teachnique/RefImage/Pasted image 20260528161526.png",
     "Teachnique/RefImage/Pasted image 20260528161511.png",
     "Teachnique/RefImage/Pasted image 20260528161114.png",
-    "Sketch/Game Design Canvas.canvas",
     "Sketch/Simple-6-nodes.canvas",
-    "Sketch/Game balance.canvas",
     "Sketch/HP bar UI/Current-UI-Logic.canvas",
     "Sketch/HP bar UI/SummonUI+character.png",
     "Sketch/HP bar UI/Summoon.canvas",

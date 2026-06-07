@@ -12,10 +12,10 @@ packages:
   - janitor
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/janitor]]"
+  - "[[Tooling/package-docs/janitor]]"
 ---
 ## Packages in use
 
@@ -25,7 +25,7 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/janitor]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/janitor]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Monster Behavior Component Architecture
 
 ## Purpose
@@ -87,6 +87,8 @@ src/server/MonsterAI/
 ```
 
 Use this as a baseline. Paths can be adjusted to existing namespace conventions.
+
+> **Agents:** Base pattern `@feature-module-packing`; this doc adds monster profiles, behavior `ctx`, and encounter session rules.
 
 ---
 

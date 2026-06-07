@@ -27,7 +27,7 @@ From **`Devlog/.obsidian/core-plugins.json`**: **Bases**, **Daily notes**, **Tem
 
 When you want the assistant to **emit Tasks syntax**, **tables**, **daily-note-friendly links**, or **Canvas-aware** content for this vault, invoke **`obsidian-devlog-plugins`**:
 
-- Path: **`.cursor/skills/obsidian-devlog-plugins/SKILL.md`**
+- Path: **`.cursor/skills/devlog/obsidian-devlog-plugins/SKILL.md`**
 - Or say: *use the obsidian-devlog-plugins skill*
 
 Cursor cannot run Obsidian; the skill only aligns **Markdown / `.canvas`** with what those plugins expect.

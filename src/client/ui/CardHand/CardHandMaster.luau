@@ -3,7 +3,7 @@
 
 	Battle HUD: **`HandApp`** mounts layout under **`HudBattleDesignCanvas`** (REFERENCE_* px) × **`computeUniformDesignScale`** only.
 
-	Edit layout / card size / HUD numbers here. Cross-device scaling rules live in `.cursor/skills/roblox-hud-1080p/SKILL.md`.
+	Edit layout / card size / HUD numbers here. Cross-device scaling rules live in `.cursor/skills/features/roblox-hud-1080p/SKILL.md`.
 ]]
 
 local Master = {

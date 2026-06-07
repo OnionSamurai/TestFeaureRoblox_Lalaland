@@ -11,7 +11,7 @@ tags:
 packages: []
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
 ---
@@ -27,3 +27,5 @@ Index: **`[[Feature/Game-Features-Package-Map]]`**
 - **Modules** are like **workers**: they contain the logic (ground detection, surface tag check, movement mode, ice movement). Each module does one job.
 - **Client** (or **server**) scripts **orchestrate** these workers: they decide when and in what order to call the modules. They don’t implement the rules; they coordinate the workflow.
 - So: build modules first (workers), then use client/server scripts to orchestrate them.
+
+> **Agents:** `@feature-module-packing` Layer 1 — workers + feature bootstrap; Layer 2 **[[Feature/Architecture/Startup-Single-Entry-Point]]** for `Main.client`.

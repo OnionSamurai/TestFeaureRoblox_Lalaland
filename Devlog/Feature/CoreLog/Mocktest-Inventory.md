@@ -13,10 +13,10 @@ packages:
   - janitor
 related:
   - "[[Feature/Game-Features-Package-Map]]"
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
-  - "[[Tooling/docs/janitor]]"
+  - "[[Tooling/package-docs/janitor]]"
 ---
 ## Packages in use
 
@@ -26,7 +26,7 @@ related:
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 > [!abstract] Wally packages in scope
-> [[Tooling/docs/janitor]] · index: [[Tooling/docs/PACKAGES_OVERVIEW]]
+> [[Tooling/package-docs/janitor]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Mocktest inventory
 
 Reference list of **mocktest inputs**, **temporary mocktest scripts**, **environment policy**, and **supporting code paths** so we can find them later. Last updated: **2026-04-18** (ally-tag mocktest isolated; production **battle summon** unit is separate — see [Card-Summon-Battle-Core.md §2.6](Card-Summon-Battle-Core.md)).

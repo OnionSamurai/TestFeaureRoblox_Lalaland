@@ -9,13 +9,15 @@ tags:
   - devlog/architecture
 packages: []
 related:
-  - "[[Tooling/docs/PACKAGES_OVERVIEW]]"
+  - "[[Tooling/package-docs/PACKAGES_OVERVIEW]]"
   - "[[Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Feature/README]]"
   - "[[Feature/Architecture/Remote-Networking-Patterns]]"
   - "[[Feature/Architecture/Server-Client-Relation]]"
 ---
 # Client-to-Server State: Always Use RemoteEvent
+
+> **Agents:** `@remote-networking`
 
 When the client detects a state change (e.g. jump, input, local event) that the server must know about, **always use a RemoteEvent**. Never rely on server-side Humanoid state replication alone.
 

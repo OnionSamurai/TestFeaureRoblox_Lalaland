@@ -1,0 +1,293 @@
+{
+	"nodes":[
+		{"id":"8f38401acd4b91f6","type":"group","x":-960,"y":-120,"width":480,"height":1200,"color":"5","label":"Roblox Studio"},
+		{"id":"grp_plan0a1b2c3d4e5","type":"group","x":-720,"y":1120,"width":1320,"height":420,"color":"2","label":"Soft plan — preview only"},
+		{"id":"8859dee81293ba93","type":"group","x":-240,"y":40,"width":440,"height":520,"color":"6","label":"Blender"},
+		{"id":"e5f60718293012a3","type":"group","x":240,"y":40,"width":360,"height":300,"color":"4","label":"Shared contract"},
+		{"id":"e5f60718293012b4","type":"group","x":240,"y":360,"width":360,"height":280,"color":"3","label":"Calibration (do first)"},
+		{
+			"id":"e7b96595fda11652",
+			"type":"text",
+			"text":"# Camera bridge (Blender ↔ Roblox)\n\n**Model:** proxy rig + script camera — not animating `Camera` in Studio by hand.\n\nTwo channels: **pose** (rig) + **FOV** (table or JSON).",
+			"styleAttributes":{},
+			"x":-280,
+			"y":-420,
+			"width":400,
+			"height":120
+		},
+		{
+			"id":"ddf6d050f069c3cc",
+			"type":"text",
+			"text":"**Channel A — Position + orientation**\n\nAnimate **CameraRig** (Root + Front marker). Script maps `Front` → `CurrentCamera.CFrame`.",
+			"styleAttributes":{},
+			"x":-520,
+			"y":-260,
+			"width":300,
+			"height":100
+		},
+		{
+			"id":"7083c31b9f22b805",
+			"type":"text",
+			"text":"**Channel B — FOV**\n\n`Camera.FieldOfView` (vertical°, Roblox default **70**). Not stored on MeshPart keys — separate track.",
+			"styleAttributes":{},
+			"x":-120,
+			"y":-260,
+			"width":300,
+			"height":100
+		},
+		{
+			"id":"cd98b2d27235405d",
+			"type":"text",
+			"text":"**Blender setup (mirror Studio)**\n\n- Duplicate **CameraRig** mesh hierarchy; same part names (`Root`, `Front`).\n- Rest pose + **Apply Transforms** before anim (see orientation note).\n- Animate **Front** (and root if needed) — not Scene Camera required for v1.\n- Export: Roblox anim (FBX / Roblox Blender tools) — same as weapon handle study.\n- **Pose channel solved** when mesh import + motor6d/rest pose already match.",
+			"styleAttributes":{},
+			"x":-220,
+			"y":90,
+			"width":400,
+			"height":200
+		},
+		{
+			"id":"96e7f8091a2b3c4d5e",
+			"type":"text",
+			"text":"**Blender export paths**\n\n- **Pose:** animation export → Studio → `AnimSaves` / KeyframeSequence.\n- **FOV:** optional JSON per frame (DevForum camera JSON addons) **or** hand-tune Vertical FOV 70° until match.\n- Scene **Camera** object export = optional v2 if rig proxy is annoying.",
+			"styleAttributes":{},
+			"x":-220,
+			"y":310,
+			"width":400,
+			"height":160
+		},
+		{
+			"id":"23f2b8ca9f9466c6",
+			"type":"text",
+			"text":"**FOV JSON path (channel B)**\n\nBlender addon exports `fov_frames` + optional full CFrame JSON.\nStudio: ModuleScript under ReplicatedStorage → Cutscene player sets `FieldOfView` by frame index (fps from export metadata).\nCustom importer only needed once; pose still from rig anim.",
+			"styleAttributes":{},
+			"x":-220,
+			"y":490,
+			"width":400,
+			"height":140
+		},
+		{
+			"id":"f4c49d4094d7d06e",
+			"type":"text",
+			"text":"**FOV manual match (calibration)**\n\nBlender camera: **Sensor Fit = Vertical**, angle = Roblox `FieldOfView` (e.g. 70°).\nSame render aspect as game (16:9).\nAdjust FOV in one tool only until blockout frame matches — don't move rig for FOV fixes.",
+			"styleAttributes":{},
+			"x":260,
+			"y":400,
+			"width":320,
+			"height":120
+		},
+		{
+			"id":"b2c3d4e5f6071829",
+			"type":"text",
+			"text":"**Axis contract (lock once)**\n\n- Roblox: **Y up**, forward **−Z**.\n- Blender: **Z up** → convert on mesh/anim export (Roblox EX profile).\n- **Front** part: local **−Z** points where lens looks.\n- Scale: **1 Blender unit = 1 stud**.\n- Document `lensOffset` if camera eye ≠ Front part origin.",
+			"styleAttributes":{},
+			"x":260,
+			"y":70,
+			"width":320,
+			"height":180
+		},
+		{"id":"74c5d6e7f8091a2b3c4d","type":"file","file":"Teachnique/Orientation Synchronization Roblox-Blender.md","x":260,"y":260,"width":320,"height":80},
+		{
+			"id":"f60718293012a3b4c5",
+			"type":"text",
+			"text":"**Phase 0 — Calibrate (no animation)**\n\nStudio: `CalibCube` + `CameraRig` static pose + Scriptable cam script.\nBlender: import cube/rig, match one frame screenshot.\nPass = same corner of cube on screen + Front aim correct.",
+			"styleAttributes":{},
+			"x":260,
+			"y":540,
+			"width":320,
+			"height":100
+		},
+		{
+			"id":"3012a3b4c5d6e7f809",
+			"type":"text",
+			"text":"**Phase 4 — Production cutscene (later)**\n\nCutscenePlayer module, skip, letterbox UI, blend back to `Custom` camera. JSON importer if FOV keyframes dense.",
+			"styleAttributes":{},
+			"x":320,
+			"y":840,
+			"width":300,
+			"height":100
+		},
+		{
+			"id":"63b4c5d6e7f8091a2b3c",
+			"type":"text",
+			"text":"```\n[Blender anim on CameraRig]\n        ↓ export\n[KeyframeSequence in Studio]\n        ↓ play track\n[Front part transforms]\n        ↓ CutsceneCamera script\n[CurrentCamera.CFrame]\n\n[FOV table / JSON] ──→ FieldOfView\n```",
+			"styleAttributes":{},
+			"x":-120,
+			"y":-120,
+			"width":280,
+			"height":140
+		},
+		{
+			"id":"0718293012a3b4c5d6",
+			"type":"text",
+			"text":"**Phase 1 — Rig template**\n\nBuild `CameraRig` in Studio; duplicate in Blender `Calib_RobloxCamera.blend`. Name parts identically.",
+			"styleAttributes":{},
+			"x":-700,
+			"y":1160,
+			"width":300,
+			"height":100
+		},
+		{
+			"id":"18293012a3b4c5d6e7",
+			"type":"text",
+			"text":"**Phase 2 — Static bridge script**\n\nLocalScript: attach camera to `Front`, print CFrame/FOV for compare. Janitor cleanup on cutscene end.",
+			"styleAttributes":{},
+			"x":-360,
+			"y":1160,
+			"width":300,
+			"height":100
+		},
+		{
+			"id":"293012a3b4c5d6e7f8",
+			"type":"text",
+			"text":"**Phase 3 — First anim loop**\n\n5s move in Blender on rig → export anim → play in Studio with script. FOV manual or tiny `fov_frames` table.",
+			"styleAttributes":{},
+			"x":-20,
+			"y":1160,
+			"width":300,
+			"height":100
+		},
+		{
+			"id":"412a3b4c5d6e7f8091a",
+			"type":"text",
+			"text":"**What will work (summary)**\n\n✅ Rig proxy + Front −Z + same export profile as weapons\n✅ KeyframeSequence for motion in Roblox\n✅ Scriptable camera + restore on exit\n✅ FOV as second channel (manual → JSON)\n\n⚠️ Don't animate Studio Camera by hand for source of truth\n⚠️ Don't expect FOV on part animation keys",
+			"styleAttributes":{},
+			"x":280,
+			"y":1300,
+			"width":300,
+			"height":180
+		},
+		{
+			"id":"defd5a8d4cba8408",
+			"type":"text",
+			"text":"",
+			"styleAttributes":{},
+			"x":-160,
+			"y":1120,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"85d6e7f8091a2b3c4d",
+			"type":"text",
+			"text":"**Playback in Roblox**\n\n- Load **KeyframeSequence** on rig (imported from Blender anim).\n- `AnimationTrack` on rig Humanoid or AnimationController on root.\n- LocalScript **CutsceneCamera** reads `Front` while track plays.\n- FOV: lerp from small ModuleScript table **or** JSON `fov_frames` synced to frame index.\n\nLater: mocktest key (L) to replay one clip without full feature.",
+			"styleAttributes":{},
+			"x":-940,
+			"y":410,
+			"width":400,
+			"height":200
+		},
+		{
+			"id":"0e787b5b4e46573b",
+			"type":"text",
+			"text":"**✅ How to save camera animation in Roblox?**\n\n| Priority | Format | What it stores |\n|----------|--------|----------------|\n| **Primary** | `KeyframeSequence` / published Animation on **CameraRig** parts | Root + Front transforms (pose channel) |\n| **Secondary** | ModuleScript or JSON **`fov_frames`** | FieldOfView per frame only |\n| **Optional** | JSON full **CFrame** track (Blender native Camera export) | Bypass rig; script drives camera directly — use if rig drift is hard to fix |\n\n**Recommended for this project:** rig anim (**A**) + FOV module (**B**). Same pipeline as character/weapon anims.",
+			"styleAttributes":{},
+			"x":-940,
+			"y":630,
+			"width":420,
+			"height":450
+		},
+		{
+			"id":"65ae8151489780f3",
+			"type":"text",
+			"text":"**Runtime (what works)**\n\n1. Model: `CameraRig` (Model) — `Root` (optional) + **`Front`** (thin Part, visible arrow).\n2. **Front** local **−Z** = lens look direction (same rule as weapon pointer / grip).\n3. Cutscene: `CameraType = Scriptable`.\n4. Each frame (or `RenderStepped` while anim plays):\n   - `cam.CFrame = CFrame.lookAt(lensPos, lensPos + Front.CFrame.LookVector)`\n   - or `cam.CFrame = Front.CFrame * lensOffset` (offset fixed in contract).\n5. End: restore saved `CameraType` + CFrame → `Custom`.",
+			"styleAttributes":{},
+			"x":-920,
+			"y":-90,
+			"width":400,
+			"height":410
+		},
+		{
+			"id":"2fa0ba71462cd506",
+			"type":"text",
+			"text":"Previewer like Moon animator wont work",
+			"styleAttributes":{},
+			"x":-660,
+			"y":-980,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"d28e75d1a2e3aa09",
+			"type":"text",
+			"text":"Lack Bridge cant improt Camra animation data there fore it is very ahrd to preview via thia plugin",
+			"styleAttributes":{},
+			"x":-700,
+			"y":-780,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"80e1a52eff2d4ab6",
+			"type":"text",
+			"text":"Run time preview only I guess ?",
+			"styleAttributes":{},
+			"x":-220,
+			"y":-1040,
+			"width":260,
+			"height":60
+		},
+		{
+			"id":"735d1aacf7202e68",
+			"type":"text",
+			"text":"Better Sync that Camera And make godo use for camera Rig",
+			"styleAttributes":{},
+			"x":-210,
+			"y":-920,
+			"width":260,
+			"height":140
+		}
+	],
+	"edges":[
+		{"id":"f1d54a6a1efaa61a","fromNode":"e7b96595fda11652","fromSide":"bottom","toNode":"ddf6d050f069c3cc","toSide":"top"},
+		{"id":"7debb40db067239a","fromNode":"ddf6d050f069c3cc","fromSide":"bottom","toNode":"8f38401acd4b91f6","toSide":"top","label":"pose"},
+		{"id":"a882b9e177dd048e","fromNode":"e7b96595fda11652","fromSide":"bottom","toNode":"7083c31b9f22b805","toSide":"top"},
+		{"id":"d036e84696f4db45","fromNode":"7083c31b9f22b805","fromSide":"bottom","toNode":"8859dee81293ba93","toSide":"top","label":"FOV / JSON"},
+		{"id":"2d69eb3b13f72302","fromNode":"ddf6d050f069c3cc","fromSide":"bottom","toNode":"8859dee81293ba93","toSide":"top","label":"pose"},
+		{"id":"f764f73b37cd026c","fromNode":"7083c31b9f22b805","fromSide":"bottom","toNode":"8f38401acd4b91f6","toSide":"top","label":"FOV table"},
+		{"id":"edge_contract_rbx","fromNode":"b2c3d4e5f6071829","fromSide":"left","toNode":"8f38401acd4b91f6","toSide":"right","label":"same names"},
+		{"id":"edge_contract_blend","fromNode":"b2c3d4e5f6071829","fromSide":"left","toNode":"8859dee81293ba93","toSide":"right","label":"same names"},
+		{"id":"edge_orient_file","fromNode":"74c5d6e7f8091a2b3c4d","fromSide":"top","toNode":"b2c3d4e5f6071829","toSide":"bottom"},
+		{"id":"edge_save_play","fromNode":"0e787b5b4e46573b","fromSide":"top","toNode":"85d6e7f8091a2b3c4d","toSide":"bottom","label":"then"},
+		{"id":"edge_blend_export","fromNode":"96e7f8091a2b3c4d5e","fromSide":"bottom","toNode":"0e787b5b4e46573b","toSide":"top","label":"import"},
+		{"id":"edge_fov_json","fromNode":"23f2b8ca9f9466c6","fromSide":"right","toNode":"f4c49d4094d7d06e","toSide":"left"},
+		{"id":"edge_calib_phase0","fromNode":"f60718293012a3b4c5","fromSide":"bottom","toNode":"grp_plan0a1b2c3d4e5","toSide":"top","label":"before Phase 1"},
+		{"id":"edge_plan_flow1","fromNode":"0718293012a3b4c5d6","fromSide":"right","toNode":"18293012a3b4c5d6e7","toSide":"left"},
+		{"id":"edge_plan_flow2","fromNode":"18293012a3b4c5d6e7","fromSide":"right","toNode":"293012a3b4c5d6e7f8","toSide":"left"},
+		{"id":"edge_plan_flow3","fromNode":"293012a3b4c5d6e7f8","fromSide":"right","toNode":"3012a3b4c5d6e7f809","toSide":"left"},
+		{"id":"edge_dual_channel","fromNode":"63b4c5d6e7f8091a2b3c","fromSide":"bottom","toNode":"8859dee81293ba93","toSide":"top"},
+		{"id":"edge_dual_rbx","fromNode":"63b4c5d6e7f8091a2b3c","fromSide":"bottom","toNode":"65ae8151489780f3","toSide":"top"},
+		{"id":"edge_title_dual","fromNode":"ddf6d050f069c3cc","fromSide":"bottom","toNode":"63b4c5d6e7f8091a2b3c","toSide":"top"},
+		{"id":"edge_title_fov_dual","fromNode":"7083c31b9f22b805","fromSide":"bottom","toNode":"63b4c5d6e7f8091a2b3c","toSide":"top"},
+		{
+			"id":"915e4865642032c6",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"2fa0ba71462cd506",
+			"fromSide":"bottom",
+			"toNode":"d28e75d1a2e3aa09",
+			"toSide":"top"
+		},
+		{
+			"id":"95665814b4222688",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"2fa0ba71462cd506",
+			"fromSide":"bottom",
+			"toNode":"80e1a52eff2d4ab6",
+			"toSide":"top"
+		},
+		{
+			"id":"6b2ffb0c243cfedf",
+			"styleAttributes":{},
+			"toFloating":false,
+			"fromNode":"80e1a52eff2d4ab6",
+			"fromSide":"bottom",
+			"toNode":"735d1aacf7202e68",
+			"toSide":"top"
+		}
+	],
+	"metadata":{
+		"version":"1.0-1.0",
+		"frontmatter":{}
+	}
+}
