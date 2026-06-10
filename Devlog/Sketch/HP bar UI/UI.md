@@ -8,6 +8,7 @@ tags:
   - devlog/sketch
   - devlog/battle-ui
 related:
+  - "[[Tooling/Gui-Scrape-Workflow]]"
   - "[[Tooling/Userassembly-Vibecode]]"
   - "[[Sketch/README]]"
   - "[[Feature/CoreLog/Game-Design]]"
@@ -50,9 +51,9 @@ Think of one **battle `ScreenGui`** named **`CardHand`** with zones under **`Bat
 We follow **`[[Tooling/Userassembly-Vibecode]]`**: you lay out and name instances in **Studio Explorer**; implementation code lives in the repo.
 
 1. **You** build the `ScreenGui` hierarchy and rough positions in Studio (what you see is the source of truth for layout).
-2. **You** select the `ScreenGui` or any child, then run **`tools/studio/GuiHierarchyScraper_Standalone.luau`** (paste full file into the **Command Bar**, Enter).
-3. **Copy** the printed Lua table from **Output** into **`tools/studio/Temp/Temp.md`** (or a dev note). Use scraper fields **`Position_design_1080p` / `Size_design_1080p`** (or Absolute px at 1920×1080) → paste into **`CardHandMaster`** `HUD_*` keys. See **`tools/studio/BattleHud-Layout-1080p.md`**.
-4. **AI / repo** maps that tree to Rojo paths, modules, and runtime wiring (orb swap later without redoing the whole tree).
+2. **You** select the branch to export, edit **`PRESET`** if needed (default **`sketch`**), paste **`tools/studio/GuiHierarchyScraper_Standalone.luau`** into the **Command Bar**, Enter.
+3. **Copy** Output into **`tools/studio/Temp/Temp.md`**. Use **`Position_design_1080p` / `Size_design_1080p`** → **`CardHandMaster`** `HUD_*` keys. See **`[[Tooling/Gui-Scrape-Workflow]]`** and **`tools/studio/BattleHud-Layout-1080p.md`**.
+4. **AI / repo** maps that tree to Rojo paths, modules, and runtime wiring (orb swap later without redoing the whole tree). Cursor: **`@studio-scrape-to-ui`** or *"output is in Temp — draw the UI"*.
 
 ## Promotion path
 

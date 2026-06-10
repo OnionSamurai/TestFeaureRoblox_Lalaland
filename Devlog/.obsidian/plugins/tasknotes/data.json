@@ -543,6 +543,18 @@
       "requestedAt": 1780841070379,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/Polish VFX pipeline.md",
+      "requestedAt": 1781036993168,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
+    },
+    {
+      "taskPath": "TaskNotes/Tasks/Setup Group ID for dev.md",
+      "requestedAt": 1781037009894,
+      "attempts": 0,
+      "lastError": "Google Calendar sync is not ready"
     }
   ],
   "lastSelectedTaskPath": "TaskNotes/Tasks/Camera Sketch.md",

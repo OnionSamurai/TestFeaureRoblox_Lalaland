@@ -71,12 +71,12 @@ Authoritative pasted metrics live in **`tools/studio/Temp/Temp.md`** (scraper ou
 - **Summon name**: separate label in the top band of `SummonBodyUI`, above the bar region.
 - **Active summon**: when **`activeSummonEntityId`** is set **and** it matches **one** of the three resolved slot rows, **other** visible slots use **`BackgroundTransparency = 0.5`** on the HP **track** and **fill** (`dimInactiveSummonHpBars`). If the id matches **no** slot, nothing is dimmed (stale id safe). Active row keeps UI stroke (existing).
 
-**Scraper note:** **`GuiHierarchyScraper_Standalone.luau`** header reminds that party column contains **both** `PlayerBodyUI` and `SummonBodyUI` branches — paste both when syncing React.
+**Scraper note:** default **`sketch`** preset on **`GuiHierarchyScraper_Standalone.luau`** — party column has **both** `PlayerBodyUI` and `SummonBodyUI`; scrape each branch. See **`[[Tooling/Gui-Scrape-Workflow]]`**.
 
 ## Studio ↔ repo (“user = eyes”)
 
 1. **Do not stack** StarterGui scratch **`HP bar`** with runtime **`CardHand`** — disables duplicate overlays during playtests.
-2. **`GuiHierarchyScraper_Standalone.luau`** → **`tools/studio/Temp/Temp.md`**; **`Position_design_1080p` / uniform mapping** documented in **`tools/studio/BattleHud-Layout-1080p.md`**.
+2. **`GuiHierarchyScraper_Standalone.luau`** (`PRESET = "sketch"`) → **`tools/studio/Temp/Temp.md`**; paste math in **`tools/studio/BattleHud-Layout-1080p.md`**.
 3. Paste outer **`Main GUi`** position into **`HUD_MAIN_PARTY_POS_X` / `HUD_MAIN_PARTY_POS_Y`** (`CardHandMaster`).
 
 ## Related
@@ -84,3 +84,4 @@ Authoritative pasted metrics live in **`tools/studio/Temp/Temp.md`** (scraper ou
 - **`[[Sketch/BattleUI/UI]]`** — zone sketch  
 - **`[[Feature/CoreLog/Card-Summon-Battle-Core]]`** — battle lifecycle, snapshot scope  
 - **`tools/studio/BattleHud-Layout-1080p.md`** — scraper workflow  
+- **`[[Tooling/Gui-Scrape-Workflow]]`** — preset guide

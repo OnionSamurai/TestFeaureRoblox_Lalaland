@@ -14,11 +14,11 @@ When you change **`default.project.json`**, update **`production.project.json`**
 
 Do **not** add or sync these entries into `production.project.json`:
 
-- `ReplicatedStorage.DevTools` → `tools/studio/*` (Studio GUI scrape: `GuiHierarchyScraperCore`, `GuiCmd`, `Scrap`, etc.)
+- `ReplicatedStorage.DevTools` (removed from default too — GUI scrape is **`tools/studio/GuiHierarchyScraper_Standalone.luau`** Command Bar paste only)
 - `ServerScriptService.Mocktest` → `src/server_mocktest`
 - `StarterPlayer.StarterPlayerScripts.Mocktest` → `src/client_mocktest`
 
-If your edit to `default.project.json` **only** touches **`DevTools`**, mocktest nodes, or their paths, you do **not** need to change `production.project.json`.
+If your edit to `default.project.json` **only** re-adds **`DevTools`** or mocktest nodes, you do **not** need to change `production.project.json`.
 
 ## What to keep in sync
 

@@ -12,7 +12,7 @@ Runtime: **`HandApp`** mounts **`HudBattleDesignCanvas`** (`REFERENCE_WIDTH`×`R
 - **Live battle UI** is the **`CardHand` ScreenGui** created by `src/client/bootstrap/CardHand.luau` (React `HandApp` / `HandChrome`).
 - A **StarterGui** scratchpad (e.g. **`HP bar` → `Main GUi`**) is fine for layout **only if** it is **`Enabled = false`** (or not under StarterGui) when you press **Play**. Otherwise it clones into **PlayerGui** and draws **on top of** `CardHand` — wrong scale, double HP bars, and “runtime ≠ editor” confusion.
 - **Match `ScreenGui` policy** when interpreting scrapes: shipped `CardHand` uses **`IgnoreGuiInset = true`**, **`ClipToDeviceSafeArea = false`**, and (when supported) **`ScreenInsets = None`**. If your **Studio** scratch uses **`IgnoreGuiInset = false`** / **`CoreUISafeInsets`**, raw **`AbsolutePosition_px`** sits in a **different origin** than runtime’s fullscreen HUD canvas—the party stack will look vertically off even at 1920×1080.
-- **`GuiHierarchyScraper_Standalone`** now emits:
+- **`GuiHierarchyScraper_Standalone.luau`** (Command Bar paste; default **`sketch`**) emits preset-dependent fields. See **`Devlog/Tooling/Gui-Scrape-Workflow.md`**. On **`layout`** / **`full`** presets:
   - **`ScraperRunMeta.GuiInset_viewport_px`** — snapshot **`GuiService:GetGuiInset()`** during the scrape.
   - **`AbsolutePosition_px_netGuiInset`** / **`Position_design_1080p_netGuiInset`** — absolute coords **minus** that inset (then × uniform scale for `*_design_1080p_netGuiInset`).
   Use those for **`Main GUi` vs `HudBattleDesignCanvas`** deltas when aligning to **fullscreen-top-left canvas** semantics.
@@ -22,7 +22,7 @@ Runtime: **`HandApp`** mounts **`HudBattleDesignCanvas`** (`REFERENCE_WIDTH`×`R
 ## Tuning from Studio
 
 1. Set the **Game** view to **1920×1080** when you want scraper **Absolute** pixels to match design space ~1:1.
-2. Select your `ScreenGui` (or any child) and run **`GuiHierarchyScraper_Standalone.luau`** in the Command Bar.
+2. Select the UI **branch** (not necessarily the whole ScreenGui) and run **`GuiHierarchyScraper_Standalone.luau`** in the Command Bar (`PRESET = "sketch"` unless you need `full`).
 3. Paste Output into **`tools/studio/Temp/Temp.md`** (or keep a dedicated dump note).
 4. Copy **`ScraperRunMeta`** lines into your note—they record **viewport** + **GuiInset** used for the dump.
 5. For each `GuiObject` you care about, read:
@@ -47,6 +47,7 @@ Runtime: **`HandApp`** mounts **`HudBattleDesignCanvas`** (`REFERENCE_WIDTH`×`R
 ## Related
 
 - `tools/studio/GuiHierarchyScraper_Standalone.luau`
+- `Devlog/Tooling/Gui-Scrape-Workflow.md`
 - `src/client/ui/CardHand/CardHandMaster.luau`
 - `Devlog/Sketch/BattleUI/UI.md`
 - `Devlog/Sketch/BattleUI/Summoon.canvas` — node chain (Player HP → Summon HP ×3 → Main GUI container note)
