@@ -175,18 +175,6 @@ function startWorldHud()
 	local localPlayer = Players.LocalPlayer
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 
-	do
-		local prevMod = script.Parent:FindFirstChild("CardHandPreview")
-		if prevMod and prevMod:IsA("ModuleScript") then
-			local ok, m = pcall(function()
-				return require(prevMod :: ModuleScript)
-			end)
-			if ok and type(m) == "table" and m.stop then
-				m.stop()
-			end
-		end
-	end
-
 	local orphan = playerGui:FindFirstChild(SCREEN_GUI_NAME)
 	if orphan and orphan:IsA("ScreenGui") then
 		orphan:Destroy()
@@ -242,18 +230,6 @@ function start(encounterMonsterId: string?, enterHint: { [string]: any }?)
 	local hint = enterHint or {}
 	local localPlayer = Players.LocalPlayer
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
-
-	do
-		local prevMod = script.Parent:FindFirstChild("CardHandPreview")
-		if prevMod and prevMod:IsA("ModuleScript") then
-			local ok, m = pcall(function()
-				return require(prevMod :: ModuleScript)
-			end)
-			if ok and type(m) == "table" and m.stop then
-				m.stop()
-			end
-		end
-	end
 
 	if activeJanitor then
 		local sidValue = HandSessionStore.getBattleView().battleSessionId

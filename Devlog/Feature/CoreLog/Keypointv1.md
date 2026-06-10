@@ -138,7 +138,7 @@ The historical row above is for traceability only. Current design (stable id, re
 ### Code components touched
 
 - **Server:** `BattleNetwork.luau`, `BattleSessionMock.luau`, `Remotes/init.luau`
-- **Client battle entry/test:** `BattleModeTest.client.luau`, `bootstrap/CardHand.luau`
+- **Client battle entry/test:** `client_mocktest/battle/BattleModeHarnessMocktest.client.luau` (mocktest), `bootstrap/CardHand.luau` (prod)
 - **Client combat UI/targeting:** `HandSessionStore.luau`, `HandApp.luau`, `MonsterEncounterHost.luau`, `MonsterWorldHud.luau`, `BattleDamageVizClient.luau`
 - **Shared payloads:** `shared/Battle/Types.luau`
 

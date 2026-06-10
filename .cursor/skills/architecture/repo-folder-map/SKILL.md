@@ -24,7 +24,13 @@ disable-model-invocation: true
 | `src/server/` | `ServerScriptService.Server` | Authority, AI, battle session, profile load |
 | `src/client/` | `StarterPlayerScripts.Client` | Input, UI, local VFX playback |
 | `src/shared/` | `ReplicatedStorage.Shared` | Types, pure helpers, view labels — **client-visible** |
-| `src/server_mocktest/` / `src/client_mocktest/` | Dev only | Mocktest wiring (not production) |
+| `src/server_mocktest/` | `ServerScriptService.Mocktest` | Dev-only server harness (`battle/`, `summon/`, `vfx/`) |
+| `src/client_mocktest/` | `StarterPlayerScripts.Mocktest` | Dev-only client harness (`ui/CardHand/`, `battle/`, `summon/`) |
+| `src/shared/Mocktest/` | `ReplicatedStorage.Shared.Mocktest` | Reusable mock blocks (no remotes/policy) |
+
+**Mocktest structure:** `Devlog/Feature/Moocktestlist/Mocktest-Structure.md` · **inventory:** `Devlog/Feature/Moocktestlist/Featurelist.md` · **agent:** `@mocktest-feature-mirror`
+
+**Omitted** from `production.project.json`. Production `src/client/` and `src/server/` must not `require` `*_mocktest` or `Shared.Mocktest`.
 
 ---
 
@@ -69,7 +75,8 @@ src/shared/
   World/                    -- feature workers safe to replicate (IceSlide workers)
   vfx/                      -- VfxManager, orchestrators
   Debug/                    -- DebugLog
-  config/                   -- non-secret policy (LogPolicy)
+  config/                   -- non-secret policy (LogPolicy, MocktestPolicy)
+  Mocktest/                 -- dev blocks only (battle/, summon/); prod must not require
 ```
 
 **Never** put authoritative defs or validation in `shared` — `@shared-vs-server-security`.
@@ -111,3 +118,5 @@ Entry scripts stay flat requires; only folders group.
 | shared vs server security | `@shared-vs-server-security` |
 | New remote handler | `@remote-networking` |
 | Profile / coin persistence | `@data-service-profile` |
+| Mocktest placement / mirror | `@mocktest-feature-mirror` |
+| Mocktest layers & folders | `Devlog/Feature/Moocktestlist/Mocktest-Structure.md` |

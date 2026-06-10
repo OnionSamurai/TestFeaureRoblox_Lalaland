@@ -120,7 +120,17 @@ Use sequential startup only when correctness depends on order.
 
 ## Rojo Mapping Notes
 
-- `ServerScriptService.Server` maps to `src/server`.
-- `StarterPlayer.StarterPlayerScripts.Client` maps to `src/client`.
-- `ReplicatedStorage.Shared` maps to `src/shared`.
-- Keep entry scripts as first-class namespace roots; keep `bootstrap` as child namespace.
+| Repo | Studio (`default.project.json`) |
+|------|----------------------------------|
+| `src/server/` | `ServerScriptService.Server` |
+| `src/client/` | `StarterPlayerScripts.Client` |
+| `src/shared/` | `ReplicatedStorage.Shared` |
+| `src/server_mocktest/` | `ServerScriptService.Mocktest` *(dev only)* |
+| `src/client_mocktest/` | `StarterPlayerScripts.Mocktest` *(dev only)* |
+| `src/shared/Mocktest/` | `ReplicatedStorage.Shared.Mocktest` |
+
+`production.project.json` omits both `Mocktest` Studio folders.
+
+Keep entry scripts as first-class namespace roots; keep `bootstrap` as child namespace.
+
+**Mocktest structure:** `[[Feature/Moocktestlist/Mocktest-Structure]]` · **inventory:** `[[Feature/Moocktestlist/Featurelist]]` · agent `@mocktest-feature-mirror`

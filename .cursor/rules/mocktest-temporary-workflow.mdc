@@ -18,14 +18,16 @@ When the user says **mocktest** (for example: "spawn monster mocktest"), treat i
 ## Layered pipeline (custom behavior + reuse)
 
 1. **`src/shared/Mocktest/`** — Reusable **building blocks** only (parts, layout, tags, pure helpers). No remotes / no `MocktestPolicy` here. Production Rojo still syncs `Shared`; **never** `require` these from shipping `Server/**` or `Client/**` — only from `*_mocktest` / optional dev bridges.
-2. **`src/server_mocktest/` + `src/client_mocktest/`** — **Wiring**: remotes, keys, Janitor, policy gates, `start()`; call into `Shared.Mocktest/*` for heavy lifting.
+2. **`src/server_mocktest/` + `src/client_mocktest/`** — **Wiring**: remotes, keys, Janitor, policy gates, `start()`; sorted in **category subfolders** (`ui/`, `battle/`, `summon/`, `vfx/`); entry scripts at folder root only; call into `Shared.Mocktest/<category>/` for heavy lifting.
 3. **`src/shared/config/MocktestPolicy.luau`** — Global / per-feature allow (`Workspace.Mocktest_*` when dev).
 4. **Production seams** — ally summon ray pick lives in `Client/ui/CardHand/AllyTaggedSummonPickClient.luau` + `SummonVisualSmoother`; not mocktest.
 
-See `src/shared/Mocktest/README.md` for the full split.
+See `src/shared/Mocktest/README.md` for the full split. **Feature mirror (UI / battle / summon / VFX):** `@mocktest-feature-mirror` skill + `Devlog/Feature/Moocktestlist/Featurelist.md`.
+
+**Mirror store parity:** when a mocktest injects fake state into prod UI (`HandSessionPreviewStore` → `HandApp`), alias prod store types and keep `getBattleView()` in sync — see `@mocktest-feature-mirror` § mirror store parity. Prod edits to `HandSessionStore` / `HandApp` battle fields require checking the preview store.
 
 ## Guardrails
 
 - Do not silently convert mocktest code into permanent systems without user confirmation.
 - Do not keep stale temporary scripts after the user requests cleanup/removal.
-- Always update `Feature/Mocktest/Featurelist.md` whenever mocktests are added, modified, removed, or converted; keep entries short but trackable.
+- Always update `Devlog/Feature/Moocktestlist/Featurelist.md` (correct category section) whenever mocktests are added, modified, removed, or converted; keep entries short but trackable.

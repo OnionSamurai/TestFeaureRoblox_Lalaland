@@ -1,73 +1,29 @@
 --!strict
 --[[
-	Isolated in-memory battle view for **CardHand UI preview only**.
+	Isolated in-memory battle view for **CardHand UI preview mocktest only** (`client_mocktest/`).
 	Does not receive `BattleStateUpdated`; does not touch server remotes.
-	Reuses the same `BattleView` shape as `HandSessionStore` for `HandApp`.
+
+	Types alias `HandSessionStore` — do not duplicate `BattleView` (see @mocktest-feature-mirror
+	mirror-store parity). Loaded after `PlayerScripts.Client` (CardHandUiPreviewBoot defers require).
 ]]
 
 local Players = game:GetService("Players")
 
-export type CardEntry = {
-	id: string,
-	defId: string,
-	label: string,
-	cost: number,
-	targetMode: string?,
-}
+local HandSessionStore = require(
+	Players.LocalPlayer:WaitForChild("PlayerScripts")
+		:WaitForChild("Client")
+		:WaitForChild("ui")
+		:WaitForChild("CardHand")
+		:WaitForChild("HandSessionStore")
+)
 
-export type WheelEntry = {
-	generatorId: string,
-	label: string,
-	progress01: number,
-	ready: boolean,
-}
-
-export type MonsterPreviewView = {
-	battleTargetId: string,
-	displayName: string,
-	monsterId: string,
-	hpCurrent: number,
-	hpMax: number,
-	shieldCurrent: number,
-	shieldMax: number,
-	actionCooldownSec: number,
-	nextActionServerTime: number,
-}
-
-export type RewardPreviewView = {
-	goldGainMul: number,
-	expGainMul: number,
-}
-
-export type SpellCooldownView = {
-	spellId: string,
-	cooldownEndsAtServerTime: number,
-}
-
-export type BattleView = {
-	battleSessionId: string?,
-	ownerKind: "player" | "party"?,
-	ownerId: string?,
-	cards: { CardEntry },
-	handMax: number,
-	seq: number,
-	drawWaveEpoch: number,
-	cardSoloIntroSerial: { [string]: number },
-	energyCurrent: number,
-	energyMax: number,
-	nextEnergyServerTime: number,
-	regenPeriod: number,
-	wheels: { WheelEntry },
-	enemies: { MonsterPreviewView },
-	enemyByTargetId: { [string]: MonsterPreviewView },
-	monsterPreview: MonsterPreviewView?,
-	rewardPreview: RewardPreviewView?,
-	spellCooldowns: { SpellCooldownView }?,
-	playerHpCurrent: number,
-	playerHpMax: number,
-	allyUserIds: { number },
-	allyUserIdSet: { [number]: boolean },
-}
+export type CardEntry = HandSessionStore.CardEntry
+export type WheelEntry = HandSessionStore.WheelEntry
+export type MonsterPreviewView = HandSessionStore.MonsterPreviewView
+export type RewardPreviewView = HandSessionStore.RewardPreviewView
+export type SpellCooldownView = HandSessionStore.SpellCooldownView
+export type SummonPreviewView = HandSessionStore.SummonPreviewView
+export type BattleView = HandSessionStore.BattleView
 
 type Listener = () -> ()
 
@@ -92,6 +48,16 @@ local playerHpCurrent = 100
 local playerHpMax = 100
 local allyUserIds: { number } = {}
 local allyUserIdSet: { [number]: boolean } = {}
+local summons: { SummonPreviewView } = {}
+local summonByEntityId: { [string]: SummonPreviewView } = {}
+local summonHealIdSet: { [string]: boolean } = {}
+local rosterSummonDefIds: { string } = {}
+local activeSummonEntityId: string? = nil
+local benchSummonEntityIds: { string } = {}
+local switchCooldownRemaining = 0
+local switchEnergyCost = 1
+local switchCooldownBypassPending = false
+local summonSwitchSeq = 0
 local cardSoloIntroSerial: { [string]: number } = {}
 local openingDeckIntroPending = true
 
@@ -139,6 +105,16 @@ local function getBattleView(): BattleView
 		playerHpMax = playerHpMax,
 		allyUserIds = allyUserIds,
 		allyUserIdSet = allyUserIdSet,
+		summons = summons,
+		summonByEntityId = summonByEntityId,
+		summonHealIdSet = summonHealIdSet,
+		rosterSummonDefIds = rosterSummonDefIds,
+		activeSummonEntityId = activeSummonEntityId,
+		benchSummonEntityIds = benchSummonEntityIds,
+		switchCooldownRemaining = switchCooldownRemaining,
+		switchEnergyCost = switchEnergyCost,
+		switchCooldownBypassPending = switchCooldownBypassPending,
+		summonSwitchSeq = summonSwitchSeq,
 	}
 end
 
@@ -173,6 +149,16 @@ local function resetBattle()
 	spellCooldowns = nil
 	allyUserIds = {}
 	allyUserIdSet = {}
+	summons = {}
+	summonByEntityId = {}
+	summonHealIdSet = {}
+	rosterSummonDefIds = {}
+	activeSummonEntityId = nil
+	benchSummonEntityIds = {}
+	switchCooldownRemaining = 0
+	switchEnergyCost = 1
+	switchCooldownBypassPending = false
+	summonSwitchSeq = 0
 	cardSoloIntroSerial = {}
 	openingDeckIntroPending = true
 	notify()
@@ -187,6 +173,7 @@ local function cloneCards(src: { CardEntry }): { CardEntry }
 			label = e.label,
 			cost = e.cost,
 			targetMode = e.targetMode,
+			sourceGeneratorId = e.sourceGeneratorId,
 		}
 	end
 	return out
@@ -226,7 +213,33 @@ local function cloneEnemies(src: { MonsterPreviewView }): ({ MonsterPreviewView 
 	return nextEnemies, nextById
 end
 
---- Replace all preview store fields from a full `BattleView` (e.g. built in `CardHandPreview`).
+local function cloneSummons(
+	src: { SummonPreviewView },
+	allySet: { [number]: boolean }
+): ({ SummonPreviewView }, { [string]: SummonPreviewView }, { [string]: boolean })
+	local nextSummons = table.create(#src)
+	local nextById: { [string]: SummonPreviewView } = {}
+	local healSet: { [string]: boolean } = {}
+	local myUid = Players.LocalPlayer.UserId
+	for i, s in src do
+		local row: SummonPreviewView = {
+			summonEntityId = s.summonEntityId,
+			ownerUserId = s.ownerUserId,
+			summonDefId = s.summonDefId,
+			label = s.label,
+			hpCurrent = s.hpCurrent,
+			hpMax = s.hpMax,
+			innateAbilityId = s.innateAbilityId,
+		}
+		nextSummons[i] = row
+		nextById[row.summonEntityId] = row
+		if row.ownerUserId == myUid or allySet[row.ownerUserId] == true then
+			healSet[row.summonEntityId] = true
+		end
+	end
+	return nextSummons, nextById, healSet
+end
+
 local function applyFullBattleView(view: BattleView)
 	battleSessionId = view.battleSessionId
 	ownerKind = view.ownerKind
@@ -277,6 +290,19 @@ local function applyFullBattleView(view: BattleView)
 	end
 	allyUserIds = nextAlly
 	allyUserIdSet = nextSet
+
+	local ns, nb2, healSet = cloneSummons(view.summons, nextSet)
+	summons = ns
+	summonByEntityId = nb2
+	summonHealIdSet = healSet
+	rosterSummonDefIds = table.clone(view.rosterSummonDefIds)
+	activeSummonEntityId = view.activeSummonEntityId
+	benchSummonEntityIds = table.clone(view.benchSummonEntityIds)
+	switchCooldownRemaining = math.max(0, view.switchCooldownRemaining)
+	switchEnergyCost = math.max(0, view.switchEnergyCost)
+	switchCooldownBypassPending = view.switchCooldownBypassPending
+	summonSwitchSeq = math.max(0, view.summonSwitchSeq)
+
 	local sm: { [string]: number } = {}
 	for k, v in view.cardSoloIntroSerial do
 		sm[k] = v
@@ -292,14 +318,41 @@ return {
 	resetBattle = resetBattle,
 	applyFullBattleView = applyFullBattleView,
 	bumpSoloIntroFor = bumpSoloIntroFor,
-	--- Default preview snapshot; `drawWaveEpoch = 1` so opening deal anim runs.
 	defaultPreviewBattleView = function(): BattleView
 		local uid = Players.LocalPlayer.UserId
 		local previewCards: { CardEntry } = {
-			{ id = "preview_card_1", defId = "preview", label = "Heal Pulse", cost = 1, targetMode = "ally|self" },
-			{ id = "preview_card_2", defId = "preview", label = "Arc Bolt", cost = 2, targetMode = "enemy" },
-			{ id = "preview_card_3", defId = "preview", label = "Guard Sigil", cost = 1, targetMode = "self" },
-			{ id = "preview_card_4", defId = "preview", label = "Meteor Drop", cost = 3, targetMode = "enemy|free" },
+			{
+				id = "preview_card_1",
+				defId = "preview",
+				label = "Heal Pulse",
+				cost = 1,
+				targetMode = "ally|self",
+				sourceGeneratorId = "pool_character",
+			},
+			{
+				id = "preview_card_2",
+				defId = "preview",
+				label = "Arc Bolt",
+				cost = 2,
+				targetMode = "enemy",
+				sourceGeneratorId = "pool_character",
+			},
+			{
+				id = "preview_card_3",
+				defId = "preview",
+				label = "Guard Sigil",
+				cost = 1,
+				targetMode = "self",
+				sourceGeneratorId = "pool_character",
+			},
+			{
+				id = "preview_card_4",
+				defId = "preview",
+				label = "Meteor Drop",
+				cost = 3,
+				targetMode = "enemy|free",
+				sourceGeneratorId = "pool_pet",
+			},
 		}
 		local previewEnemy: MonsterPreviewView = {
 			battleTargetId = "preview_enemy_1",
@@ -313,6 +366,16 @@ return {
 			nextActionServerTime = 0,
 		}
 		local byId: { [string]: MonsterPreviewView } = { [previewEnemy.battleTargetId] = previewEnemy }
+		local previewSummon: SummonPreviewView = {
+			summonEntityId = "preview_summon_1",
+			ownerUserId = uid,
+			summonDefId = "preview_pet",
+			label = "Flame Cub",
+			hpCurrent = 45,
+			hpMax = 60,
+			innateAbilityId = "spell_claw_strike",
+		}
+		local summonById: { [string]: SummonPreviewView } = { [previewSummon.summonEntityId] = previewSummon }
 		return {
 			battleSessionId = "ui_preview_session",
 			ownerKind = "player",
@@ -341,6 +404,16 @@ return {
 			playerHpMax = 100,
 			allyUserIds = { uid },
 			allyUserIdSet = { [uid] = true },
+			summons = { previewSummon },
+			summonByEntityId = summonById,
+			summonHealIdSet = { [previewSummon.summonEntityId] = true },
+			rosterSummonDefIds = { "preview_pet" },
+			activeSummonEntityId = previewSummon.summonEntityId,
+			benchSummonEntityIds = {},
+			switchCooldownRemaining = 0,
+			switchEnergyCost = 1,
+			switchCooldownBypassPending = false,
+			summonSwitchSeq = 0,
 		}
 	end,
 }

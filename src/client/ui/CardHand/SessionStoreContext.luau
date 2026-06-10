@@ -1,7 +1,7 @@
 --!strict
 --[[
-	React context so `HandApp` reads battle state from either `HandSessionStore` (production)
-	or `HandSessionPreviewStore` (isolated UI dev). Default = production store.
+	React context for `HandApp` battle state. Default = production `HandSessionStore`.
+	Mocktest UI preview supplies its own `Provider` value from `client_mocktest/`.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

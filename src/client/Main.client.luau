@@ -12,7 +12,6 @@ local IceSlideBootstrap = require(
 	bootstrap:WaitForChild("World"):WaitForChild("Environmment"):WaitForChild("IceSlide")
 )
 local CardHandBootstrap = require(bootstrap:WaitForChild("CardHand"))
-local CardHandPreviewBootstrap = require(bootstrap:WaitForChild("CardHandPreview"))
 local SummonVisualSmoother = require(bootstrap:WaitForChild("SummonVisualSmoother"))
 local SummonSwitchInput = require(bootstrap:WaitForChild("SummonSwitchInput"))
 local BattleSkillVfxClient = require(
@@ -25,7 +24,7 @@ local BattleCharacterFaceMonster = require(
 	script.Parent:WaitForChild("ui"):WaitForChild("CardHand"):WaitForChild("BattleCharacterFaceMonster")
 )
 -- Party HP plate mounts on join via `CardHand.startWorldHud()`; full hand + battle overlays use `CardHand.start(...)`.
--- Isolated hand UI dev: toggle in `bootstrap/CardHandPreview.luau` (`ENABLE_CARD_HAND_PREVIEW_AUTOSTART`).
+-- Isolated hand UI dev: `StarterPlayerScripts.Mocktest.ui.CardHand` (`MocktestEntry.client.luau`).
 
 local function spawnAll(modules: { any })
 	for _, module in ipairs(modules) do
@@ -52,7 +51,6 @@ local function startUI()
 		InventoryUIBootstrap,
 		SummonRosterUIBootstrap,
 	})
-	CardHandPreviewBootstrap.autostartIfEnabled()
 	task.defer(function()
 		CardHandBootstrap.startWorldHud()
 	end)

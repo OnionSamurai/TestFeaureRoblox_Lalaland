@@ -1,24 +1,28 @@
 --[[
-	Client battle-mode harness (dev):
+	Client battle-mode harness (mocktest / dev Rojo only):
 	- Tagged world objects with **"battleradius"** or legacy **"battle"** create a zone enter proximity prompt (Scout).
 	- Tagged world objects with "battleE" create an exit prompt.
 
-	The old top-right "Engage Battle" test button was removed; engage UI will move to
-	real flow: server `BattleradiusProximityBattleStarter` + `BattleradiusProximityBattleConfig`
-	(spawn + race + session); mock pillars use `BattleRadiusSpawnMocktest` only.
+	Real flow: server `BattleradiusProximityBattleStarter` + `BattleradiusProximityBattleConfig`.
+	Mock pillars use `BattleRadiusSpawnMocktest` only.
 
-	Encounter anchor vs zone tagging (studio / Rojo):
-	- Tag the pillar with **"battleradius"** or **"battle"** (server registers both).
-	- Set attribute **ZoneId** to your zone catalog id or logical `zoneId` string
-	  (see `src/server/Data/Battle/Zone/` + `TotemRegistry.readZoneDefFromTagged`).
-	There is no separate CollectionService tag for "zone"; zone = data keyed off `ZoneId`.
+	Disable: Workspace `Mocktest_BattleModeHarness` = false (`MocktestPolicy`).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local bootstrap = script.Parent:WaitForChild("bootstrap")
-local CardHandBootstrap = require(bootstrap:WaitForChild("CardHand"))
+local MocktestPolicy =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
+
+if not MocktestPolicy.enabled() or not MocktestPolicy.featureEnabled(MocktestPolicy.Features.BattleModeHarness) then
+	return
+end
+
+local mocktestRoot = script.Parent.Parent
+local clientRoot = mocktestRoot.Parent:WaitForChild("Client")
+local CardHandBootstrap = require(clientRoot:WaitForChild("bootstrap"):WaitForChild("CardHand"))
 
 local localPlayer = Players.LocalPlayer
 

@@ -11,7 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Janitor = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("janitor"))
 local MocktestPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
 local MocktestBattleRadiusMarkers = require(
-	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mocktest"):WaitForChild("MocktestBattleRadiusMarkers")
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mocktest"):WaitForChild("battle"):WaitForChild("MocktestBattleRadiusMarkers")
 )
 
 local REMOTE_NAME = "BattleRadiusSpawnMocktest"

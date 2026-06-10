@@ -29,9 +29,14 @@ Index: **`[[Feature/Game-Features-Package-Map]]`**
 > [[Tooling/package-docs/janitor]] · index: [[Tooling/package-docs/PACKAGES_OVERVIEW]]
 # Mocktest inventory
 
-Reference list of **mocktest inputs**, **temporary mocktest scripts**, **environment policy**, and **supporting code paths** so we can find them later. Last updated: **2026-04-18** (ally-tag mocktest isolated; production **battle summon** unit is separate — see [Card-Summon-Battle-Core.md §2.6](Card-Summon-Battle-Core.md)).
+Reference list of **mocktest inputs**, **environment policy**, and **supporting code paths**.
 
-To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMocktest`, `battleradius`, `AllyTaggedSummonPickClient`.
+> [!tip] Current script paths
+> Mocktests now live in **category subfolders** (`ui/CardHand/`, `battle/`, `summon/`, `vfx/`). For layout and conventions, use **`[[Feature/Moocktestlist/Mocktest-Structure]]`**; for script paths, **`[[Feature/Moocktestlist/Featurelist]]`**. This note keeps policy and wiring detail.
+
+Last updated: **2026-06-10** (category folder layout; CardHand preview mirror-store parity — see `[[Feature/Moocktestlist/Mocktest-Structure#Mirror store parity]]`; ally-tag isolated — see [Card-Summon-Battle-Core.md §2.6](Card-Summon-Battle-Core.md)).
+
+To refresh: `Devlog/Feature/Moocktestlist/Featurelist.md` · grep `mocktest`, `Mocktest`, `BattleRadiusSpawnMocktest`.
 
 ---
 
@@ -48,8 +53,8 @@ To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMockte
 
 **Wired callers**
 
-- `src/server_mocktest/BattleRadiusSpawnMocktest.luau` — ignores `BattleRadiusSpawnMocktest` remote when disabled (only synced in dev Rojo profile).
-- `src/client_mocktest/BattleRadiusSpawnMocktest.client.luau` — script exits immediately when disabled (no `G` listener).
+- `src/server_mocktest/battle/BattleRadiusSpawnMocktest.luau` — ignores `BattleRadiusSpawnMocktest` remote when disabled (only synced in dev Rojo profile).
+- `src/client_mocktest/battle/BattleRadiusSpawnMocktest.client.luau` — script exits immediately when disabled (no `G` listener).
 
 **Production live place**
 
@@ -72,8 +77,9 @@ To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMockte
 
 **Folders (`*_mocktest`)**
 
-- `src/client_mocktest/` — client-only mocktest scripts (battle-radius spawn input, summon switch, highlight hover, …).
-- `src/server_mocktest/` — server-only mocktest (`MocktestEntry.server.luau` starts what must run at boot; other modules may be loaded lazily).
+- `src/client_mocktest/` — `ui/CardHand/`, `battle/`, `summon/` (self-boot `*.client.luau` + `*Boot.client.luau`).
+- `src/server_mocktest/` — `battle/`, `summon/`, `vfx/` (`MocktestEntry.server.luau` + `*Boot.server.luau` where needed).
+- `src/shared/Mocktest/` — `battle/`, `summon/` reusable blocks.
 
 **Production main tree (no mocktest payload fields)**
 
@@ -89,13 +95,15 @@ To refresh: search the repo for `mocktest`, `Mocktest`, `BattleRadiusSpawnMockte
 
 | Item | Path | Behavior |
 |------|------|----------|
-| Client input | `src/client_mocktest/BattleRadiusSpawnMocktest.client.luau` | **Key `G`** (skipped if `gameProcessedEvent`) fires `ReplicatedStorage.BattleRadiusSpawnMocktest`. Cooldown **0.35s**. Janitor on `InputBegan`. |
-| Server utility | `src/server_mocktest/BattleRadiusSpawnMocktest.luau` | On `BattleRadiusSpawnMocktest`: clears that player’s prior markers; spawns **6** neon cylinders in a **radius 14** ring at HRP; parent `Workspace.MocktestBattleRadiusMarkers`; **CollectionService** tag **`battleradius`**; attributes `ZoneId` (`zone_forest_1`), `MocktestBattleRadius`, `MocktestOwnerUserId`. Cleanup on `PlayerRemoving`. |
+| Client input | `src/client_mocktest/battle/BattleRadiusSpawnMocktest.client.luau` | **Key `G`** (skipped if `gameProcessedEvent`) fires `ReplicatedStorage.BattleRadiusSpawnMocktest`. Cooldown **0.35s**. Janitor on `InputBegan`. |
+| Server utility | `src/server_mocktest/battle/BattleRadiusSpawnMocktest.luau` | On `BattleRadiusSpawnMocktest`: clears that player’s prior markers; spawns **6** neon cylinders in a **radius 14** ring at HRP; parent `Workspace.MocktestBattleRadiusMarkers`; **CollectionService** tag **`battleradius`**; attributes `ZoneId` (`zone_forest_1`), `MocktestBattleRadius`, `MocktestOwnerUserId`. Cleanup on `PlayerRemoving`. |
 
 ### Wiring (battle-radius mocktest)
 
 - `src/server/Remotes/init.luau` — `ensureRemote("BattleRadiusSpawnMocktest", "RemoteEvent")`
-- `src/server_mocktest/MocktestEntry.server.luau` — `require` + `BattleRadiusSpawnMocktest.start()` (+ proximity mocktest) (dev Rojo only)
+- `src/server_mocktest/MocktestEntry.server.luau` — `BattleRadiusSpawnMocktest.start()` when enabled (dev Rojo only)
+- `src/server_mocktest/battle/MockKillActiveSummonSwitchBoot.server.luau` — self-boot kill-switch (dev Rojo only)
+- `src/client_mocktest/battle/BattleModeHarnessMocktest.client.luau` — replaces former `src/client/BattleModeTest.client.luau` (removed from prod tree)
 
 ---
 

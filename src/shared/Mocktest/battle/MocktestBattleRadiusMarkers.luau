@@ -4,7 +4,7 @@
 
 	**Ownership split**
 	- **This module:** pure geometry + tags + attributes on instances (no remotes, no Players loop).
-	- **`src/server_mocktest/*`:** remotes, `MocktestPolicy`, per-player cleanup, when to call this.
+	- **`src/server_mocktest/battle/*`:** remotes, `MocktestPolicy`, per-player cleanup, when to call this.
 
 	Production builds still sync `ReplicatedStorage.Shared` — **do not** `require` this from `Server/**` or
 	`Client/**` production features; only mocktest / dev wiring may depend on it.

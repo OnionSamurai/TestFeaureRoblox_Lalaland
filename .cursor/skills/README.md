@@ -4,7 +4,7 @@ All project skills live under **`.cursor/skills/`**, grouped by category. Invoke
 
 ## Architecture
 
-Cross-cutting system design — boundaries, placement, networking, persistence.
+Cross-cutting system design — boundaries, placement, networking, persistence. **Mocktest layout:** `Devlog/Feature/Moocktestlist/Mocktest-Structure.md`.
 
 | Skill | Path |
 |-------|------|
@@ -27,8 +27,11 @@ Game mechanics and product-facing systems — battle, VFX, assets, UI, balance.
 | `vfx-orchestrator-wiring` | `features/vfx-orchestrator-wiring/SKILL.md` |
 | `asset-batch-assignment` | `features/asset-batch-assignment/SKILL.md` |
 | `roblox-hud-1080p` | `features/roblox-hud-1080p/SKILL.md` |
+| `studio-scrape-to-ui` | `features/studio-scrape-to-ui/SKILL.md` |
 | `game-balance-design-factory` | `features/game-balance-design-factory/SKILL.md` |
 | `maximum-simplicity` | `features/maximum-simplicity/SKILL.md` |
+| `mocktest-feature-mirror` | `features/mocktest-feature-mirror/SKILL.md` |
+| `input-collision-check` | `features/input-collision-check/SKILL.md` |
 
 ## Coding practice
 
@@ -36,6 +39,7 @@ Repo conventions — packages, tests, logging, doc sync.
 
 | Skill | Path |
 |-------|------|
+| `code-review` | `coding-practice/code-review/SKILL.md` |
 | `package-docs` | `coding-practice/package-docs/SKILL.md` |
 | `testez-spec` | `coding-practice/testez-spec/SKILL.md` |
 | `sensitive-debug-triage` | `coding-practice/sensitive-debug-triage/SKILL.md` |
@@ -64,6 +68,7 @@ Conversation modes — clarify, explain code, refine ideas (not implementation).
 | `explain-code` | `assistant/explain-code/SKILL.md` |
 | `idea-refiner` | `assistant/idea-refiner/SKILL.md` |
 | `idea-tradeoff` | `assistant/idea-tradeoff/SKILL.md` |
+| `update-skills` | `assistant/update-skills/SKILL.md` |
 
 ## Adding a skill
 

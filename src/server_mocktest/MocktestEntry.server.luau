@@ -10,19 +10,42 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MocktestPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
-local BattleRadiusSpawnMocktest = require(script.Parent:WaitForChild("BattleRadiusSpawnMocktest"))
-local MockSummonPickupMocktest = require(script.Parent:WaitForChild("MockSummonPickupMocktest"))
-local MockKillActiveSummonSwitchMocktest =
-	require(script.Parent:WaitForChild("MockKillActiveSummonSwitchMocktest"))
+
+if not MocktestPolicy.enabled() then
+	return
+end
+
+local function safeRequire(label: string, moduleScript: ModuleScript): any?
+	local ok, mod = pcall(require, moduleScript)
+	if not ok then
+		warn(("[MocktestEntry.server] require %s failed: %s"):format(label, tostring(mod)))
+		return nil
+	end
+	return mod
+end
+
+local BattleRadiusSpawnMocktest = safeRequire(
+	"BattleRadiusSpawnMocktest",
+	script.Parent:WaitForChild("battle"):WaitForChild("BattleRadiusSpawnMocktest") :: ModuleScript
+)
+-- ActiveSummonKillSwitch self-boots via `battle/MockKillActiveSummonSwitchBoot.server.luau`.
+
+local function safeStart(label: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		warn(("[MocktestEntry.server] %s failed to start: %s"):format(label, tostring(err)))
+	end
+end
 
 if MocktestPolicy.featureEnabled(MocktestPolicy.Features.BattleRadiusSpawn) then
-	BattleRadiusSpawnMocktest.start()
+	if BattleRadiusSpawnMocktest then
+		safeStart("BattleRadiusSpawn", function()
+			BattleRadiusSpawnMocktest.start()
+		end)
+	end
+else
+	print("[MocktestEntry.server] BattleRadiusSpawn OFF — Workspace Mocktest_BattleRadiusSpawn = false")
 end
 
-if MocktestPolicy.featureEnabled(MocktestPolicy.Features.SummonMockPickup) then
-	MockSummonPickupMocktest.start()
-end
-
-if MocktestPolicy.featureEnabled(MocktestPolicy.Features.ActiveSummonKillSwitch) then
-	MockKillActiveSummonSwitchMocktest.start()
-end
+-- Summon pickup self-boots via `summon/MockSummonPickupBoot.server.luau`.
+-- ActiveSummonKillSwitch self-boots via `battle/MockKillActiveSummonSwitchBoot.server.luau`.

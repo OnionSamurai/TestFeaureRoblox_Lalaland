@@ -15,19 +15,75 @@ related:
 ---
 # Mocktest feature list
 
-Short index of active mocktests. Update this file when mocktests are added, modified, removed, or converted.
+Index by **main feature mirror** and **on-disk folder**. Update when mocktests change.
 
-| Name                                  | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Battle-radius marker spawn            | **Wiring:** `src/client_mocktest/BattleRadiusSpawnMocktest.client.luau`, `src/server_mocktest/BattleRadiusSpawnMocktest.luau`, `MocktestEntry`. **Shared block:** `src/shared/Mocktest/MocktestBattleRadiusMarkers.luau` — remote `BattleRadiusSpawnMocktest`, tag **`battleradius`**, attr **`MocktestBattleRadius`** (prod place **omits** `server_mocktest`; proximity battle **skips** these)                                                   |
-| Summon + ally-tag hover highlight     | `src/client_mocktest/SummonHighlightHoverMocktest.client.luau` — **H**; pierce ray → first **`summon`** (ghost if any) or **`ally`** → one green `Highlight`; NOTE: Transparency vs Highlight in file header                                                                                                                                                                                                                                        |
-| Summon switch input                   | **Converted to main feature:** `src/client/bootstrap/SummonSwitchInput.luau` (started by `src/client/Main.client.luau`) — **F** / **1–3** via `BattleSwitchSummon` — battle uses bench/entity routing + cooldown guard, OOB uses summon def ids                                                                                                                                                                                                     |
-| Summon switch debug listener (client) | `src/client_mocktest/SummonSwitchDebugClientMocktest.client.luau` — listens to `BattleDebugEvent` and logs only `summon_switch_applied` / `summon_switch_rejected` via central `DebugLog` (`scope: SummonSwitchDebugClient`); gated by `Mocktest_SummonSwitchDebugClient`                                                                                                                                                                           |
-| Damage number key preview (client)    | `src/client_mocktest/DamageNumberKeysMocktest.client.luau` — **Z** normal damage, **X** critical damage, **C** coin value on local character; gated by `Mocktest_DamageNumberKeys`. **Requires `default.project.json`** (or any Rojo tree that includes `StarterPlayerScripts.Mocktest`); **`production.project.json` omits client mocktests** so the script never loads. Hotkeys skip `gameProcessedEvent` but not a focused **TextBox** (typing). |
-| Summon mock pickup (`mocksummon`)     | **`src/server_mocktest/MockSummonPickupMocktest.luau`** (+ `MocktestEntry`), **`src/shared/Mocktest/MockSummonPartKeys.luau`** — tag **`mocksummon`**; attribute **`Summon` = `A`/`B`/`C` or `1`/`2`/`3`** → **`summon_starter_fox` / `summon_ice_sprite` / `summon_stone_wisp`**; legacy truthy **`SummonA`/`B`/`C`** still OK; **`ProximityPrompt`** `SummonPickupPrompt` + **`Triggered`**; gated by **`Mocktest_SummonMockPickup`**             |
-| Active summon KO + auto-promote (K)   | **`src/client_mocktest/MockKillActiveSummonSwitchMocktest.client.luau`**, **`src/server_mocktest/MockKillActiveSummonSwitchMocktest.luau`** (+ `MocktestEntry`) — remote **`MocktestKillActiveSummonSwitch`**; **K** in battle sets active summon HP to 0 and runs **`recoverActiveSummonIfDeadAfterDamage`** (real death-promote + profile mirror); gated by **`Mocktest_ActiveSummonKillSwitch`** |
-| Ally summon ray pick (production)     | `src/client/ui/CardHand/AllyTaggedSummonPickClient.luau` + `SummonVisualSmoother` (`ally` tag on local smooth display); server via `TargetResolver` + `summonEntityId` in payload                                                                                                                                                                                                                                                                   |
-| VFXset emit command (Studio mocktest) | `src/server_mocktest/VfxOrchestratorCommands.luau` — Command Bar helper `emitSelectedVfxSet()`; selects ancestors tagged **`VFXset`** and triggers `TaggedVfxOrchestrator.play` via temporary tag (runtime-equivalent emit path); not included in `production.project.json`                                                                                                                                                                         |
-| Mocktest policy                       | `src/shared/config/MocktestPolicy.luau` — `enabled()` (place + Studio); **`featureEnabled(key)`** via Workspace `Mocktest_<key>` (`SummonSwitchDebugClient`, `SummonHighlightHover`, `BattleRadiusSpawn`, `DamageNumberKeys`, `SummonMockPickup`, `ActiveSummonKillSwitch`)                                                                                                                                                                          |
+**Structure:** `[[Feature/Moocktestlist/Mocktest-Structure]]` · **READMEs:** `src/client_mocktest/README.md` · `src/server_mocktest/README.md` · `src/shared/Mocktest/README.md`  
+**Agent skill:** `@mocktest-feature-mirror`
 
-**Production:** battleradius proximity → battle session: `src/shared/config/BattleradiusProximityBattleConfig.luau`, `src/server/Battle/BattleradiusProximityBattleStarter.luau`, remotes `BattleradiusProximityRaceResult` / `BattleradiusProximityWinnerBattle`.
+---
+
+## Bootstrap & policy (root only)
+
+| Name | Path |
+|------|------|
+| Client mocktest entry | `src/client_mocktest/MocktestEntry.client.luau` |
+| Server mocktest entry | `src/server_mocktest/MocktestEntry.server.luau` |
+| Mocktest policy | `src/shared/config/MocktestPolicy.luau` |
+
+---
+
+## UI — CardHand (`client_mocktest/ui/CardHand/`)
+
+| Name | Path | Policy |
+|------|------|--------|
+| CardHand UI preview | `CardHandUiPreviewMocktest.luau` + `CardHandUiPreviewBoot.client.luau` — **L** toggles on/off; debug scope `CardHandUiPreview` / `CardHandUiPreviewBoot` | `CardHandUiPreview` |
+| Preview store | `HandSessionPreviewStore.luau` — types alias `HandSessionStore`; parity: `[[Feature/Moocktestlist/Mocktest-Structure#Mirror store parity]]` | (with preview) |
+
+**Mirrors:** `HandApp`, `HandSessionStore`, `bootstrap/CardHand`.
+
+---
+
+## Battle (`client_mocktest/battle/`, `server_mocktest/battle/`, `shared/Mocktest/battle/`)
+
+| Name | Path | Policy |
+|------|------|--------|
+| Proximity harness | `client_mocktest/battle/BattleModeHarnessMocktest.client.luau` | `BattleModeHarness` |
+| Radius spawn (client) | `client_mocktest/battle/BattleRadiusSpawnMocktest.client.luau` | `BattleRadiusSpawn` |
+| Radius spawn (server) | `server_mocktest/battle/BattleRadiusSpawnMocktest.luau` | `BattleRadiusSpawn` |
+| Radius markers (shared) | `shared/Mocktest/battle/MocktestBattleRadiusMarkers.luau` | — |
+| Damage number keys | `client_mocktest/battle/DamageNumberKeysMocktest.client.luau` | `DamageNumberKeys` |
+| Active summon KO (client) | `client_mocktest/battle/MockKillActiveSummonSwitchMocktest.client.luau` | `ActiveSummonKillSwitch` |
+| Active summon KO (server) | `MockKillActiveSummonSwitchMocktest.luau` + `MockKillActiveSummonSwitchBoot.server.luau` | `ActiveSummonKillSwitch` |
+
+**Prod battle entry:** `BattleradiusProximityBattleConfig`, `BattleradiusProximityBattleStarter`.
+
+---
+
+## Summon (`client_mocktest/summon/`, `server_mocktest/summon/`, `shared/Mocktest/summon/`)
+
+| Name | Path | Policy |
+|------|------|--------|
+| Switch input | **Promoted:** `src/client/bootstrap/SummonSwitchInput.luau` | — |
+| Switch debug logs | `client_mocktest/summon/SummonSwitchDebugClientMocktest.client.luau` | `SummonSwitchDebugClient` |
+| Mock pickup (server) | `MockSummonPickupMocktest.luau` + `MockSummonPickupBoot.server.luau` | `SummonMockPickup` |
+| Pickup keys (shared) | `shared/Mocktest/summon/MockSummonPartKeys.luau` | — |
+| Hover highlight | `client_mocktest/summon/SummonHighlightHoverMocktest.client.luau` | `SummonHighlightHover` |
+| Ally ray pick | **Prod seam:** `AllyTaggedSummonPickClient` + `SummonVisualSmoother` | — |
+
+---
+
+## VFX (`server_mocktest/vfx/`)
+
+| Name | Path |
+|------|------|
+| VFXset emit command | `server_mocktest/vfx/VfxOrchestratorCommands.luau` |
+
+**Mirrors:** `TaggedVfxOrchestrator`. Command Bar: `require(game.ServerScriptService.Mocktest.vfx.VfxOrchestratorCommands)`.
+
+---
+
+## Profile / mock data (not `*_mocktest`)
+
+| Name | Path |
+|------|------|
+| Mock profile scenarios | `src/server/config/MockProfile/` |

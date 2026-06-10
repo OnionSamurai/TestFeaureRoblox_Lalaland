@@ -10,18 +10,34 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Janitor = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("janitor"))
-local MocktestPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("MocktestPolicy"))
-local ServerRoot = script.Parent.Parent:WaitForChild("Server")
-local ProximityBattleBridge = require(ServerRoot:WaitForChild("Battle"):WaitForChild("ProximityBattleBridge"))
-local SummonWorldVisuals = require(ServerRoot:WaitForChild("Battle"):WaitForChild("SummonWorldVisuals"))
 
 local REMOTE_NAME = "MocktestKillActiveSummonSwitch"
 local COOLDOWN_SEC = 0.35
 
 local lastAtByPlayer: { [Player]: number } = {}
+
+type BattleDeps = {
+	ProximityBattleBridge: any,
+	SummonWorldVisuals: any,
+}
+
+local battleDeps: BattleDeps? = nil
+
+local function getBattleDeps(): BattleDeps
+	if battleDeps then
+		return battleDeps
+	end
+	local serverRoot = ServerScriptService:WaitForChild("Server")
+	battleDeps = {
+		ProximityBattleBridge = require(serverRoot:WaitForChild("Battle"):WaitForChild("ProximityBattleBridge")),
+		SummonWorldVisuals = require(serverRoot:WaitForChild("Battle"):WaitForChild("SummonWorldVisuals")),
+	}
+	return battleDeps
+end
 
 local function battleSessionEligibleForDeferredSwitchBurst(session: any): boolean
 	local ai = session.activeSummonEntityId
@@ -33,6 +49,10 @@ local function battleSessionEligibleForDeferredSwitchBurst(session: any): boolea
 end
 
 local function tryKillActiveSummonAndPromote(player: Player): (boolean, string)
+	local deps = getBattleDeps()
+	local ProximityBattleBridge = deps.ProximityBattleBridge
+	local SummonWorldVisuals = deps.SummonWorldVisuals
+
 	local getSession = ProximityBattleBridge.getBattleSessionForPlayer
 	if not getSession then
 		return false, "bridge_not_ready"
@@ -83,7 +103,14 @@ end
 
 local MockKillActiveSummonSwitchMocktest = {}
 
+local _started = false
+
 function MockKillActiveSummonSwitchMocktest.start()
+	if _started then
+		return
+	end
+	_started = true
+
 	local remote = ReplicatedStorage:WaitForChild(REMOTE_NAME)
 	if not remote:IsA("RemoteEvent") then
 		warn("[MockKillActiveSummonSwitchMocktest] Remote is not a RemoteEvent:", REMOTE_NAME)

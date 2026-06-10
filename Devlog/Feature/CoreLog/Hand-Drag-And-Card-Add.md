@@ -101,7 +101,7 @@ Config source for test data: `CardHandConfig.BATTLE_TEST_OPENING_HAND`.
 | Hand list + draw epoch | `src/client/ui/CardHand/HandSessionStore.luau` |
 | Drag + raycast | `src/client/ui/CardHand/HandApp.luau`, `CardHandConfig`, `MonsterEncounterHost.luau` |
 | Per-card draw spring | `src/client/ui/CardHand/HandCard.luau` |
-| Proximity test enter/exit battle | `src/client/BattleModeTest.client.luau` |
+| Proximity test enter/exit battle (mocktest) | `src/client_mocktest/battle/BattleModeHarnessMocktest.client.luau` |
 | Core loop, energy, generator | [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) |
 | Inventory UI (non-battle) | `src/client/ui/Inventory/`, `src/client/bootstrap/InventoryUI.luau` |
 

@@ -48,7 +48,7 @@ The client bootstrap should **not** start the card-hand React root on generic `P
 
 **Update (2026-04-08):** Inventory UI is **non-battle** and is allowed to mount in default join. It uses a small bottom-right **Bag** button; it auto-hides during battle.
 
-**Dev test:** `src/client/BattleModeTest.client.luau` — CollectionService tags **`battleradius`** (ProximityPrompt → mount hand) and **`battleE`** (→ `CardHand.stop()`). Remove or disable that script when battle flow is production-ready.
+**Dev test (mocktest):** `src/client_mocktest/battle/BattleModeHarnessMocktest.client.luau` — tags **`battleradius`** / **`battle`** (enter → `CardHand.start`) and **`battleE`** (exit → `CardHand.stop()`). Gated by `Mocktest_BattleModeHarness`; omitted from `production.project.json`.
 
 ---
 

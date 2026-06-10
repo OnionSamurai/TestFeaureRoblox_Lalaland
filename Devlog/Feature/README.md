@@ -30,7 +30,7 @@ Each note under **Architecture/**, **CoreLog/**, **VFX/**, and **Moocktestlist/*
 | **Architecture/** | Server/client, state, remotes, namespaces, DataService, startup, catalogs |
 | **CoreLog/** | Card, summon, battle loop, progression, hand, targeting — see **`[[CoreLog/README]]`** |
 | **VFX/** | VFX managers, orchestration, reaction flows |
-| **Moocktestlist/** | Mock tests / feature lists |
+| **Moocktestlist/** | `Featurelist.md` (script index) · `Mocktest-Structure.md` (layers & folders) |
 
 ## Entry points
 

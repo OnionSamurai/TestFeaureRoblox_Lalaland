@@ -5,7 +5,7 @@
 
 	Usage (Studio Command Bar):
 
-		local Commands = require(game.ServerScriptService.Mocktest.VfxOrchestratorCommands)
+		local Commands = require(game.ServerScriptService.Mocktest.vfx.VfxOrchestratorCommands)
 		Commands.emitSelectedVfxSet() -- runtime orchestrator path (best in Play mode)
 		Commands.previewSelectedVfxSetEditMode() -- direct preview (works in Edit mode)
 ]]
