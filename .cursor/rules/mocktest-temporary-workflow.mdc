@@ -26,6 +26,18 @@ See `src/shared/Mocktest/README.md` for the full split. **Feature mirror (UI / b
 
 **Mirror store parity:** when a mocktest injects fake state into prod UI (`HandSessionPreviewStore` → `HandApp`), alias prod store types and keep `getBattleView()` in sync — see `@mocktest-feature-mirror` § mirror store parity. Prod edits to `HandSessionStore` / `HandApp` battle fields require checking the preview store.
 
+## Dev menu (G) — keep triggers in sync
+
+When adding, changing, or removing a mocktest harness, **update the G menu** in the same change unless the harness is Command Bar–only with no panel trigger.
+
+| Trigger | Update |
+|---------|--------|
+| Server spawn / action | `server_mocktest/admin/MocktestRegistry.luau` |
+| Client toggle / panel | `DevAdminMenuNetwork.luau` + `DevAdminMenuActions.luau` + mocktest `toggleFromMenu()` / `runFromMenu()` |
+| Hotkey-only (always-on) | `DevAdminMenuNetwork.luau` with `side = "info"`; document keys in description |
+
+Prefer **G → Run** over new per-harness hotkeys. Full checklist: `@mocktest-feature-mirror` § Dev menu (G) trigger wiring.
+
 ## Guardrails
 
 - Do not silently convert mocktest code into permanent systems without user confirmation.

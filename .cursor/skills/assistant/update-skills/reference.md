@@ -1,8 +1,65 @@
 # Update-skills reference
 
+## Feature-fit routing
+
+Pick **one primary home** per lesson. Secondary cross-links are fine; do not duplicate full prose in two places.
+
+| Lesson is about… | Primary home | Invoke / path | Secondary |
+|------------------|--------------|---------------|-----------|
+| Always-on constraint (security, cleanup, mocktest gates) | **Rule** | `.cursor/rules/*.mdc` | Link from skill if workflow-related |
+| Repeatable **agent** workflow (how to build, review, place code) | **Skill** | `.cursor/skills/<category>/<name>/` | `reference.md` for detail |
+| **Player-facing** behavior, design intent, module responsibilities | **Feature doc** | `Devlog/Feature/CoreLog/**` or manifest `primary_doc` | Run `@updatedoc` |
+| **Routing** for future sessions (`src_roots`, which skills per state) | **Manifest note** | `Devlog/Feature/**/*-Manifest.md` | Update `@feature-routing` examples if global |
+| One bug, one file, env noise, rejected idea | **Defer** | Chat note only | — |
+
+**Quick decision flow**
+
+1. Would ignoring this hurt **every** future chat regardless of feature? → **rule**
+2. Is it **how agents should work** on a repeatable task? → **skill**
+3. Is it **what the game does** or **why we designed it this way**? → **feature doc**
+4. Is it **where this feature lives** and **which skills to load**? → **manifest**
+5. Otherwise → **defer**
+
+**Pairing (common)**
+
+| Pattern | Primary | Also |
+|---------|---------|------|
+| New folder layout + gameplay behavior | Skill (`repo-folder-map`, `feature-module-packing`) | Feature doc for behavior |
+| Mocktest → prod promotion lesson | Skill (`mocktest-feature-mirror`) | Manifest `skills:` if new invoke habit |
+| Security boundary mistake | Rule or extend `shared-vs-server-security` | Manifest if feature-specific roots wrong |
+
+---
+
+## Diagnosis prompts (root cause + success mechanics)
+
+Run on Phase 1 output before Phase 2 routing.
+
+### Root cause (repeat mistakes)
+
+For each friction item, ask:
+
+1. Did this happen **more than once** in the session or match a **known repo pattern**?
+2. What is the **symptom** (wrong file, remote leak, blank UI, doc drift)?
+3. What is the **root cause** — missing guardrail, skipped skill, ambiguous intent, wrong layer, no manifest?
+4. Would a **skill** fix agent habit, a **rule** enforce always, a **manifest** fix routing, or **feature doc** fix design truth?
+
+Only capture when **persistent = yes**. One-off Studio glitches → defer.
+
+### Success mechanics (why it worked)
+
+For each unblock, ask:
+
+1. **What** was the decisive move (mocktest isolate, manifest match, Janitor cleanup, etc.)?
+2. **Why** did it work (correct authority layer, existing skill already covered it, narrowed scope)?
+3. Is it **portable** to future sessions?
+
+If portable and an existing skill already covers 80% → **extend** that skill with the mechanic, do not fork.
+
+---
+
 ## Bureaucracy structure (placement)
 
-Use this table to prioritize **where** a lesson lands. Higher rows = stricter / more global.
+Use this table to prioritize **where** a lesson lands. Higher rows = stricter / more global. For feature-specific vs agent-specific split, see [Feature-fit routing](#feature-fit-routing) first.
 
 | Tier | Location | Holds | Examples in this repo |
 |------|----------|-------|------------------------|
@@ -39,6 +96,9 @@ Return these sections only:
 ## Lessons learned
 (bullets — what worked, failed, discovered conventions)
 
+## Friction / mistakes
+(bullets — include repeats; tag each with approximate count: once / 2+ / recurring)
+
 ## Reusable patterns
 (checklists, placement rules, workflows worth a skill)
 
@@ -47,6 +107,8 @@ Return these sections only:
 
 Do not propose file edits. Do not invent APIs. Stay grounded in the supplied conversation summary.
 ```
+
+Parent agent then runs **Phase 1b** locally using [Diagnosis prompts](#diagnosis-prompts-root-cause--success-mechanics) — do not ask the sub-agent to pick skill vs feature doc; that is Phase 2.
 
 ---
 
@@ -58,11 +120,11 @@ Read `.cursor/skills/README.md` and grep `.cursor/skills/**/SKILL.md` frontmatte
 For each lesson below, find the best existing skill or rule to extend, or recommend a new `category/skill-name`.
 
 Lessons:
-[paste from Phase 1]
+[paste from Phase 1 + Phase 1b diagnosis]
 
-Return a table: Lesson | Best match (path or "none") | Category (if new) | Action (extend/create/rule/defer) | Rationale (one line)
+Return a table: Lesson | Best match (path or "none") | Category (if new) | Feature-fit (skill/rule/feature doc/manifest/defer) | Action (extend/create/rule/doc/manifest/defer) | Rationale (one line)
 
-If Best match is "none" and the lesson is repeatable, Action must be **create** with a proposed `category/skill-name`.
+If Best match is "none" and the lesson is repeatable, Action must be **create** with a proposed `category/skill-name` unless Feature-fit is **feature doc** or **manifest**.
 ```
 
 ---
@@ -99,7 +161,7 @@ disable-model-invocation: true
 
 ---
 
-## Decision checklist (extend vs create)
+## Decision checklist (extend vs create vs feature-fit)
 
 | Question | If yes → |
 |----------|----------|
@@ -107,11 +169,14 @@ disable-model-invocation: true
 | Lesson is one step inside a larger workflow? | Add section or `reference.md` to parent skill |
 | No matching skill after grep + README scan? | **Create new skill** in correct category folder |
 | Always-on constraint regardless of user intent? | **Rule** `.mdc` |
+| Describes player behavior or design decisions? | **Feature doc** — `@updatedoc` |
+| Affects `src_roots`, manifest `skills:`, or work state routing? | **Manifest note** |
 | New domain fits an existing README category? | **Create** under that category; add README row |
 | No README category fits (rare)? | Propose new category section in README + create skill |
 | Tied to one bug / one file / one session? | **Defer** |
+| Symptom without root cause? | **Defer** or one clarifying question |
 
-**Default when unsure:** if the lesson would help again on a future chat → **create** (do not defer for lack of an existing file).
+**Default when unsure:** if the lesson would help again on a future chat → **create** skill (do not defer for lack of an existing file). If unsure between skill and feature doc → **feature doc** for *what*, **skill** for *how*.
 
 ---
 

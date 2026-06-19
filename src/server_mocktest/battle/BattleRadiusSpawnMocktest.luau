@@ -33,7 +33,7 @@ local function ensureRootFolder(): Folder
 	created.Name = "MocktestBattleRadiusMarkers"
 	created.Parent = Workspace
 	rootFolder = created
-	return folder
+	return created
 end
 
 local function clearPlayerMarkers(player: Player)
@@ -75,6 +75,10 @@ local function spawnForPlayer(player: Player)
 end
 
 local BattleRadiusSpawnMocktest = {}
+
+function BattleRadiusSpawnMocktest.spawnForPlayer(player: Player)
+	spawnForPlayer(player)
+end
 
 function BattleRadiusSpawnMocktest.start()
 	local janitor = Janitor.new()

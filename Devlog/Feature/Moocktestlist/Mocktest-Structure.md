@@ -78,6 +78,7 @@ shared/Mocktest/
 | Battle | `battle/` | `battle/` | `battle/` |
 | Summon | `summon/` | `summon/` | `summon/` |
 | VFX | — | `vfx/` | — |
+| **Admin menu (G)** | `admin/` | `admin/` | — |
 
 **Per-folder script lists:** `src/client_mocktest/README.md`, `src/server_mocktest/README.md`, `src/shared/Mocktest/README.md`.
 
@@ -92,6 +93,8 @@ shared/Mocktest/
 | **Boot naming** | `FeatureMocktest.luau` (module) + `FeatureMocktestBoot.client.luau` / `.server.luau` — **never** same base name (Rojo collision breaks `require`) |
 | **Self-boot** | Most `*.client.luau` / `*Boot.server.luau` under category folders start when `MocktestPolicy` allows |
 | **Gates** | `MocktestPolicy.enabled()` + `featureEnabled(key)` + optional `Workspace.Mocktest_<Key>` |
+| **Dev menu (G)** | `client_mocktest/admin/` — unified panel (**G**); **every mocktest with a trigger must register here** — server → `MocktestRegistry.luau`; client runnable → `DevAdminMenuNetwork` + `DevAdminMenuActions` + `toggleFromMenu()`; hotkey-only → `side = "info"`. Checklist: `@mocktest-feature-mirror` § Dev menu (G) trigger wiring |
+| **Live admin (`]`)** | Production only — `[[Feature/CoreLog/LiveAdmin]]` |
 | **Preview store** | Alias `HandSessionStore` types; `getBattleView()` must satisfy full `BattleView` — see § Mirror store parity |
 | **Prod seams** | Ally summon ray pick: `AllyTaggedSummonPickClient` + `SummonVisualSmoother` (not mocktest) |
 

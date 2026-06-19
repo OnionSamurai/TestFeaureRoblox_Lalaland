@@ -150,4 +150,5 @@ Use this structure every time:
 | Logs in prod | `@sensitive-debug-triage` |
 | UI 1080p | `@roblox-hud-1080p` |
 | Mocktest placement / mirror | `@mocktest-feature-mirror` |
+| Exploit / authority audit | `@exploit-checklist` |
 | Rojo default ↔ prod | rule `default-production-project-sync` |

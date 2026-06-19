@@ -125,14 +125,34 @@
             "id": "83dcad8c31629231",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "canvas",
               "state": {
-                "file": "Feature/Moocktestlist/Featurelist.md",
-                "mode": "source",
-                "source": false
+                "file": "Sketch/Game design/Game balance.canvas",
+                "viewState": {
+                  "x": 535,
+                  "y": -130,
+                  "zoom": -0.5582945502590765
+                }
               },
-              "icon": "lucide-file",
-              "title": "Featurelist"
+              "icon": "lucide-layout-dashboard",
+              "title": "Game balance"
+            }
+          },
+          {
+            "id": "eb4f68891e5d8275",
+            "type": "leaf",
+            "state": {
+              "type": "canvas",
+              "state": {
+                "file": "Sketch/Game design/New era game.canvas",
+                "viewState": {
+                  "x": 185.63317265294097,
+                  "y": 116.34839836949101,
+                  "zoom": -1.1410097473233851
+                }
+              },
+              "icon": "lucide-layout-dashboard",
+              "title": "New era game"
             }
           },
           {
@@ -190,7 +210,7 @@
             }
           }
         ],
-        "currentTab": 8
+        "currentTab": 9
       }
     ],
     "direction": "vertical"
@@ -247,7 +267,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 316.5
+    "width": 232.5
   },
   "right": {
     "id": "b664c9dbff3eca3f",
@@ -378,8 +398,27 @@
       "tasknotes:Create new task": false
     }
   },
-  "active": "83dcad8c31629231",
+  "active": "eb4f68891e5d8275",
   "lastOpenFiles": [
+    "Sketch/Game design/Game Design Canvas.canvas",
+    "Sketch/Game design/New era game.canvas",
+    "Sketch/Game design/Core feeling.canvas",
+    "Sketch/Store.canvas",
+    "Pasted image 20260618141635.png",
+    "Sketch/Game design/Game design Cost.canvas",
+    "Sketch/UI",
+    "Sketch/Game design/Game balance.canvas",
+    "Sketch/Centralize asset.canvas",
+    "Sketch/Camera.canvas",
+    "Sketch/Game design",
+    "Sketch/Untitled.canvas",
+    "Sketch/Untitled.md",
+    "Feature/CoreLog/LiveAdmin-Manifest.md",
+    "Feature/CoreLog/LiveAdmin.md",
+    "Guideline/Guideline-Skills-Registry.md",
+    "Feature/CoreLog/Battle-Manifest.md",
+    "Guideline/Feature-Manifest-Template.md",
+    "Feature/Moocktestlist/Featurelist.md",
     "TaskNotes/Views/kanban-default.base",
     "TaskNotes/Tasks/Setup Group ID for dev.md",
     "TaskNotes/Tasks/Polish VFX pipeline.md",
@@ -396,44 +435,26 @@
     "TaskNotes/Tasks/Shop.md",
     "TaskNotes/Views/agenda-default.base",
     "TaskNotes/Views/calendar-default.base",
-    "Sketch/Untitled.canvas",
-    "Sketch/Untitled.md",
-    "Sketch/HP bar UI/Tooling.canvas",
+    "Sketch/UI/HP bar UI/Tooling.canvas",
     "Tooling/Gui-Scrape-Workflow.md",
-    "Sketch/HP bar UI/Current-UI-Logic.canvas",
-    "Sketch/HP bar UI/SummonUI+character.png",
-    "Sketch/HP bar UI/Summoon.canvas",
-    "Sketch/HP bar UI/UI.md",
-    "Sketch/Camera.canvas",
-    "Sketch/Game balance.canvas",
-    "Sketch/Game Design Canvas.canvas",
+    "Sketch/UI/HP bar UI/Current-UI-Logic.canvas",
+    "Sketch/UI/HP bar UI/SummonUI+character.png",
+    "Sketch/UI/HP bar UI/UI.md",
     "Teachnique/Self.md",
     "Tooling/package-docs/sift.md",
     "Tooling/package-docs/signalplus.md",
     "Tooling/package-docs/Roblox-Platform-Storage-Limits.md",
-    "Tooling/package-docs/ripple.md",
-    "Tooling/package-docs/react.md",
-    "Tooling/package-docs/promise.md",
-    "Tooling/package-docs/profileservice.md",
-    "Tooling/package-docs/PACKAGES_OVERVIEW.md",
-    "Tooling/package-docs/networker.md",
     "Tooling/package-docs",
     "TaskNotes/Views/tasks-default.base",
-    "Diary/canvas/2026-05-27.canvas",
     "Teachnique/Camera",
     "Sketch/Camera/Calib-Camera-Base-Look-Target-Edit.luau",
     "Sketch/Camera",
-    "Sketch/Camera/Calib-Camera-Debug-Edit.luau",
-    "Sketch/Camera/Calib-Camera-Snap-Viewport-Edit.luau",
-    "Sketch/Animation/Untitled.canvas",
-    "Sketch/Animation/Animation Weapon Handle.canvas",
     "Teachnique/RefImage/Pasted image 20260529011542.png",
     "Teachnique/RefImage/Pasted image 20260529011639.png",
     "Teachnique/RefImage/Pasted image 20260528160947.png",
     "Teachnique/RefImage/Pasted image 20260528161526.png",
     "Teachnique/RefImage/Pasted image 20260528161511.png",
     "Teachnique/RefImage/Pasted image 20260528161114.png",
-    "image/Pasted image 20260505120239.png",
-    "image/Pasted image 20260505121458.png"
+    "image/Pasted image 20260505120239.png"
   ]
 }

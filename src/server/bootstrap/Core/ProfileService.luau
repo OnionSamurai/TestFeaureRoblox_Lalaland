@@ -66,6 +66,7 @@ local ProfileStore = ProfileService.GetProfileStore(ProfileConfig.StoreName, {
 		devBypassOwnership = true,
 		playerBattleHpMax = 100,
 		playerBattleHpCurrent = 100,
+		rewardModifierInstances = {},
 	},
 })
 if RunService:IsStudio() and MockProfile.Config.UseMockDataService then

@@ -60,38 +60,54 @@ Design intent:
 
 ### 2.1 Switch constraints (anti-abuse)
 
-- Switching has a **cost** (resource or card tax).
+- Switching has a **high cost** (combat energy and/or other tax — tune deliberately punishing).
 - Switching has a **cooldown** (global or per-summon lockout).
 - Optional: deny switch during specific hard-lock enemy telegraphs.
 
-Reason: prevent "free escape every cast" loops.
+Reason: prevent "free escape every cast" loops; switch should feel like **committing to another deck line**, not a free reroll.
 
 ### 2.2 Switch state transition
 
 When switching from summon A to summon B:
 1. A leaves Active state and enters Bench.
 2. B becomes Active.
-3. Targeting and hand rules resolve immediately using sections 3 and 4 below.
+3. **Deck zones:** A’s **hand** cards move to **A’s discard pile** (not deleted). **A’s draw/discard piles are preserved** — no shuffle on switch.
+4. B resumes with **B’s** saved draw/discard/hand state from when B was last benched.
+5. Targeting resolves immediately using sections 3 and 4 below.
+
+See [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) §3.4 for pile semantics.
 
 ---
 
 ## 3) Card ownership rules
 
-### 3.1 Owner-bound cards
+**Default (2026-06):** in-fight cards come only from the **Active summon’s deck** (draw pile → hand → discard). Bench summons do not feed the hand.
 
-- Cards can be tagged with `ownerSummonId`.
+### 3.1 Owner-bound cards (legacy / optional)
+
+- Cards may carry optional `ownerSummonId` if **neutral** or cross-summon cards are added later.
 - If owner summon is not Active, owner-bound cards are not normally playable.
 
 ### 3.2 On-switch hand behavior (v1 default)
 
 When summon A is benched:
-- A-owned cards in hand become **Dormant** (greyed, unplayable).
-- Neutral/non-owner cards stay playable.
 
-Optional economy variant (future):
-- Instead of Dormant, benched-owner cards can be converted to partial refund or redraw.
+- **Primary rule:** all cards in **hand** go to **A’s discard pile**; hand empty on bench.
+- **No shuffle** of A’s piles on bench.
 
-### 3.3 No ambiguous stickiness
+When summon B becomes Active:
+
+- Play from **B’s hand** (if any held) and **B’s draw pile** via the wheel.
+
+### 3.3 Dormant cards (only if neutral cards exist)
+
+If the hand contains **neutral** (non-owner) cards while owner is benched:
+
+- Neutral cards stay playable; owner-bound cards become **Dormant** (greyed, unplayable).
+
+If all cards are from Active summon deck only, **dormant state does not occur**.
+
+### 3.4 No ambiguous stickiness
 
 - "Card stays in hand and still acts as full-power A card while A is benched" is disallowed by default.
 - Any exception must be explicit card text.
@@ -134,7 +150,8 @@ Rule: attacks are **not null by default**.
 
 Required fields:
 - Summon runtime state: `roster`, `activeSummonId`, bench flags.
-- Card instance: optional `ownerSummonId`, `isDormant`.
+- Per summon slot: **`drawPile`**, **`discardPile`**, **`hand`**, **`handMax`**, wheel progress / ready.
+- Card instance: optional `ownerSummonId`, `isDormant` (neutral cards only).
 - Enemy cast state: `lockedTarget`, cast timestamp, redirect resolution.
 - Switch runtime: last switch time, cooldown, switch cost result.
 
@@ -173,3 +190,11 @@ When older docs imply ambiguous or conflicting behavior, this document overrides
 - multi-active summon assumptions in v1 baseline.
 
 Use this file as the source of truth for roster/switch/card-target interaction until replaced by a newer explicit spec.
+
+---
+
+## Changelog
+
+| Date | Note |
+|------|------|
+| 2026-06-19 | Switch deck zones: bench hand → discard, preserve draw/discard per slot; high switch cost; align with [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) deck rotation. |

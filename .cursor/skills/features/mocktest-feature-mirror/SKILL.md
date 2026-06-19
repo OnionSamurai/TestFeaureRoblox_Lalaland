@@ -6,7 +6,8 @@ description: >-
   the user says mocktest, prototype, fast feedback, dev harness, or asks which mocktest mirrors a feature;
   when adding/changing `*_mocktest` or `Shared/Mocktest`; when promoting mocktest → production; when a mock
   harness calls prod UI with a fake store (`HandSessionPreviewStore`, preview snapshot); when prod store
-  types change (`HandSessionStore.BattleView`) or preview mounts but shows blank UI / React nil errors.
+  types change (`HandSessionStore.BattleView`) or preview mounts but shows blank UI / React nil errors;
+  when wiring or updating Dev Admin Menu (G) mocktest triggers (`DevAdminMenu*`, `MocktestRegistry`).
   Pair with `@code-review` (prod cleanup), `@mocktest-temporary-workflow` rule. NOT for final production
   architecture without explicit promote request.
 ---
@@ -98,9 +99,78 @@ Full path table and lifecycle states: **`reference.md`**.
 4. **Name** — module `*Mocktest.luau`; self-boot `*Boot.client.luau` / `*Boot.server.luau` (**never** same base name as module — Rojo maps both to one instance name and `require` breaks).
 5. **Gate** — early return if `not MocktestPolicy.enabled()` or `not featureEnabled(key)`.
 6. **Entry** — server: `MocktestEntry.server.luau`; client: self-boot `.client.luau` or `MocktestEntry.client.luau`.
-7. **Decouple prod** — no `require` from `src/client` or `src/server` into mocktest; mocktest listens for prod signals to tear down (see `CardHandUiPreviewMocktest`).
-8. **Document** — add row to **Featurelist** under the right category; run `@code-review` dev pass.
-9. **Mirror store parity** — if the mocktest feeds prod UI (see workflow below), alias prod types and run the parity checklist.
+7. **Dev menu (G)** — link harness to the unified panel (see workflow below); prefer G **Run** over per-harness hotkeys.
+8. **Decouple prod** — no `require` from `src/client` or `src/server` into mocktest; mocktest listens for prod signals to tear down (see `CardHandUiPreviewMocktest`).
+9. **Document** — add row to **Featurelist** under the right category; run `@code-review` dev pass.
+10. **Mirror store parity** — if the mocktest feeds prod UI (see workflow below), alias prod types and run the parity checklist.
+
+---
+
+## Workflow: Dev menu (G) trigger wiring
+
+**Press G** opens the dev mocktest panel (`DevAdminMenuBoot.client.luau`). Every mocktest that has a **trigger** (spawn, toggle UI, one-shot action) should appear there — not as a separate mystery hotkey.
+
+**Canonical wiring files:**
+
+| Role | Path |
+|------|------|
+| G toggle + mount | `client_mocktest/admin/DevAdminMenuBoot.client.luau` |
+| Panel UI (cards, Run) | `client_mocktest/admin/DevAdminMenuApp.luau` |
+| Client Run dispatch | `client_mocktest/admin/DevAdminMenuActions.luau` |
+| Panel payload (client rows) | `server_mocktest/admin/DevAdminMenuNetwork.luau` → `onRequestPanel` |
+| Server Run dispatch | `server_mocktest/admin/MocktestRegistry.luau` |
+
+**Flow:** G → `DevAdmin_RequestPanel` → server returns `serverEntries` + `clientEntries` → card **Run** → client `Actions.run(key)` or `Actions.runServer(key)` → mocktest module.
+
+### Pick trigger kind
+
+| Kind | Menu `side` | Run button? | Wire in |
+|------|-------------|-------------|---------|
+| **Server action** (spawn, grant, server VFX) | `server` | Yes → remote | `MocktestRegistry` `ENTRIES` + `run(player, key)` |
+| **Client action** (toggle UI panel, local harness) | `client` | Yes → local | `DevAdminMenuNetwork` `clientEntries` + `DevAdminMenuActions.run()` + mocktest API |
+| **Hotkey / always-on** (E prompts, Z/X/C keys) | `info` | No — docs only | `DevAdminMenuNetwork` `clientEntries` with `side = "info"` |
+| **Command Bar / no UI trigger** | — | Skip menu | Note in Featurelist only (e.g. `VfxOrchestratorCommands`) |
+
+Use the same **`key` string** everywhere (`CardHandUiPreview`, `BattleRadiusSpawn`, …) — it must match `MocktestPolicy.Features.*` usage and the `run()` / `toggleFromMenu()` branch.
+
+### Checklist (add / update / remove mocktest)
+
+```
+Dev menu (G) sync:
+- [ ] 1. Classify trigger kind (server / client / info / skip)
+- [ ] 2. key is stable and matches policy feature id
+- [ ] 3. Server runnable → MocktestRegistry ENTRIES (label, description, policyKey) + run() handler
+- [ ] 4. Client runnable → clientEntries row (label, description, policyKey, category ui|battle|summon) + DevAdminMenuActions.run() branch
+- [ ] 5. Mocktest exports toggleFromMenu() or runFromMenu() for menu dispatch (init-if-lazy inside)
+- [ ] 6. Hotkey-only harness → info row; describe keys in description; remove duplicate menu hotkeys from harness boot
+- [ ] 7. Remove mocktest → delete registry row, clientEntries row, Actions branch, and menu API on module
+- [ ] 8. Featurelist § Admin — note G menu linkage when new or behavior changes
+```
+
+### Client menu API (pattern)
+
+`CardHandUiPreviewMocktest.toggleFromMenu()` is the reference — lazy-init then toggle:
+
+```luau
+function MyMocktest.toggleFromMenu()
+	if not _initialized then
+		MyMocktest.init()
+	end
+	doActionOrToggle()
+end
+```
+
+`DevAdminMenuActions.run(key)` should `require` the mocktest module and call `toggleFromMenu` / `runFromMenu`; return `{ ok = false, code = "…" }` when unavailable.
+
+### Server menu API (pattern)
+
+`MocktestRegistry.run(player, key)` calls server module entry points (e.g. `spawnMod.spawnForPlayer(player)`). Keep spawn logic in the mocktest module; registry stays a thin router.
+
+### Prefer G over per-harness keys
+
+When a harness moves to the menu, make the old hotkey script **inert** (early `return` + comment pointing to G). Example: `BattleRadiusSpawnMocktest.client.luau`.
+
+Full file map and current rows: **`reference.md` § Dev menu registry**.
 
 ---
 
@@ -181,4 +251,5 @@ When implementing, state briefly:
 2. **Mirrors** (prod paths)
 3. **Layers** (shared block / client / server)
 4. **Policy key** + Workspace attr name
-5. **Featurelist** section updated
+5. **G menu** — trigger kind + files touched (`MocktestRegistry` / `DevAdminMenuNetwork` / `DevAdminMenuActions`)
+6. **Featurelist** section updated

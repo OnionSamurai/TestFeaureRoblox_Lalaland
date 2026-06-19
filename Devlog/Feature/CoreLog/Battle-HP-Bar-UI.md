@@ -10,7 +10,7 @@ tags:
   - devlog/battle-ui
 related:
   - "[[Feature/CoreLog/Card-Summon-Battle-Core]]"
-  - "[[UI]]"
+  - "[[TaskNotes/Tasks/UI]]"
   - "[[Tooling/Userassembly-Vibecode]]"
 packages: []
 ---

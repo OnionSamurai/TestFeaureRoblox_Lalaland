@@ -298,6 +298,13 @@ function CardHandUiPreviewMocktest.init()
 	wireToggleKey()
 end
 
+function CardHandUiPreviewMocktest.toggleFromMenu()
+	if not _initialized then
+		CardHandUiPreviewMocktest.init()
+	end
+	togglePreview()
+end
+
 function CardHandUiPreviewMocktest.start()
 	local result = start()
 	Log:debug("startApi", "start() called from API", { result = result })

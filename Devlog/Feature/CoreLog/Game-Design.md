@@ -216,9 +216,10 @@ Mastery should change how the skill feels to use, not just increase one number.
 
 ### Deck progression
 
-- Start at 12 cards.
-- Expand through progression to 20 cards.
-- Keep hand pressure and pacing tight to preserve decision quality.
+- Each **summon** maintains its own deck (**minimum 20** cards, **maximum 3×** duplicate per card id).
+- Decks are edited **outside battle**; in-fight draws come from shuffled **draw pile** rotation (see [Card-Summon-Battle-Core.md](../Feature/CoreLog/Card-Summon-Battle-Core.md)).
+- Summon **`handMax`** (typically **1** or **2**) sets hand size and draw batch — not a global 4–20 player hand.
+- Keep pacing tight: cap-1 summons use faster wheels and careful default deck costing.
 
 ### Encounter response model
 

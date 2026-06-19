@@ -26,7 +26,7 @@ Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 **Purpose:** Lock a **player-simple** product frame: **get summons → upgrade them → unlock or earn the next → fight harder enemies**. This doc expands **permanent upgrade** lanes and folds in a **stack-based battle layer** so Strike / Guard / Tactic cards have depth beyond flat numbers without exploding system count.
 
-**Aligns with:** [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) (generators, hand clip, base + extra, pool snapshot, targeting §12), [Keypointv1.md](Keypointv1.md) (battle mock scope).
+**Aligns with:** [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) (deck draw, hand clip, deck snapshot, targeting §12), [Keypointv1.md](Keypointv1.md) (battle mock scope).
 
 **Audience:** design + engineering (data shapes can follow later; intent first).
 
@@ -34,7 +34,7 @@ Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 ## 1. Player fantasy in one paragraph
 
-The player **collects summons**—each summon is a **combat identity** with its own **card pool** and (in combat) a **dedicated generator when Active** alongside the **player character pool**. They **upgrade** favorite summons to make them **faster and truer** (more signature cards, stronger signature effects). They **unlock or craft** new summons to answer **new enemy rules**. **Harder enemies** and **epic bosses** sit at the top of a **content ladder** that rewards both **raw power** and **the right tool**. Combat stays **real-time**: energy, hand cap, **staggered generator wheels** (product default: **character + Active summon**), and **meaningful target/stack decisions** in the moment.
+The player **collects summons**—each summon is a **combat identity** with its own **constructed deck** (≥20 cards) and, when **Active**, a **wheel** that draws from that deck in shuffled order. They **upgrade** favorite summons (hand rhythm, wheel speed, deck slots, signature potency). They **unlock or craft** new summons to answer **new enemy rules**. **Harder enemies** and **epic bosses** sit at the top of a **content ladder** that rewards both **raw power** and **the right tool**. Combat stays **real-time**: **combat energy** (player, regens in fight), summon **hand cap** (1–2), **draw pile / discard recycle**, and **meaningful target/stack decisions** in the moment.
 
 **Starter pacing:** [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md).
 
@@ -57,7 +57,7 @@ flowchart LR
 |-----------------|--------------------|
 | What am I grinding for? | **This summon** feels better **or** I unlock **that** summon. |
 | Why fight harder stuff? | **Better drops** + **gates** to the next region / epic boss. |
-| What makes combat deep? | **Stacks** on enemies (and optionally player), **phases**, **energy + hand + wheels**—not twelve passive skill trees. |
+| What makes combat deep? | **Stacks** on enemies (and optionally player), **phases**, **deck order + switch + hand cap + combat energy**—not twelve passive skill trees. |
 
 **What we defer or keep minimal**
 
@@ -101,14 +101,17 @@ All tracks below are **scoped to one summon id** (or summon instance in save). P
 
 Replicated in battle as **effective** generator stats on the **summon battle sheet** (Core §2.4).
 
-#### Track 2 — Pool / affinity (“truer pool”)
+#### Track 2 — Deck / loadout (“truer kit”)
 
 | Upgrade | Player feel | Notes |
 |---------|-------------|--------|
-| **Signature weight** | “I see **my** cards more often.” | Shift weights toward ids tagged `Signature` or role tag. |
-| **Unlock / banish** | “Less filler.” | Add signature ids; optionally reduce generic pool entries at high tier. |
+| **Extra deck slots** | “My list is less filler.” | Unlock slots **21+** or replace generic ids with signature |
+| **Signature unlock** | “I added **my** card to the rotation.” | Add id to editable deck (respect ≤3 dup cap) |
+| **Remove / banish filler** | “Less dead draws.” | Curated defaults + player edits outside battle |
 
-Pool at battle start = **snapshot** (Core §5); mid-fight pool revision is optional and must bump **revision** if replicated.
+Deck at battle start = **snapshot** (Core §5); mid-fight deck revision is optional and must bump **revision** if replicated.
+
+> **Deprecated track:** “shift **pool weights** toward signature” — replaced by **deck editing** and slot unlocks (2026-06).
 
 #### Track 3 — Signature card potency (numbers + small hooks)
 
@@ -287,12 +290,12 @@ Document each stack id in data: `maxStacks`, `decayRule`, `consumeOnHit`, `immun
 
 **Permanent data (save)**
 
-- Per summon: `cycleTier`, `affinityTier`, `signatureCardTiers` map, `ultimateTier`, unlocked `cardDefIds`.  
-- Account: small energy/regen modifiers, unlocked summons list.
+- Per summon: `cycleTier`, deck slot unlocks, `signatureCardTiers` map, `ultimateTier`, saved **deck list** (≥20, ≤3 dup).  
+- Account: combat energy / regen modifiers, exploration energy fields, unlocked summons list.
 
 **Battle session (server)**
 
-- On enter: build **pool snapshot** + **effective generator stats** from `f(base_summon, extra_summon)` and account base.  
+- On enter / first activate: build **deck snapshot** + shuffle → **draw pile**; per-slot **discard** + **hand**; **effective wheel stats** from `f(base_summon, extra_summon)` and account base.  
 - **Stacks:** map `(entityKey, stackId) → count` + replication strategy:
   - **Snapshot subset** each tick (simple, more bandwidth), or  
   - **Events** on change (efficient, needs ordering with `seq` discipline).
@@ -322,7 +325,7 @@ Document each stack id in data: `maxStacks`, `decayRule`, `consumeOnHit`, `immun
 
 ## 10. Companion docs
 
-- [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) — hand clip, wheels, pool snapshot, base/extra, targeting.  
+- [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) — deck draw, hand clip, deck snapshot, base/extra, targeting.  
 - [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md) — default energy, hand, opening deal.  
 - [Keypointv1.md](Keypointv1.md) — v1 mock scope and code map.  
 - [Hand-Drag-And-Card-Add.md](Hand-Drag-And-Card-Add.md) — drag and hand mutations (if present).
@@ -335,3 +338,4 @@ Document each stack id in data: `maxStacks`, `decayRule`, `consumeOnHit`, `immun
 |------|------|
 | 2026-04-04 | Initial doc: simple loop, permanent pillars (roster / per-summon / account), temp layer, stack combat, boss integration, implementation notes. |
 | 2026-04-06 | Dual-generator / character + pet wording; link **Battle-Starter-Tuning**; epic composition wording. |
+| 2026-06-19 | Pool/affinity track → **deck/loadout** upgrades; align fantasy + implementation notes with deck rotation pivot. |

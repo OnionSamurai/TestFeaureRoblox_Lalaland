@@ -86,6 +86,40 @@ Full table: `Devlog/Feature/Moocktestlist/Mocktest-Structure.md` § Prod decoupl
 
 ---
 
+## Dev menu (G) registry
+
+Unified dev panel: **G** → `DevAdminMenuBoot` → `DevAdmin_RequestPanel` → cards with **Run**.
+
+### Wiring files
+
+| File | Responsibility |
+|------|----------------|
+| `client_mocktest/admin/DevAdminMenuBoot.client.luau` | G key, mount React panel |
+| `client_mocktest/admin/DevAdminMenuApp.luau` | Tabs (All / UI / Battle), card grid |
+| `client_mocktest/admin/DevAdminMenuActions.luau` | `run(key)` client dispatch |
+| `server_mocktest/admin/DevAdminMenuNetwork.luau` | `clientEntries` list; panel auth |
+| `server_mocktest/admin/MocktestRegistry.luau` | `serverEntries` + `run(player, key)` |
+
+### Current menu rows (keep in sync when mocktests change)
+
+| key | side | category | Module / notes |
+|-----|------|----------|----------------|
+| `CardHandUiPreview` | client | ui | `CardHandUiPreviewMocktest.toggleFromMenu()` — also **L** in boot |
+| `BattleRadiusSpawn` | server | battle | `BattleRadiusSpawnMocktest.spawnForPlayer` |
+| `BattleModeHarness` | info | battle | E on battleradius prompts — always on |
+| `DamageNumberKeys` | info | battle | Z/X/C damage viz; V crit trace |
+
+### Add a new harness
+
+1. **Server action** — add `RegistryEntry` to `MocktestRegistry.ENTRIES`; implement `MocktestRegistry.run` branch; call server mocktest API.
+2. **Client action** — add row to `DevAdminMenuNetwork.onRequestPanel` `clientEntries` (`side = "client"`, `category`); add `DevAdminMenuActions.run` branch; export `toggleFromMenu()` or `runFromMenu()` on mocktest module.
+3. **Hotkey-only** — `clientEntries` with `side = "info"`; document keys in `description`; no `DevAdminMenuActions` branch.
+4. **Remove old hotkey** from harness boot when G replaces it (see `BattleRadiusSpawnMocktest.client.luau`).
+
+Agent checklist: `@mocktest-feature-mirror` SKILL.md § Dev menu (G) trigger wiring.
+
+---
+
 ## Mirror store parity
 
 **Problem:** mocktest keeps a **hand-copied** snapshot type; production store grows; prod UI (`HandApp`) assumes full shape → `#nil` or missing keys at render.
@@ -170,7 +204,7 @@ export type CardEntry = HandSessionStore.CardEntry
 | File | Side | Mirrors | Policy key |
 |------|------|---------|------------|
 | `BattleModeHarnessMocktest.client.luau` | client | `CardHand.start` / exit | `BattleModeHarness` |
-| `BattleRadiusSpawnMocktest.client.luau` | client | Remote fire **G** | `BattleRadiusSpawn` |
+| `BattleRadiusSpawnMocktest.client.luau` | client | Remote fire via **G** menu (script inert) | `BattleRadiusSpawn` |
 | `BattleRadiusSpawnMocktest.luau` | server | Proximity pillars | `BattleRadiusSpawn` |
 | `MocktestBattleRadiusMarkers.luau` | shared | Pillar geometry | — |
 | `DamageNumberKeysMocktest.client.luau` | client | `DamageNumbers/` | `DamageNumberKeys` |
@@ -219,8 +253,9 @@ export type CardEntry = HandSessionStore.CardEntry
 2. Shared pure helper → `shared/Mocktest/<category>/` if reusable.
 3. Module `*Mocktest.luau` + optional `*Boot.client.luau` / `*Boot.server.luau` in matching `*_mocktest/<category>/`.
 4. Wire server starts in `MocktestEntry.server` only if not self-booting.
-5. New hotkey → run `@input-collision-check` first.
-6. Update `Featurelist.md` + category README row.
+5. **Dev menu (G)** — register trigger: `MocktestRegistry` / `DevAdminMenuNetwork` / `DevAdminMenuActions` (see § Dev menu registry).
+6. New hotkey → run `@input-collision-check` first; prefer G menu over new hotkeys when the harness is a one-shot or toggle.
+7. Update `Featurelist.md` + category README row.
 
 ---
 

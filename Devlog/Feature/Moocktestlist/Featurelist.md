@@ -32,6 +32,29 @@ Index by **main feature mirror** and **on-disk folder**. Update when mocktests c
 
 ---
 
+## Admin — dev menu (`client_mocktest/admin/`, `server_mocktest/admin/`)
+
+| Name | Path | Notes |
+|------|------|--------|
+| Dev menu boot (**G**) | `DevAdminMenuBoot.client.luau` | Opens mocktest registry panel |
+| Dev menu UI | `DevAdminMenuApp.luau` | React cards — **Run** dispatches by `side` |
+| Client actions | `DevAdminMenuActions.luau` | `run(key)` → mocktest `toggleFromMenu()` / `runFromMenu()` |
+| Server network | `server_mocktest/admin/DevAdminMenuNetwork.luau` | `clientEntries` (UI rows) + `DevAdmin_RequestPanel` |
+| Server registry | `server_mocktest/admin/MocktestRegistry.luau` | `serverEntries` + `DevAdmin_RunMocktest` |
+
+**Wiring rule:** new/changed mocktest harness → update registry + menu rows in the same PR. `@mocktest-feature-mirror` § Dev menu (G) trigger wiring.
+
+| G menu key | Side | Mocktest module |
+|------------|------|-----------------|
+| `CardHandUiPreview` | client | `ui/CardHand/CardHandUiPreviewMocktest.luau` |
+| `BattleRadiusSpawn` | server | `server_mocktest/battle/BattleRadiusSpawnMocktest.luau` |
+| `BattleModeHarness` | info | `battle/BattleModeHarnessMocktest.client.luau` (E prompts) |
+| `DamageNumberKeys` | info | `battle/DamageNumberKeysMocktest.client.luau` (Z/X/C/V) |
+
+**Live admin (F12):** production — see `[[Feature/CoreLog/LiveAdmin]]`.
+
+---
+
 ## UI — CardHand (`client_mocktest/ui/CardHand/`)
 
 | Name | Path | Policy |

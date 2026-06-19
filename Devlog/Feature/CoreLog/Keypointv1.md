@@ -35,6 +35,9 @@ Index: **`[[Feature/Game-Features-Package-Map]]`**
 
 **Purpose:** Lock scope and known tradeoffs for **Version 1** of the battle mock so Studio playtests match design intent. This is the checkpoint before ProfileService, real combat resolution, or production hardening.
 
+> [!warning] Design ahead of mock (2026-06)
+> **Target combat design** (authoritative in [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md)): **summon-owned deck rotation** (≥20, ≤3 dup), **draw/discard piles**, **`handMax` 1–2 per summon**, **single Active wheel**, **combat energy regen in fight**. **This mock** still implements **legacy** weighted pools, **`handMax` 4**, and **dual generators** until migrated — do not treat mock behavior as final product rules.
+
 **Aligns with:** [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) (sheets, hand clip, play flow, card runtime façade) and the implementation plan *Battle mock architecture + wheels, energy, cost UI, play on monster*.
 
 ---

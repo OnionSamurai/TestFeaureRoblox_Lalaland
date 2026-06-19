@@ -95,6 +95,7 @@ This repo still uses plain `RemoteEvent` in many places; new battle/economy remo
 | Session/profile writer after remote mutates | `@session-profile-source-of-truth` |
 | Battle/VFX who receives client events | `@vfx-broadcast` |
 | Cross-feature payload roles | `@scope-layer-design` |
+| Full exploit audit (PR / feature / release) | `@exploit-checklist` |
 | Networker API details | `@package-docs` → `package-docs/networker.md` |
 
 ---

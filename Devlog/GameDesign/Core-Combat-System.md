@@ -18,24 +18,29 @@ Combat in **Greatest Summoner** is a real-time, card-driven, pet-centric battlef
 
 ## 👥 Summon Roster & Active State
 
-* **One Active Summon:** While players can carry multiple summons on a run, only **one active summon** stands on the battlefield at a time. The rest remain in the **Bench** state.
-* **Switching Rules:** Switching between summons is highly regulated. It consumes resources, triggers a cooldown, and bench summons are protected from normal enemy targeting.
+* **One Active Summon:** While players can carry multiple summons on a run, only **one active summon** stands on the battlefield at a time. The rest remain on the **Bench**.
+* **Switching Rules:** Switching consumes **high** resource cost, triggers cooldown, and swaps to that summon’s **deck line** (draw/discard progress preserved). Bench summons are not normal direct targets.
 * **Targeting Priority:** By default, enemies focus their attacks on the active summon. The player (Summoner) is only targeted directly under explicit boss rules or mechanic exceptions.
 
-## 🃏 Cooldown-Based Card Generation
+## 🃏 Summon Deck & Cooldown Draw
 
-Instead of drawing cards from a shuffled 60-card deck, Greatest Summoner uses dynamic battle-time **Generators** that spawn cards directly into the player's Hand:
+Each summon owns a constructed **deck** (minimum **20** cards, maximum **3** copies of the same card). Decks are edited **outside battle**.
 
-* **Two Generators:** Battle-time card generation is split between two sources:
-  1. The **Player Character** generator.
-  2. The **Active Summon** generator.
-* **Cooldown Wheels:** Each generator cycles independently (visualized as a wheel on the UI). Upon cycle completion, it draws a card from its configured pool based on weighted rarity definitions.
+In combat, the **Active summon** drives a single **cooldown wheel**:
+
+* **Shuffle once** when the summon’s deck enters play (battle start or first activation).
+* **Draw on wheel tick** from the **draw pile** into hand (sequential rotation — **not** weighted random pulls).
+* When the **draw pile** is empty, **shuffle the discard pile** into a new draw pile and continue.
+* **No reroll-all-hand** on tick — depth comes from deck order, switch, and stack play.
+
+Authoritative detail: [Card-Summon-Battle-Core.md](../Feature/CoreLog/Card-Summon-Battle-Core.md).
 
 ## ⚡ Hand & Energy Management
 
-* **Hand Cap:** The hand is strictly capped (starting at **4 cards** and scalable to **20 cards**).
-* **Generation Overflow (No Queue):** If a generator completes a cycle while the hand is at capacity, it halts and holds in a "Ready" state (the UI wheel stays full). No extra cards are queued or banked. Once a slot opens up, the delivery is resolved and the cycle restarts.
-* **Energy Economy:** Playing cards requires energy. Energy regenerates automatically over time (default: +1 energy every 2 seconds, starting with 3/10 energy on encounter start).
+* **Hand Cap (`handMax`):** Per-summon attribute — typically **1** (singles) or **2** (pairs). Defines max held cards and usual draw batch per wheel tick.
+* **Generation Overflow (No Queue):** If the wheel completes while hand is full, it enters **Ready** until a slot opens; no queued cards.
+* **Combat Energy:** Playing cards spends **player combat energy**, which **regenerates during the fight** (default: +1 every 2 seconds, max 10).
+* **Exploration Energy:** Separate out-of-battle resource — not used for card play in combat.
 
 ## 🎯 Target Registry & Faction Resolution
 

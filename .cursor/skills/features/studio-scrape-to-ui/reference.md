@@ -4,24 +4,22 @@ Design space: **1920×1080** (`CardHandMaster.REFERENCE_WIDTH/HEIGHT`). All `*_d
 
 ---
 
-## GuiProps fields → use
+## Layer props → use
 
-| Field | Use |
-|-------|-----|
-| `Size_design_1080p.width` / `.height` | `UDim2.fromOffset(w, h)` or `HUD_*_W/H` |
-| `Position_design_1080p.X` / `.Y` | Absolute on screen at scrape; subtract canvas or parent for repo paste |
-| `Position_design_1080p_netGuiInset` | Outer panel vs fullscreen canvas (see BattleHud-Layout-1080p.md) |
-| `Position_UDim2` / `Size_UDim2` | Authoring UDim2 when design px missing (fallback) |
-| `AnchorPoint` | React `AnchorPoint` if non-default |
-| `ZIndex` | React `ZIndex` |
-| `LayoutOrder` | React `LayoutOrder` or list slot order |
-| `FontFace` | `FontFace` or `Font` on TextLabel |
-| `TextSize` | Design px text size (apply roblox-hud-1080p text strategy) |
-| `TextScaled` | Pass through when scrape says true |
-| `Text` | Sample string only—not gameplay copy |
-| `BackgroundTransparency` / `ImageTransparency` | 1 = invisible shell |
+| Field | Layer table | Use |
+|-------|-------------|-----|
+| `Size_design_1080p.width` / `.height` | `LayoutGuiProps` or `GuiProps` | `UDim2.fromOffset(w, h)` or `HUD_*_W/H` |
+| `Position_design_1080p.X` / `.Y` | `LayoutGuiProps` or `GuiProps` | Absolute on screen at scrape; subtract canvas or parent for repo paste |
+| `Position_design_1080p_netGuiInset` | `LayoutGuiProps` | Outer panel vs fullscreen canvas (see BattleHud-Layout-1080p.md) |
+| `Position_UDim2` / `Size_UDim2` | `LayoutGuiProps` | Authoring UDim2 when design px missing (fallback) |
+| `AnchorPoint`, `ZIndex`, `LayoutOrder` | `LayoutGuiProps` | React props |
+| `FontFace`, `TextSize`, `TextScaled` | `TextGuiProps` or `GuiProps` | Design px text size (`roblox-hud-1080p`) |
+| `Text` | `TextGuiProps` | Sample string only—not gameplay copy |
+| `Image`, `SliceCenter`, `ScaleType` | `StyleGuiProps` | Class track / `UiStyleSheet` |
+| `BackgroundTransparency` / `ImageTransparency` | `LayoutGuiProps` | 1 = invisible shell |
+| `UiAttributes.UiClass` etc. | `UiAttributes` | Class key at runtime (`inventory/cell`) |
 
-**Usually ignore on sketch:** `BackgroundColor3`, `Image`, `TextColor3`, `SliceCenter`, duplicate `AbsolutePosition_px` if `*_design_1080p` present.
+**Usually ignore on layout track:** `StyleGuiProps`, `TextGuiProps` on nodes with `UiClass` set.
 
 ---
 
@@ -66,11 +64,12 @@ Size = UDim2.fromOffset(C.Size_design_1080p.width, C.Size_design_1080p.height),
 Scrape `SummonBodyUI`:
 
 ```lua
-GuiProps = {
+GuiProps = {  -- sketch legacy, or full merged
   Position_design_1080p = { X = 59, Y = 164 },
   Size_design_1080p = { width = 330, height = 85 },
   ZIndex = 2,
 }
+-- layout preset uses LayoutGuiProps with the same keys
 ```
 
 → `SummonStripLayout.luau`:
@@ -90,11 +89,13 @@ Outer slot: `HUD_SUMMON_SLOT_W = 353`, `HUD_SUMMON_SLOT_H = 102` from slot root 
 
 | Meta key | Meaning |
 |----------|---------|
-| `scrape_profile` | `sketch` = lean; don't expect colors/images |
+| `scrape_profile` | `layout`, `classes`, `style`, `text`, `sketch`, `full`, … |
+| `scrape_layers` | Which layers this dump carries (`layout`, `style`, `text`) |
 | `GameViewport_px` | Viewport at scrape; prefer 1920×1080 |
 | `GuiInset_viewport_px` | Frozen inset; use netGuiInset fields for canvas alignment |
-| `Parent_of_subtree_anchor` | Parent slice when scraping a branch—use for relative math |
+| `Parent_of_subtree_anchor` | Parent slice when scraping a branch — `LayoutGuiProps` |
 | `subtree_root_FullName` | Which instance was dumped |
+| `note_uiClass` | Layout strips inline style on `UiClass` shells |
 
 ---
 
@@ -106,3 +107,24 @@ If scrape root is **not** under CardHand battle chrome:
 2. Add **`REFERENCE_*`** constants to a feature master or local layout table.
 3. Mount under an existing **`ScreenGui`** with one root **`UIScale`** (see **`roblox-hud-1080p`**).
 4. Do not assume `HUD_*` keys apply—only battle HUD uses `CardHandMaster` party keys today.
+
+---
+
+## UiClass layout + class scrape
+
+When **`@ui-class-pipeline`** applies:
+
+| Temp section | Map to |
+|--------------|--------|
+| `## Class scrape` | `src/shared/ui/UiStyleSheet.luau` — keys like `cell`, `inventory/cell--equipped` |
+| `## Last scrape` | Feature `layout/*Layout.luau` or master constants — **geometry + UiClass refs only** |
+| `## Intent` | Data binding, roles (`equipped-badge`), which Kit to call |
+| `## Motion` | Flipper/spring or tween table on shared cell component |
+
+**Layout node with `UiClass`:** implement one renderer; N slots from list data — do not duplicate class props N times.
+
+**Child in class tree (`TickMark`):** preserve relative offset from class scrape; show/hide from equipped state in code.
+
+**Admin flat panels:** `AdminPanelKit` may stay token-based; map `UiComponent=Kit.selectRow` from Intent when no image class exists.
+
+See **`ui-class-pipeline/reference.md`** for Temp template and attribute keys.

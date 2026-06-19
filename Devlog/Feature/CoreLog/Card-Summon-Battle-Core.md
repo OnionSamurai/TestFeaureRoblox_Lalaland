@@ -26,7 +26,10 @@ This doc is the single place to align **gameplay intent**, **server rules**, and
 
 **Related:** [Progression-Loop-And-Battle-Stacks.md](Progression-Loop-And-Battle-Stacks.md) — simple meta loop (get summons → upgrade → harder content), **permanent vs temporary** progression, and **stack-based** combat depth alongside Strike / Guard / Tactic.
 
-**Starter tuning (energy regen, hand 4, full open hand, two generators):** [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md).
+**Starter tuning (combat energy regen, summon `handMax` 1–2, deck draw wheel):** [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md).
+
+> [!note] Design pivot (2026-06)
+> **Summon-owned deck rotation** replaces **weighted pool rolls** as the default card source. Each summon carries a constructed **deck** (≥20 cards, max **3×** duplicate per `cardDefId`); battle draws sequentially from a shuffled **draw pile**, recycles **discard** when empty, and does **not** reroll the hand on wheel tick. **Mock / v1 code** may still use legacy pool weights and dual generators until migrated — see [Keypointv1.md](Keypointv1.md).
 
 **Targeting (enemy / ally / self / free + summon ally id):** [Battle-Targeting-Reorg-Architecture.md](Battle-Targeting-Reorg-Architecture.md).
 
@@ -42,7 +45,7 @@ This doc is the single place to align **gameplay intent**, **server rules**, and
 
 - **Mount** battle chrome when the **battle session** starts (server signals or shared state flip to “in combat”).
 - **Unmount** (or hide) when the battle ends and the player returns to exploration, hub, or other non-battle modes.
-- **Replication / snapshots** elsewhere in this doc (hand list, energy, pool snapshot, `seq`) apply to **battle lifecycle** — e.g. loading into an encounter, mid-fight reconnect, or resume — **not** to “first spawn in the world” unless that spawn is already inside a battle instance.
+- **Replication / snapshots** elsewhere in this doc (hand list, energy, deck snapshot + draw piles, `seq`) apply to **battle lifecycle** — e.g. loading into an encounter, mid-fight reconnect, or resume — **not** to “first spawn in the world” unless that spawn is already inside a battle instance.
 
 The client bootstrap should **not** start the card-hand React root on generic `PlayerGui` init; a **battle entry** module (or equivalent) owns `require(.../bootstrap/CardHand).start()` and the matching teardown.
 
@@ -56,15 +59,18 @@ The client bootstrap should **not** start the card-hand React root on generic `P
 
 | Term | Meaning |
 |------|--------|
-| **Card definition** | Static data: id, cost, type (atk / defend / buff), effect hooks, rarity, etc. |
-| **Card instance** | Runtime object in hand (definition + optional battle modifiers). |
-| **Card pool** | Set of definitions a **generator** may roll this battle (character pool, summon pet pool — see snapshot). |
-| **Generator** | Battle-time producer: cooldown cycle → weighted pick → **offer** cards to the hand pipeline (one wheel per source). |
-| **Summon (pet)** | Optional focused identity; in the current direction, **one** pet generator complements the **player character** generator. |
-| **Hand** | Player’s current card instances (capped). |
-| **Energy** | Spendable resource to **play** a card; regen on a timer. |
+| **Card definition** | Static data: id, cost, type (Strike / Guard / Tactic), effect hooks, element tags, etc. |
+| **Card instance** | Runtime object in hand or piles (definition + optional battle modifiers). |
+| **Deck (loadout)** | **Saved** list per summon (profile): **≥20** entries, **≤3×** the same `cardDefId`. Edited **outside battle** only. |
+| **Draw pile** | Runtime shuffled stack drawn during battle (copy of deck after shuffle). |
+| **Discard pile** | Played or benched-from-hand cards this fight; recycled when draw pile is empty. |
+| **Hand** | Active summon’s held card instances; capped by that summon’s **`handMax`**. |
+| **Generator / wheel** | Cooldown cycle on the **Active summon** → on complete, **draw** from draw pile into hand (no weighted roll). |
+| **Summon (pet)** | Combat identity: owns deck, `handMax`, wheel cadence, and signature stacks. |
+| **Combat energy** | **Player** resource in battle; regens on a timer; spent to **play** cards. |
+| **Exploration energy** | **Separate data model** out of battle (roster / node travel); not spent on card play. See [Battle-HP-Bar-UI.md](Battle-HP-Bar-UI.md). |
 
-We avoid calling generator output a classic 60-card **deck** unless you add shuffle-draw later. Default model: **pools generate into the hand** under shared rules (clip + delivery order).
+**Deprecated as default:** `{ cardId, weight }` **pool rolls** and a second **character pool** generator. Legacy docs and mocks may reference them until code migrates.
 
 ---
 
@@ -81,31 +87,49 @@ We avoid calling generator output a classic 60-card **deck** unless you add shuf
 
 ### 2.2 Player battle sheet (minimal v1)
 
-- **Energy:** `maxEnergy`, `currentEnergy`, **regen interval** — starter default **+1 energy every 2 s**, `maxEnergy = 10`, battle enter `currentEnergy = 3` (tunable per [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md)).
-- **Hand:** base cap **4** (starter); **opening deal** fills to `handMax` on encounter start (server-authoritative).
+- **Combat energy:** `maxEnergy`, `currentEnergy`, **regen interval** — starter default **+1 energy every 2 s**, `maxEnergy = 10`, battle enter `currentEnergy = 0` (tunable per [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md)). **Regens only during active battle.**
+- **Exploration energy:** **not** on this sheet — separate roster / profile fields; full between fights for HUD mirror only.
 - **Type boosts:** **atk**, **defend**, **buff** — flat modifiers for card resolution (start at 0).
 - **Cooldown modifiers:** affect energy regen (and later, per-type cooldowns if split).
 
-### 2.3 Battle opening (encounter start)
+**Hand is not on the player sheet** — see §2.3 summon deck runtime.
 
-- **Server** fills hand to **cap** from a defined distribution (union of legal pool ids, weighted table, or tutorial script).
-- **Generators** typically begin at **progress 0** / not armed unless a mutator says otherwise.
-- Separates **opening tempo** from **ongoing wheel** pressure; avoids “empty hand wait” if design wants immediate agency.
+### 2.3 Summon deck loadout (persistent)
 
-### 2.4 Summon profile (persistent)
+- **Deck list:** per summon id on profile — **minimum 20** card slots, **maximum 3** copies of any single `cardDefId`.
+- **Edited outside battle** (deck book / summon loadout UI). Battle consumes a **snapshot**; no mid-fight deck edits.
+- **Default decks:** each summon ships a curated **starter 20** (authored content, not generic filler).
+- **Meta progression:** unlock extra slots, replace filler with signature ids, evolve card rules — not “shift pool weights.”
 
-- **Innate:** identity, baseline generator stats, flavor.
-- **Card list:** unlocked definitions; **upgrades** / evolutions **mostly outside battle**; battle may apply **temporary** modifiers only if explicitly designed.
-- **Meta progression:** unlock new ids, permanent upgrade tiers (save-backed).
+### 2.4 Battle opening (encounter start)
 
-### 2.5 Summon / generator battle sheet (runtime)
+- **Active summon** deck is copied → **shuffled once** → becomes **draw pile**; discard empty; hand empty unless a mutator pre-deals.
+- **Opening draw (optional):** server may deal up to **`handMax`** from draw pile immediately for immediate agency (product choice — default **yes** for starter summons).
+- **Generator wheel** begins at **progress 0** / not armed unless a mutator says otherwise.
 
-- **Effective generator stats:** cycle duration, **cards per cycle** (or rate), weights.
-- **Runtime fields for sync/UI:** normalized wheel progress, **ready state** (cycle complete, waiting for hand space), **`readyCompletedAt`** (ordering), draw index for RNG.
+### 2.5 Summon profile (persistent)
 
-### 2.6 Combat summon unit — what exists vs not yet (2026-04-18)
+- **Innate:** identity, baseline wheel stats, **`handMax`** (summon attribute: **1** = singles rhythm, **2** = pair rhythm), flavor.
+- **Card list:** deck loadout (§2.3); upgrades / evolutions **mostly outside battle**.
+- **Meta progression:** unlock ids, deck slots, permanent upgrade tiers (save-backed).
 
-This subsection tracks **authoritative battle summons** (HP, ally heals, snapshot) separately from **generator / card-pool “summon”** (§2.5, pet wheels). Cross-link: **[Battle-Targeting-Reorg-Architecture.md](Battle-Targeting-Reorg-Architecture.md)** — `summonEntityId` ally payloads and client ray rules.
+### 2.6 Summon deck runtime (battle session, per roster slot)
+
+Each summon on the roster maintains **its own** piles while benched or active:
+
+| Field | Role |
+|-------|------|
+| **`drawPile`** | Ordered stack of card instances remaining to draw (pop from top). |
+| **`discardPile`** | Instances already played or returned from hand on bench. |
+| **`hand`** | Instances currently held when this summon is **Active** (cap = `handMax`). |
+
+**Wheel / generator stats:** cycle duration, **`cardsPerCycle`** (default **= `handMax`**: draw 1 or 2 per ready tick, clipped by empty slots).
+
+**Sync/UI:** normalized wheel progress, **ready** state, **`readyCompletedAt`**, pile counts (optional), hand `seq`.
+
+### 2.7 Combat summon unit — what exists vs not yet (2026-04-18)
+
+This subsection tracks **authoritative battle summons** (HP, ally heals, snapshot) separately from **deck / wheel “summon”** (§2.6). Cross-link: **[Battle-Targeting-Reorg-Architecture.md](Battle-Targeting-Reorg-Architecture.md)** — `summonEntityId` ally payloads and client ray rules.
 
 For v1 interaction rules between roster switching, owner-bound cards, and enemy retarget behavior, use **[Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md)** as the source of truth.
 
@@ -131,62 +155,94 @@ For v1 interaction rules between roster switching, owner-bound cards, and enemy 
 | **Streaming / LOD** | Orbs are always parented `Workspace`; with heavy streaming, consider anchoring near owners or throttling updates for far players. |
 | **Range / LoS for summon heals** | Same gap as §12 for players — not enforced for summon picks yet. |
 | **Summon death / defeat semantics** | HP can hit 0 (server-driven transparency on orb); no reward/kill hook or encounter logic tied to summon death. |
+| **Deck draw / rotation** | Target design (§2.3–§4): per-summon draw/discard piles, shuffle-on-activate, recycle discard — **mock still uses weighted pools** ([Keypointv1.md](Keypointv1.md)). |
 
 ---
 
-## 3. Hand capacity and generation (overflow)
+## 3. Hand capacity and draw delivery (overflow)
+
+**Scope:** **Active summon only** — one wheel draws from that summon’s **draw pile**. No second character-pool generator in this design.
 
 ### 3.1 Hand cap clips delivery (no leftover queue)
 
-When a cycle would add **N** cards and only **S** slots are empty:
+When a cycle would draw **N** cards (`cardsPerCycle`, usually = `handMax`) and only **S** slots are empty:
 
-- Deliver **`k = min(N, S)`** cards only.
-- The remaining **`N - k`** from that **same delivery** are **not stored** — no summon-side queue, no banked second card from that tick.
+- Deliver **`k = min(N, S)`** cards only (pop from **draw pile**; if draw pile empty, **recycle** per §4 first).
+- The remaining **`N - k`** from that **same delivery** are **not stored** — no queue, no banked second card from that tick.
 
-**Example:** Hand has **1** free slot; summon cycle grants **2** cards → player receives **1**; the second is **discarded** for that cycle.
+**Example:** `handMax = 2`, hand has **1** free slot; cycle completes → player receives **1** card; the second draw from that tick is **skipped** for that cycle.
 
-### 3.2 Cooldown wheel and “banked readiness” (cycle complete, hand full)
+### 3.2 No hand reroll on wheel tick
+
+**Rejected default:** return all hand cards to deck, shuffle, redraw (roguelike reroll). Depth comes from **deck order**, **switch**, and **stacks** — not from erasing hand planning each tick.
+
+Optional future: a rare **Tactic** card may shuffle subsets — must be explicit card text, not generator behavior.
+
+### 3.3 Cooldown wheel and “banked readiness” (cycle complete, hand full)
 
 Separate **progress** from **delivery**:
 
 1. **Progress** fills over the cycle (e.g. 2s) — UI wheel.
-2. While **hand has room** and the cycle completes: roll **weighted** card(s), apply **clip rule** above, then reset/restart cycle per product rules.
-3. While **hand is full**: designer choice — either **pause progress** mid-fill, or **allow wheel to finish** and enter **ready** state (wheel stays full) **without** placing cards until space exists.
+2. While **hand has room** and the cycle completes: **draw** from draw pile (§4), apply **clip rule** above, then reset/restart cycle per product rules.
+3. While **hand is full**: allow completion → **ready** flag + timestamp **`readyCompletedAt`**; **no cards** enter hand until `emptySlots > 0`. On space, run **delivery** with clip rule, then clear ready and restart cycle.
 
-**Recommended:** allow completion → **ready** flag + timestamp **`readyCompletedAt`**; **no cards** enter hand until `emptySlots > 0`. On space, run **delivery** with clip rule, then clear ready and restart cycle.
+Cards **remain in hand** until played (no automatic stale / rot timer in v1).
 
-This matches “wheel stays full until there is space” **without** queuing partial cards from a single delivery (clip still applies when delivery finally runs).
+### 3.4 Summon switch — deck state (see also [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md))
 
-### 3.3 Multiple generators — priority when several are ready
+When switching Active summon **A → B**:
 
-When hand opens and **multiple** sources (e.g. **character pool** + **summon pet**) are **ready** (completed cycle, cards not yet delivered):
+1. Pay **switch cost** (intentionally **high**) + respect cooldown.
+2. **A:** any cards in **hand** move to **A’s discard pile**; A benched with **A’s draw/discard piles unchanged** (no shuffle).
+3. **B:** becomes Active; **B’s** existing draw/discard/hand state resumes; **no shuffle** unless B’s draw pile is empty and **recycle** (§4) runs.
 
-1. **Primary sort:** `readyCompletedAt` **ascending** (who became ready **first** wins).
-2. **Tie** (same tick / timestamp): **server** picks deterministic tie-break (e.g. generator id order) **or** one draw from seeded RNG — replicate result so client matches.
-
-Mock uses **round-robin** `deliveryTurnOrder` instead of timestamps; product may standardize on one approach.
-
-Only the **server** finalizes order; client **displays** from replicated state.
+Switch reads as **“change to another deck line”**, not a free reroll.
 
 ---
 
-## 4. Randomness (rarity weights)
+## 4. Deck draw, shuffle, and recycle (replaces weighted pools)
 
-- Pool entries: `{ cardId, weight }` (rarity drives weight).
-- **Server-only** roll; use **battle seed** + **monotonic draw index** for reproducibility and tests.
-- **Tests:** inject fixed RNG → expect exact sequence of ids.
+### 4.1 Initial shuffle
+
+- On **first activation** of a summon in this battle (enter or first time it becomes Active): copy deck snapshot → **shuffle once** → **draw pile**; **discard** empty.
+
+### 4.2 Draw on wheel delivery
+
+- Pop up to **`min(cardsPerCycle, emptySlots, drawPile.length)`** instances from draw pile into hand.
+- If **draw pile is empty** before a pop: run **recycle** (§4.3), then continue the same delivery if possible.
+
+### 4.3 Recycle when draw pile is empty
+
+When **draw pile** is empty and **discard** has cards:
+
+1. **Shuffle discard** → becomes new **draw pile**.
+2. Clear **discard**.
+3. Continue drawing if the wheel delivery still owes cards.
+
+**Not used:** strict “second pass in fixed discard order without shuffle.” Long fights may loop the deck multiple times.
+
+### 4.4 Play → discard
+
+- On successful play: remove instance from **hand** → push to **discard** (after effect resolves).
+- **Draw pile and discard both empty** and hand empty: wheel may tick **ready** but delivers **nothing** until a mechanic returns cards (v1: should not occur if recycle works).
+
+### 4.5 Determinism and tests
+
+- **Server-only** pile mutations; replicate hand + optional pile counts / top-of-deck preview policy.
+- **Tests:** fixed shuffle seed → expect exact draw sequence across recycle boundary.
 
 ---
 
-## 5. Pool snapshot (single source of truth per battle)
+## 5. Deck snapshot (single source of truth per battle)
 
-At **battle start**, server builds **one snapshot** per **generator** / pool source (or one global table keyed by source id):
+At **battle start** (and when a summon **first activates** if lazy-init), server builds from profile + unlocks:
 
-- “These **definition ids** can be rolled this fight,” after unlocks/story/bans.
+- Ordered **deck definition** (expanded instances or id+count expanded then shuffled).
+- **`handMax`**, **`cardsPerCycle`**, wheel duration from `f(base_summon, extra_summon)`.
 
-**Why:** avoids half the fight using old pool and half new; simplifies anti-cheat (“client can’t play an id not in snapshot”); simplifies tests.
+**Why:** anti-cheat (“client can’t play an id not in snapshot”); tests; reconnect resumes **draw/discard/hand** state per summon slot.
 
-Mid-fight pool changes are **optional** only if you **bump pool revision** and replicate it.
+Mid-fight deck definition changes are **optional** only if you **bump deck revision** and replicate it (defer v1).
 
 ---
 
@@ -206,7 +262,7 @@ A **card runtime** (single façade or thin orchestrator) is recommended once you
 
 ### 7.1 Responsibilities (good fit)
 
-- **Materialize:** summon produced `cardDefId` → load from **catalog** → validate against **battle snapshot** → create **card instance** (id, modifiers) → hand pipeline (`HandService` add with clip rules).
+- **Materialize:** wheel draw → pop from **draw pile** (recycle if needed) → validate against **deck snapshot** → create/move **card instance** → hand pipeline (`HandService` add with clip rules).
 - **Play pipeline:** validate energy + hand membership + targets → spend energy → remove instance → **route effect** to player stats, **friendly summons**, or **enemies** as defined by the card.
 - **Single rules surface:** snapshot checks, instance ids, deduplication hooks for networking.
 
@@ -214,7 +270,7 @@ A **card runtime** (single façade or thin orchestrator) is recommended once you
 
 | Piece | Role |
 |--------|------|
-| **CardCatalog / definitions** | Static: id → cost, type, effect key, rarity weight |
+| **CardCatalog / definitions** | Static: id → cost, type, effect key |
 | **CardFactory** | `createInstance(defId, modifiers)` |
 | **HandService** | Add/remove, `min(N,S)` clip |
 | **PlayResolver** | Validate + spend + call effect dispatcher |
@@ -222,11 +278,11 @@ A **card runtime** (single façade or thin orchestrator) is recommended once you
 
 Callers (battle tick, remotes) use one **`CardRuntime`** (or `CardManager`) module that **composes** the above; it should **not** own energy regen math, summon cooldown stepping, or enemy AI — those stay separate services it **invokes**.
 
-### 7.3 Data flow (summon → hand → play)
+### 7.3 Data flow (draw → hand → play)
 
-1. **Summon generator** outputs `cardDefId` (after weighted roll).
-2. **CardRuntime** validates id ∈ snapshot, builds instance, pushes to **HandService**.
-3. Player requests play → **PlayResolver** → **EffectRouter** applies to the correct **faction** (self / summon / enemy).
+1. **Wheel completes** → pop instance(s) from **Active summon draw pile** (recycle discard if empty).
+2. **CardRuntime** validates id ∈ deck snapshot, places instance in **HandService**.
+3. Player requests play → spend **combat energy** → instance to **discard** → **PlayResolver** → **EffectRouter** applies to the correct **faction** (self / summon / enemy).
 
 ### 7.4 When to skip for now
 
@@ -252,11 +308,11 @@ If the only behavior is logging “use card,” a single **PlayCard** function i
 | **Card definitions** | Schema, cost, types |
 | **Energy** | Regen intervals, cap, modifiers from sheet |
 | **Hand** | Add/remove, `min(N,S)` clip |
-| **Weighted draw** | Fixed RNG → known ids |
+| **Deck draw / recycle** | Fixed shuffle seed → known draw order through recycle |
 | **Loot rolls (items)** | Multi-roll weights + `"none"` outcomes; fixed RNG → known sequences |
 | **Inventory merge** | `ItemStash[itemId] += count` behavior; category filtering is view-only |
-| **Summon generator** | Cycle completion, ready timestamps, delivery when slots open |
-| **Dispatcher** | 2+ generators ready + 1 slot → order + clip |
+| **Summon wheel** | Cycle completion, ready timestamps, delivery when slots open |
+| **Summon switch** | Bench hand → discard; resume benched piles without shuffle |
 | **PlayCard / PlayResolver** | Energy + idempotency |
 | **EffectRouter** | Mock targets; assert stat deltas |
 | **CardRuntime** (integration) | Snapshot + hand + fake energy |
@@ -277,15 +333,22 @@ If the only behavior is logging “use card,” a single **PlayCard** function i
 
 ## 11. Open decisions (fill when implementing)
 
-- [ ] Progress while hand full: **pause mid-wheel** vs **complete to ready** (doc assumes **complete to ready**).
-- [ ] After a clipped delivery (`k < N`), does the **same cycle** still count as fully spent, or partial refund — **default: fully spent** (simplest).
+- [ ] Opening deal: **full to `handMax`** vs **empty hand** at enter (doc default: **full** for starter).
+- [ ] After a clipped delivery (`k < N`), does the **same cycle** still count as fully spent — **default: fully spent** (simplest).
 - [ ] Exact `f(base, extra)` for each stat line on player and summon sheets.
 - [ ] **Encounter scaling mode:** all-matched-enemies active vs **active+reserve** (recommended for readability/perf).
+- [ ] Deck editor UX: warn on **3× high-cost clumps** possible after shuffle (content tooling).
+- [ ] **Legacy mock migration:** retire weighted pool + dual generator when deck draw lands in `BattleSession`.
 
-Resolved by spec link (do not reopen without explicit revision):
-- Roster carries multiple summons per run but battle uses one **Active** summon at a time.
-- Switching uses cost/cooldown and does not create implicit null enemy attacks.
-- Owner-bound cards for benched summon are dormant by default.
+Resolved by spec (do not reopen without explicit revision):
+
+- **Summon-owned deck** (≥20, ≤3 dup), **shuffle on activate**, **recycle discard with shuffle**.
+- **No hand reroll** on wheel tick.
+- **`handMax` / `cardsPerCycle`** are **summon attributes** (typical **1** or **2**).
+- **Combat energy** regens in fight; **exploration energy** is a separate model.
+- Roster carries multiple summons; one **Active** at a time; switch cost **high** + cooldown.
+- Switch: bench hand → that summon’s **discard**; resume benched **draw/discard** without shuffle.
+- Owner-bound / dormant card rules apply only if **neutral** (non-summon) cards exist later — default kit is **Active summon deck only**.
 
 ---
 
@@ -348,3 +411,4 @@ For current design and implementation direction, use this section (§12) and [Ba
 | 2026-04-06 | **§1–2:** character + pet generators, **§2.2–2.3** starter energy/hand/opening deal; link [Battle-Starter-Tuning.md](Battle-Starter-Tuning.md); **§3.3** multi-generator wording; terminology table tweak. |
 | 2026-04-07 | Runtime checkpoint: world-authored target id hint on enter, multi-enemy `enemies[]` snapshots, per-target play validation + per-target damage viz; added open decision for active+reserve encounter scaling. |
 | 2026-04-18 | **§2.6 Combat summon unit:** snapshot `summons[]`, server HP + innate regen, ally heal via `summonEntityId`, client `summon` ray; **visuals** on **server** `SummonWorldVisuals` + shared `SummonFollowerLayout` (replicated orbs for all players; ambient + battle). Gaps: party merge, damage to summon, real rig/preload, passives beyond regen. |
+| 2026-06-19 | **Deck rotation pivot:** summon-owned deck (≥20, ≤3 dup), draw pile / discard recycle, per-summon `handMax`, single Active wheel, combat vs exploration energy split; **replaces** weighted pool default (see top callout). |

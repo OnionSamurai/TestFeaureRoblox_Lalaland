@@ -24,6 +24,14 @@ local function safeRequire(label: string, moduleScript: ModuleScript): any?
 	return mod
 end
 
+local DevAdminMenuNetwork = safeRequire(
+	"DevAdminMenuNetwork",
+	script.Parent:WaitForChild("admin"):WaitForChild("DevAdminMenuNetwork") :: ModuleScript
+)
+if DevAdminMenuNetwork and type(DevAdminMenuNetwork.start) == "function" then
+	DevAdminMenuNetwork.start()
+end
+
 local BattleRadiusSpawnMocktest = safeRequire(
 	"BattleRadiusSpawnMocktest",
 	script.Parent:WaitForChild("battle"):WaitForChild("BattleRadiusSpawnMocktest") :: ModuleScript

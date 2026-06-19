@@ -8,6 +8,7 @@ local bootstrap = script.Parent:WaitForChild("bootstrap")
 
 local InventoryUIBootstrap = require(bootstrap:WaitForChild("InventoryUI"))
 local SummonRosterUIBootstrap = require(bootstrap:WaitForChild("SummonRosterUI"))
+local LiveAdminBoot = require(bootstrap:WaitForChild("LiveAdminBoot"))
 local IceSlideBootstrap = require(
 	bootstrap:WaitForChild("World"):WaitForChild("Environmment"):WaitForChild("IceSlide")
 )
@@ -50,6 +51,7 @@ local function startUI()
 	spawnAll({
 		InventoryUIBootstrap,
 		SummonRosterUIBootstrap,
+		LiveAdminBoot,
 	})
 	task.defer(function()
 		CardHandBootstrap.startWorldHud()

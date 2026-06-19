@@ -1,5 +1,5 @@
 ---
-title: "CoreLog — Battle starter tuning (energy, hand, generators)"
+title: "CoreLog — Battle starter tuning (energy, hand, deck draw)"
 date: 2026-05-05
 feature_area: core-log
 doc_type: design
@@ -35,91 +35,99 @@ related:
 
 Index: **`[[Feature/Game-Features-Package-Map]]`**
 
-# CoreLog — Battle starter tuning (energy, hand, generators)
+# CoreLog — Battle starter tuning (energy, hand, deck draw)
 
-**Purpose:** Single reference for **default battle open** and **starter pacing** after the design shift to **two card sources** (player **character pool** + **summon pet pool**), smaller hand, and **10-cap energy** with **slower, readable regen**.
+**Purpose:** Single reference for **default battle open** and **starter pacing** after the design shift to **summon-owned deck rotation** (≥20 cards, ≤3 dup), **summon `handMax` 1–2**, and **combat energy regen** during fights.
 
-**Aligns with:** [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) (hand clip, wheels, `effective = f(base, extra)`), [Keypointv1.md](Keypointv1.md) (mock / replication).
+**Aligns with:** [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) (draw pile, recycle, hand clip, `effective = f(base, extra)`), [Keypointv1.md](Keypointv1.md) (mock / replication — may lag this doc).
+
+> [!note] Legacy mock
+> Current mock may still use **`handMax = 4`**, weighted pools, and dual generators until deck draw migrates. Treat numbers below as **design targets**.
 
 ---
 
-## 1. Generator layout (current direction)
+## 1. Card source layout (current direction)
 
 | Source | Role | Notes |
 |--------|------|--------|
-| **Character pool** | Player identity — sustain, guards, pivots, generic kit | One generator wheel in UI |
-| **Summon pet pool** | Signature pressure — themed attacks, setup, ultimate-adjacent | One generator wheel in UI (from the current **Active summon** only) |
+| **Active summon deck** | Only in-fight card source | One **wheel** draws from shuffled **draw pile**; see Core §4 |
+| **Bench summons** | Paused piles | Each keeps **draw / discard** progress; no draws until Active |
 
-**Delivery:** same rules as multi-generator hand pipeline: **hand cap clips** `min(N, S)`; when both are **armed** and a slot opens, **server-defined order** (e.g. `readyCompletedAt`, or fixed priority **Character → Pet** / reverse — document one rule in session code). Mock uses **round-robin** on `deliveryTurnOrder`.
+**Not in v1 design:** separate **player character pool** generator or weighted `{ cardId, weight }` rolls.
 
-Roster note: players may carry multiple summons per run, but v1 battle uses a single Active summon at a time. See [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md).
+Roster: multiple summons per run; **one Active** at a time. Switch = change deck line — [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md).
 
 ---
 
 ## 2. Starter numbers (account / battle baseline)
 
-These are the **default** values for new players or “starter” encounter tuning unless designers override per fight.
-
 | Stat | Value | Purpose |
 |------|-------|---------|
-| **`handMax`** (base) | **4** | Tighter hand → stronger **clog/burn** tension; pairs with pool cost spread |
-| **Opening hand** | **Full** (`handMax` cards) | Immediate options; wheels still add pressure once player burns slots |
-| **`maxEnergy`** | **10** | Room for **7–10 cost** finishers later; long climb from low start |
-| **`energy` at battle enter** | **0** (`computeInitialCombatEnergy` v1) | First-release “empty field”; future equipment / summon innate bonuses live in that hook only |
-| **Explorer HUD energy (not combat)** | Shows **full** between fights | Driven by roster **`explorationEnergy*`** + `applyExplorationPartyMirror` (see **`Battle-HP-Bar-UI`** core log) |
-| **Regen** | **+1 energy every 2 s** (`regenPeriod = 2`) | See §4 for momentum |
+| **Deck size (per summon)** | **≥20** slots | Minimum constructed deck; default curated starter lists |
+| **Duplicate cap** | **≤3×** same `cardDefId` | Prevents broken repetition; enables intentional streaks |
+| **`handMax` (summon innate)** | **1** or **2** (starter **1** on first pet) | **1** = singles rhythm; **2** = pair / setup+payoff |
+| **`cardsPerCycle`** | **= `handMax`** unless authored exception | Draw batch per wheel ready tick |
+| **Opening hand** | **Full to `handMax`** (recommended) | Immediate agency; wheel adds pressure after plays |
+| **`maxEnergy` (combat)** | **10** | Player sheet; room for finishers |
+| **`energy` at battle enter** | **0** (`computeInitialCombatEnergy` v1) | Equipment / bonuses via hook only |
+| **Combat regen** | **+1 energy every 2 s** (`regenPeriod = 2`) | **In-fight only** — see §4 |
+| **Exploration energy** | **Separate model** | Full between fights on explorer HUD — not combat authority |
 
-**Derived pacing**
+**Derived pacing (combat energy)**
 
-- **0 → full (10)** from empty: **10** ticks × **2 s** = **20 s** (combat start at 0 v1).
-- That sits in the **“real-time battler / strategic”** band (~10–15 s to recover from empty to full), not chaotic (&lt;5 s).
+- **0 → full (10):** **10** ticks × **2 s** = **20 s** from empty.
+- Target band: **~10–20 s** recovery — real-time battler, not frantic (&lt;5 s).
 
 ---
 
-## 3. Pool cost spread (design target, not only mock)
+## 3. Deck composition (design target, not RNG weights)
 
-Card pools should be weighted so **average card cost (ACC)** and **0-cost share** control **burn rate** vs **energy**:
+Tune **deck lists** so **average card cost (ACC)** and **0-cost count** control burn rate vs **combat energy**:
 
-| Band | Target share (pool weight) | Role |
+| Band | Target share (of ~20 slots) | Role |
 |------|----------------------------|------|
-| **0-cost** | **~15%** | Hand **burn** without energy; reduces wheel stalls when `handMax` is small |
-| **1–3 cost (low)** | **~50%** | Sustain — main cadence |
-| **4–6 (mid)** | **~25%** | Pivot — needs several seconds of regen |
-| **7–10 (high)** | **~10%** | Finisher — **momentum reset**, high commitment |
+| **0-cost** | **~3 cards (~15%)** | Play without energy; reduces wheel stall when `handMax = 1` |
+| **1–3 cost (low)** | **~10 cards (~50%)** | Main cadence |
+| **4–6 (mid)** | **~5 cards (~25%)** | Needs regen windows |
+| **7–10 (high)** | **~2 cards (~10%)** | Commitment / finishers |
 
-**Character** vs **pet** pools may use **different** ACC targets (e.g. pet slightly higher for “moments”), provided combined generation does not permanently **clog** a hand of 4.
+**Cap-1 summons:** prefer **faster wheel** and slightly more 0–1 cost in default decks.
+
+**Editor tooling:** warn when shuffle could cluster **3× high-cost** back-to-back (bad luck is acceptable; clumps should be rare in authored defaults).
 
 ---
 
-## 4. Momentum stress (how to read regen + ACC)
+## 4. Two energy modes
 
-| Regen (0→max) | Feel |
-|-----------------|------|
-| **&lt; ~5 s** | Very chaotic; poor fit for `handMax = 4` unless 0-cost is huge |
-| **~10–15 s** | **Target band** for starter — matches **2 s/tick** and **max 10** |
-| **&gt; ~20 s** | Sluggish; more 0–1 cost or faster regen |
+| Mode | When | Regen | Spent on |
+|------|------|-------|----------|
+| **Combat energy** | Active battle | **Yes** (+1 / 2 s default) | Playing cards from hand |
+| **Exploration energy** | Hub / world / between fights | Roster rules (`explorationEnergy*`) | Non-combat actions — **not** card play |
 
-| ACC (rough) | Feel |
-|-------------|------|
-| **~1.5–2.0** | Action-leaning |
-| **~2.0–2.8** | Hybrid RT battler (good default to sketch) |
-| **~4.0–5.0** | Heavy strategy; long waits between plays |
+See [Battle-HP-Bar-UI.md](Battle-HP-Bar-UI.md) for explorer HUD mirror (`applyExplorationPartyMirror`).
 
 ---
 
 ## 5. Opening hand — authority
 
-- **Server** deals opening cards at **session start** from a **defined distribution** (e.g. uniform roll from union of legal def ids for this encounter, or weighted table per content).
-- Replicated in first snapshot with correct **`seq`**; client does **not** fabricate opening draws.
-- After open, **generators** behave as usual (progress from **0**, not pre-armed unless a designer wants a “double tempo” tutorial).
+- **Server** shuffles Active summon deck → **draw pile** on activate (Core §4.1).
+- **Optional opening deal:** draw up to **`handMax`** into hand before first wheel tick.
+- Replicated in first snapshot with correct **`seq`**; client does **not** fabricate draws.
+- Wheel starts **progress 0** unless mutator pre-arms.
 
-**Mock implementation:** fill to `handMax` with random picks from the **union** of generator pool ids for that session.
+**Target implementation:** pop from draw pile in order; **recycle discard with shuffle** when draw pile empty.
+
+**Legacy mock:** random picks from pool union to fill `handMax` — replace when deck draw lands.
 
 ---
 
 ## 6. Relation to permanent progression
 
-`baseHandMax`, `maxEnergy`, `regenPeriod`, and pool weights are **Base (permanent)** fields on sheets; encounter mutators add **Extra** for one fight. See Core §2.1.
+On summon **base (permanent)** sheet: `handMax` tier, wheel cycle time, deck slot unlocks, signature card tiers.
+
+On player **base:** `maxEnergy`, `regenPeriod`, small account modifiers.
+
+Encounter mutators add **Extra** for one fight. See Core §2.1.
 
 ---
 
@@ -127,7 +135,8 @@ Card pools should be weighted so **average card cost (ACC)** and **0-cost share*
 
 - [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md)  
 - [Keypointv1.md](Keypointv1.md)  
-- [Progression-Loop-And-Battle-Stacks.md](Progression-Loop-And-Battle-Stacks.md) — composition wording may say “loadout” instead of fixed triple-summon.
+- [Progression-Loop-And-Battle-Stacks.md](Progression-Loop-And-Battle-Stacks.md)  
+- [Summon-Roster-Switching-Rules.md](Summon-Roster-Switching-Rules.md)
 
 ---
 
@@ -136,3 +145,4 @@ Card pools should be weighted so **average card cost (ACC)** and **0-cost share*
 | Date | Note |
 |------|------|
 | 2026-04-06 | Initial: two generators, `handMax` 4, full open hand, energy 3/10, 2 s regen, pool bands, momentum table. |
+| 2026-06-19 | **Deck rotation pivot:** summon deck ≥20 / ≤3 dup, `handMax` 1–2, single Active wheel, combat vs exploration energy; pool weight bands → deck composition targets. |

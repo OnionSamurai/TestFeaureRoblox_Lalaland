@@ -27,6 +27,8 @@ if not MocktestPolicy.enabled() then
 	return
 end
 
+-- Dev admin menu (G): `admin/DevAdminMenuBoot.client.luau`
+
 -- CardHand UI preview: `ui/CardHand/CardHandUiPreviewBoot.client.luau` wires **L** via init().
 if AUTOSTART_CARD_HAND_UI_PREVIEW and MocktestPolicy.featureEnabled(MocktestPolicy.Features.CardHandUiPreview) then
 	local cardHandFolder = script.Parent:WaitForChild("ui"):WaitForChild("CardHand")

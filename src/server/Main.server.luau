@@ -25,6 +25,7 @@ local BattleNetwork = require(BattleFolder:WaitForChild("BattleNetwork"))
 local ZoneEncounterDirector = require(BattleFolder:WaitForChild("ZoneEncounterDirector"))
 local BattleradiusProximityBattleStarter = require(BattleFolder:WaitForChild("BattleradiusProximityBattleStarter"))
 local ShipSystem = require(bootstrap:WaitForChild("Vehicle"):WaitForChild("ShipSystem"))
+local LiveAdminBootstrap = require(bootstrap:WaitForChild("LiveAdmin"):WaitForChild("LiveAdminBootstrap"))
 
 local function spawnAll(modules: { any })
 	for _, module in ipairs(modules) do
@@ -49,7 +50,9 @@ local function startGameplay()
 end
 
 local function startUI()
-	spawnAll({})
+	spawnAll({
+		LiveAdminBootstrap,
+	})
 end
 
 startCore()

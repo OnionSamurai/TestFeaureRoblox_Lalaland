@@ -88,6 +88,7 @@ Do **not** `require(Server...)` from modules under `src/shared` used by client.
 | Cross-feature bridges, data roles | `@scope-layer-design` |
 | Where bootstraps and feature folders go | `@feature-module-packing` |
 | Remotes / FireServer intent | `@remote-networking` |
+| Full exploit audit (PR / feature / release) | `@exploit-checklist` |
 
 ---
 

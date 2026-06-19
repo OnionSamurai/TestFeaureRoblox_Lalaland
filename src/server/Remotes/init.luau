@@ -46,4 +46,8 @@ ensureRemote("SummonRosterStateUpdated", "RemoteEvent")
 ensureRemote("GetSummonRosterState", "RemoteFunction")
 ensureRemote("SummonRosterSetBelt", "RemoteEvent")
 
+-- Live admin (operator panel — F12). Handlers: bootstrap/LiveAdmin/LiveAdminNetwork.luau
+ensureRemote("Admin_RequestPanel", "RemoteFunction")
+ensureRemote("Admin_ApplyModifier", "RemoteFunction")
+
 return {}

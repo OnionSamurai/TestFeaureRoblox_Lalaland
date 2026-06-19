@@ -86,10 +86,10 @@ Config source for test data: `CardHandConfig.BATTLE_TEST_OPENING_HAND`.
 
 ## 5. Dynamic max hand size (design; not fully implemented in UI)
 
-- **`handMax`** should be **server-driven** (buffs / debuffs), not inferred only on the client.
+- **`handMax`** is a **summon innate** (typical **1** or **2** in target design; mock may still use **4** globally) and must be **server-driven**, not inferred only on the client.
 - **Shrink while full:** Server defines **what is discarded** (e.g. from the end, or player choice validated on the server).
 - **Single mutator:** One code path updates hand + cap; use **seq** so stale client merges are ignored.
-- **Races:** Summon output, draw, and play in the same tick — **serialize** mutations on the server.
+- **Races:** Wheel draw, play, and summon switch in the same tick — **serialize** mutations on the server.
 
 ---
 
@@ -102,7 +102,7 @@ Config source for test data: `CardHandConfig.BATTLE_TEST_OPENING_HAND`.
 | Drag + raycast | `src/client/ui/CardHand/HandApp.luau`, `CardHandConfig`, `MonsterEncounterHost.luau` |
 | Per-card draw spring | `src/client/ui/CardHand/HandCard.luau` |
 | Proximity test enter/exit battle (mocktest) | `src/client_mocktest/battle/BattleModeHarnessMocktest.client.luau` |
-| Core loop, energy, generator | [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) |
+| Core loop, energy, deck draw | [Card-Summon-Battle-Core.md](Card-Summon-Battle-Core.md) |
 | Inventory UI (non-battle) | `src/client/ui/Inventory/`, `src/client/bootstrap/InventoryUI.luau` |
 
 ---

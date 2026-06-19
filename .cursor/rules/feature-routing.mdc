@@ -1,0 +1,20 @@
+---
+description: >-
+  Before src implementation, run @feature-routing — chat state, feature manifest, then architecture +
+  coding-practice + features skills; emit routing block before coding.
+globs: src/**
+alwaysApply: false
+---
+
+# Feature routing
+
+When creating or editing Luau under **`src/**`** (unless a one-line typo fix only):
+
+1. Follow **`@feature-routing`** (`.cursor/skills/assistant/feature-routing/SKILL.md`).
+2. Resolve **chat state** (user label or infer from task).
+3. Match **`Devlog/Feature/**/*-Manifest.md`** via `src_roots` when possible.
+4. Emit the routing block, read listed skills + cited Devlog, then implement.
+
+Supersedes `guideline-handoff` (removed — use `feature-routing` only).
+
+Guideline skill inventory: `Devlog/Guideline/Guideline-Skills-Registry.md`. Sync on skill changes: `@guideline-skills-sync`.

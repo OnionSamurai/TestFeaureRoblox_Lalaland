@@ -1,0 +1,129 @@
+{
+	"nodes":[
+		{"id":"b1c4d5e6f708192a","type":"group","x":-1140,"y":200,"width":760,"height":720,"color":"4","label":"Fit check — Highly calculated battle vs New era"},
+		{"id":"a8f3c2d1e9b70456","type":"group","x":-840,"y":-320,"width":680,"height":120,"color":"5","label":"New-era hooks (what Roblox kids expect)"},
+		{
+			"id":"7d242c0efe18b978",
+			"type":"text",
+			"text":"The mental model of game :This is not the only game they play The come here to get some of yielding feeling of being significant , they wanna be something , do something , with someone\n\nIt is better to do something together make it feels like they do something together",
+			"styleAttributes":{},
+			"x":-140,
+			"y":-480,
+			"width":260,
+			"height":300
+		},
+		{
+			"id":"26219c87f5fdf37c",
+			"type":"text",
+			"text":"Most kid only have little span of attention if you can make the game touch for the first 5 to 10 seconds when they enter the game then it all set\n",
+			"styleAttributes":{},
+			"x":250,
+			"y":-480,
+			"width":260,
+			"height":160
+		},
+		{
+			"id":"dd37fd87c4d2b70c",
+			"type":"text",
+			"text":"Quick Dopamine",
+			"styleAttributes":{},
+			"x":-780,
+			"y":-280,
+			"width":120,
+			"height":60
+		},
+		{
+			"id":"7368e0bb6e4333d6",
+			"type":"text",
+			"text":"Low effort reward",
+			"styleAttributes":{},
+			"x":-600,
+			"y":-280,
+			"width":160,
+			"height":60
+		},
+		{
+			"id":"e71663b4401b64b9",
+			"type":"text",
+			"text":"Endless Bait",
+			"styleAttributes":{},
+			"x":-380,
+			"y":-280,
+			"width":140,
+			"height":60
+		},
+		{
+			"id":"a6b7c8d9e0f15263",
+			"type":"text",
+			"text":"**Our battle layer**\n\nCard + summon tactical combat\n\n- Active summon + bench swap\n- Staff = heal / shield / buff / debuff\n- Win = read + timing, not spam roll\n- **Not** Slime-RNG stand-farm",
+			"styleAttributes":{},
+			"x":-1260,
+			"y":-180,
+			"width":280,
+			"height":280,
+			"color":"6"
+		},
+		{
+			"id":"d3e4f5a6b7c82930",
+			"type":"text",
+			"text":"## Tensions (battle vs era)\n\n| Era pillar | Calculated battle risk |\n|---|---|\n| **5–10s hook** | Card hand + energy + wheels need teach-in; first fight ≠ instant payoff |\n| **Quick dopamine** | Long reads, swap cooldowns, stack math → delayed gratification |\n| **Low effort** | Every card play is a decision; fatigue if no AFK lane |\n| **Endless bait** | Strategy wins feel **earned**, not **rolled** — chase must live in summons / tiers |\n\nOpen Q from Game Design Canvas still stands: **combo depth vs readable Roblox battle**.",
+			"styleAttributes":{},
+			"x":-740,
+			"y":220,
+			"width":340,
+			"height":300,
+			"color":"1"
+		},
+		{
+			"id":"c2d3e4f5a6b71829",
+			"type":"text",
+			"text":"# Verdict\n\n**Partial fit — battle is the wrong layer to carry the new-era loop.**\n\nGreatest Summoner is built as **tactics + roster identity** (read fight, cards, swap timing) — not roll-spam dopamine. That **conflicts** with Quick Dopamine / Low effort reward **if battle is the whole game**.\n\n**It fits when battle is the “skill stage”** and the **outer loop** supplies new-era hooks: Hunting Ground AFK, visible upgrades every 2–5 min, flex roster, claim-on-return.",
+			"styleAttributes":{},
+			"x":-1120,
+			"y":220,
+			"width":360,
+			"height":280,
+			"color":"4"
+		},
+		{
+			"id":"f5a6b7c8d9e04152",
+			"type":"text",
+			"text":"## What to change (if we want full era fit)\n\n1. **Onboarding hook (5–10s):** first summon VFX + first card hit + loot burst before full HUD teach-in\n2. **Cap calculation surface:** Strike / Guard / Tactic + stacks — hide spreadsheet math behind **icons + one-line outcomes**\n3. **Pacing contract:** common fight 20–40s with a **visible reward tick** at least every ~5s (wheel ready, energy play, HP chunk)\n4. **Never gate AFK behind mastery** — calculated battle = optional “hero moment”; grind lane always open\n5. **Social bait in-game** — show party summon / flex tier in world, not influencer chase",
+			"styleAttributes":{},
+			"x":-720,
+			"y":560,
+			"width":340,
+			"height":300,
+			"color":"2"
+		},
+		{
+			"id":"e4f5a6b7c8d93041",
+			"type":"text",
+			"text":"## Bridges (already in design)\n\n- **Hunting Ground** = low-effort mat loop (era-friendly)\n- **Reward every 5–10s** inside fight: generator wheels, energy ticks, stack pops\n- **One shot → one action** (Core feeling) keeps fights **snappy** despite depth\n- **Nothing wasted** — bad pulls still feed mats / mastery\n- **Together**: party heals, shared engage, flex roster = “do something with someone”\n- **Significance**: summon growth + visible HP/energy UI = “I built this”",
+			"styleAttributes":{},
+			"x":-1120,
+			"y":570,
+			"width":360,
+			"height":280,
+			"color":"3"
+		},
+		{"id":"b7c8d9e0f1636474","type":"file","file":"Feature/CoreLog/Game-Design.md","x":-200,"y":220,"width":320,"height":280},
+		{"id":"c8d9e0f174758585","type":"file","file":"Sketch/Game design/Game Design Canvas.canvas","x":-200,"y":520,"width":320,"height":200}
+	],
+	"edges":[
+		{"id":"e001","fromNode":"26219c87f5fdf37c","fromSide":"bottom","toNode":"d3e4f5a6b7c82930","toSide":"top","label":"tension"},
+		{"id":"e002","fromNode":"dd37fd87c4d2b70c","fromSide":"bottom","toNode":"d3e4f5a6b7c82930","toSide":"top","label":"tension"},
+		{"id":"e003","fromNode":"7368e0bb6e4333d6","fromSide":"bottom","toNode":"e4f5a6b7c8d93041","toSide":"top","label":"bridge via AFK"},
+		{"id":"e004","fromNode":"e71663b4401b64b9","fromSide":"bottom","toNode":"f5a6b7c8d9e04152","toSide":"top","label":"fix in meta"},
+		{"id":"e005","fromNode":"7d242c0efe18b978","fromSide":"bottom","toNode":"e4f5a6b7c8d93041","toSide":"top","label":"social fit"},
+		{"id":"e006","fromNode":"a6b7c8d9e0f15263","fromSide":"bottom","toNode":"c2d3e4f5a6b71829","toSide":"top","label":"evaluated"},
+		{"id":"e007","fromNode":"c2d3e4f5a6b71829","fromSide":"right","toNode":"d3e4f5a6b7c82930","toSide":"left"},
+		{"id":"e008","fromNode":"c2d3e4f5a6b71829","fromSide":"bottom","toNode":"e4f5a6b7c8d93041","toSide":"top","label":"if layered right"},
+		{"id":"e009","fromNode":"d3e4f5a6b7c82930","fromSide":"bottom","toNode":"f5a6b7c8d9e04152","toSide":"top","label":"mitigate"},
+		{"id":"e010","fromNode":"a6b7c8d9e0f15263","fromSide":"right","toNode":"b7c8d9e0f1636474","toSide":"left"}
+	],
+	"metadata":{
+		"version":"1.0-1.0",
+		"frontmatter":{}
+	}
+}

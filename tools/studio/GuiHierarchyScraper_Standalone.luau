@@ -4,29 +4,31 @@
 
 	Before running: select the Frame / UI branch to dump (subtree = selection + descendants).
 
-	Edit PRESET below before paste:
-	  sketch   — default; hierarchy + placement + layer + text (lean, best for AI/repo work)
-	  layout   — sketch + absolute/design px + layout meta
+	Edit PRESET below before paste (multi-layer model):
+	  layout   — default for panels: geometry + flex + UiClass attributes (no colors/images/fonts)
+	  style    — visual layer only: colors, images, 9-slice, borders, transparency
+	  text     — typography only: FontFace, TextSize, alignment, sample Text
+	  classes  — UiClassLibrary pass: style + text + canonical size/anchor + attributes
+	  sketch   — legacy alias: layout + lean text merged into GuiProps (battle HUD default)
 	  positions — move-only tuning (Position, AnchorPoint, design px)
 	  tune     — UDim2-only diff-friendly nudge pass
-	  full     — whole ScreenGui, every prop (heavy; pixel-perfect clone only)
+	  full     — all layers (layered output, deduped); emergency pixel clone only
 	  fullHud  — alias for full + screenGui root
 
-	Workflow: Devlog/Tooling/Gui-Scrape-Workflow.md · Userassembly-Vibecode.md
-	HP bar sketch: Devlog/Sketch/HP bar UI/UI.md
+	Workflow: Devlog/Tooling/Gui-Scrape-Workflow.md
 	1080p paste: tools/studio/BattleHud-Layout-1080p.md
 
 	After run: copy Output → tools/studio/Temp/Temp.md (or a dev note).
 ]]
 
---- Change this line before Command Bar paste (or leave `"sketch"`).
-local PRESET = "sketch"
+--- Change this line before Command Bar paste (or leave `"layout"`).
+local PRESET = "layout"
 
 local HttpService = game:GetService("HttpService")
 local Workspace = game:GetService("Workspace")
 local GuiService = game:GetService("GuiService")
 
-type ScrapeProfile = "full" | "layout" | "minimal" | "positions" | "tune" | "sketch"
+type ScrapeProfile = "full" | "layout" | "style" | "text" | "classes" | "minimal" | "positions" | "tune" | "sketch"
 type ScrapeRootMode = "screenGui" | "selection"
 
 type GuiScrapeConfig = {
@@ -44,6 +46,34 @@ type GuiScrapeConfig = {
 }
 
 local presets: { [string]: GuiScrapeConfig } = {
+	layoutBranch = {
+		profile = "layout",
+		root = "selection",
+		layouts = true,
+		parentSnapshot = true,
+		includeMeta = true,
+	},
+	styleBranch = {
+		profile = "style",
+		root = "selection",
+		layouts = false,
+		parentSnapshot = false,
+		includeMeta = true,
+	},
+	textBranch = {
+		profile = "text",
+		root = "selection",
+		layouts = false,
+		parentSnapshot = false,
+		includeMeta = true,
+	},
+	classesBranch = {
+		profile = "classes",
+		root = "selection",
+		layouts = true,
+		parentSnapshot = true,
+		includeMeta = true,
+	},
 	sketchBranch = {
 		profile = "sketch",
 		root = "selection",
@@ -56,13 +86,6 @@ local presets: { [string]: GuiScrapeConfig } = {
 		root = "screenGui",
 		layouts = true,
 		parentSnapshot = false,
-		includeMeta = true,
-	},
-	layoutBranch = {
-		profile = "layout",
-		root = "selection",
-		layouts = true,
-		parentSnapshot = true,
 		includeMeta = true,
 	},
 	positionsBranch = {
@@ -89,13 +112,19 @@ local presets: { [string]: GuiScrapeConfig } = {
 }
 
 local PRESET_ALIAS: { [string]: string } = {
-	sketch = "sketchBranch",
 	layout = "layoutBranch",
+	style = "styleBranch",
+	text = "textBranch",
+	classes = "classesBranch",
+	sketch = "sketchBranch",
 	positions = "positionsBranch",
 	full = "fullHud",
 	minimal = "minimalBranch",
 	tune = "tuneBranch",
 }
+
+--- Studio attributes read for @ui-class-pipeline navigation (exported on layout + classes passes).
+local UI_ATTRIBUTE_KEYS = { "UiClass", "UiScope", "UiState", "UiRole", "UiComponent" }
 
 --- Match `CardHandMaster.REFERENCE_WIDTH` / `REFERENCE_HEIGHT` (HUD design space).
 local DESIGN_REF_W = 1920
@@ -154,43 +183,41 @@ local function safeProperty(inst: Instance, propertyName: string): (boolean, any
 	end)
 end
 
-local function scrapeGuiProps(o: GuiObject, guiInset: Vector2): { [string]: any }
-	local xs = udimToFields(o.Position.X)
-	local ys = udimToFields(o.Position.Y)
-	local ws = udimToFields(o.Size.X)
-	local hs = udimToFields(o.Size.Y)
-
-	local t: { [string]: any } = {
-		Position_UDim2 = udim2Literal(o.Position),
-		Position_px = { X_offset = xs.offset, Y_offset = ys.offset },
-		Position_scale = { X = xs.scale, Y = ys.scale },
-		Size_UDim2 = udim2Literal(o.Size),
-		Size_px = { width_offset = ws.offset, height_offset = hs.offset },
-		Size_scale = { width = ws.scale, height = hs.scale },
-		AnchorPoint = vector2ToLiteral(o.AnchorPoint),
-		ZIndex = o.ZIndex,
-		Visible = o.Visible,
-		BackgroundColor3 = color3ToLiteral(o.BackgroundColor3),
-		BackgroundTransparency = o.BackgroundTransparency,
-		BorderSizePixel = o.BorderSizePixel,
-		LayoutOrder = o.LayoutOrder,
-		AutomaticSize = enumToString(o.AutomaticSize),
-		ClipsDescendants = o.ClipsDescendants,
-	}
-
-	if o.Rotation ~= 0 then
-		t.Rotation = o.Rotation
+local function scrapeUiAttributes(inst: Instance): { [string]: any }?
+	local out: { [string]: any } = {}
+	for _, key in ipairs(UI_ATTRIBUTE_KEYS) do
+		local ok, val = pcall(function()
+			return inst:GetAttribute(key)
+		end)
+		if ok and val ~= nil then
+			if type(val) == "string" or type(val) == "number" or type(val) == "boolean" then
+				out[key] = val
+			else
+				out[key] = tostring(val)
+			end
+		end
 	end
+	if next(out) == nil then
+		return nil
+	end
+	return out
+end
 
-	do
-		local ap = o.AbsolutePosition
-		local as = o.AbsoluteSize
+local function hasUiClassRef(attrs: { [string]: any }?): boolean
+	return attrs ~= nil and attrs.UiClass ~= nil and attrs.UiClass ~= ""
+end
+
+local function appendDesign1080pFields(t: { [string]: any }, o: GuiObject, guiInset: Vector2, includeAbsolute: boolean)
+	local ap = o.AbsolutePosition
+	local as = o.AbsoluteSize
+	local apNetX = ap.X - guiInset.X
+	local apNetY = ap.Y - guiInset.Y
+
+	if includeAbsolute then
 		t.AbsolutePosition_px = {
 			X = math.floor(ap.X + 0.5),
 			Y = math.floor(ap.Y + 0.5),
 		}
-		local apNetX = ap.X - guiInset.X
-		local apNetY = ap.Y - guiInset.Y
 		t.AbsolutePosition_px_netGuiInset = {
 			X = math.floor(apNetX + 0.5),
 			Y = math.floor(apNetY + 0.5),
@@ -199,26 +226,68 @@ local function scrapeGuiProps(o: GuiObject, guiInset: Vector2): { [string]: any 
 			width = math.floor(as.X + 0.5),
 			height = math.floor(as.Y + 0.5),
 		}
-		local cam = Workspace.CurrentCamera
-		local vp = cam and cam.ViewportSize or Vector2.new(0, 0)
-		if vp.X > 1 and vp.Y > 1 then
-			--- Same **uniform** mapping as `CardHandConfig.computeUniformDesignScale`: `min(refW/vpX, refH/vpY)`.
-			--- Independent sx/sy stretched non-16:9 viewports and lied to `CardHandMaster` paste values.
-			local uniform = math.min(DESIGN_REF_W / vp.X, DESIGN_REF_H / vp.Y)
-			t.Position_design_1080p = {
-				X = math.floor(ap.X * uniform + 0.5),
-				Y = math.floor(ap.Y * uniform + 0.5),
-			}
-			t.Position_design_1080p_netGuiInset = {
-				X = math.floor(apNetX * uniform + 0.5),
-				Y = math.floor(apNetY * uniform + 0.5),
-			}
-			t.Size_design_1080p = {
-				width = math.floor(as.X * uniform + 0.5),
-				height = math.floor(as.Y * uniform + 0.5),
-			}
-		end
 	end
+
+	local cam = Workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(0, 0)
+	if vp.X > 1 and vp.Y > 1 then
+		local uniform = math.min(DESIGN_REF_W / vp.X, DESIGN_REF_H / vp.Y)
+		t.Position_design_1080p = {
+			X = math.floor(ap.X * uniform + 0.5),
+			Y = math.floor(ap.Y * uniform + 0.5),
+		}
+		t.Position_design_1080p_netGuiInset = {
+			X = math.floor(apNetX * uniform + 0.5),
+			Y = math.floor(apNetY * uniform + 0.5),
+		}
+		t.Size_design_1080p = {
+			width = math.floor(as.X * uniform + 0.5),
+			height = math.floor(as.Y * uniform + 0.5),
+		}
+	end
+end
+
+--- Layer 1 — layout: where, what size, draw order, flex shells.
+local function scrapeLayoutLayer(o: GuiObject, guiInset: Vector2, includeAbsolute: boolean): { [string]: any }
+	local t: { [string]: any } = {
+		Position_UDim2 = udim2Literal(o.Position),
+		Size_UDim2 = udim2Literal(o.Size),
+		AnchorPoint = vector2ToLiteral(o.AnchorPoint),
+		ZIndex = o.ZIndex,
+		Visible = o.Visible,
+		LayoutOrder = o.LayoutOrder,
+		AutomaticSize = enumToString(o.AutomaticSize),
+		ClipsDescendants = o.ClipsDescendants,
+		BackgroundTransparency = o.BackgroundTransparency,
+	}
+
+	if o.Rotation ~= 0 then
+		t.Rotation = o.Rotation
+	end
+
+	appendDesign1080pFields(t, o, guiInset, includeAbsolute)
+
+	if o:IsA("ImageLabel") or o:IsA("ImageButton") then
+		t.ImageTransparency = o.ImageTransparency
+	end
+	if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+		local okTextTrans, textTrans = safeProperty(o, "TextTransparency")
+		if okTextTrans then
+			t.TextTransparency = textTrans
+		end
+		t.TextStrokeTransparency = o.TextStrokeTransparency
+	end
+
+	return t
+end
+
+--- Layer 2 — style: colors, images, 9-slice (no geometry).
+local function scrapeStyleLayer(o: GuiObject): { [string]: any }
+	local t: { [string]: any } = {
+		BackgroundColor3 = color3ToLiteral(o.BackgroundColor3),
+		BackgroundTransparency = o.BackgroundTransparency,
+		BorderSizePixel = o.BorderSizePixel,
+	}
 
 	if o:IsA("ImageLabel") or o:IsA("ImageButton") then
 		t.Image = o.Image
@@ -227,27 +296,44 @@ local function scrapeGuiProps(o: GuiObject, guiInset: Vector2): { [string]: any 
 		t.ScaleType = enumToString(o.ScaleType)
 		t.SliceCenter = rectToLiteral(o.SliceCenter)
 		t.TileSize = udim2Literal(o.TileSize)
-	elseif o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
-		t.Text = o.Text
-		t.Font = enumToString(o.Font)
-		local ff = o.FontFace
-		t.FontFace = {
-			Family = ff.Family,
-			Weight = ff.Weight.Name,
-			Style = ff.Style.Name,
-		}
-		t.TextSize = o.TextSize
-		t.TextScaled = o.TextScaled
-		t.TextWrapped = o.TextWrapped
+	end
+
+	return t
+end
+
+--- Layer 3 — text: font, size, alignment (no colors on layout track; included here for class/full).
+local function scrapeTextLayer(o: GuiObject, includeColor: boolean): { [string]: any }?
+	if not (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) then
+		return nil
+	end
+
+	local t: { [string]: any } = {
+		Text = o.Text,
+		Font = enumToString(o.Font),
+		TextSize = o.TextSize,
+		TextScaled = o.TextScaled,
+		TextWrapped = o.TextWrapped,
+		TextXAlignment = enumToString(o.TextXAlignment),
+		TextYAlignment = enumToString(o.TextYAlignment),
+		RichText = o.RichText,
+		TextStrokeTransparency = o.TextStrokeTransparency,
+	}
+	local ff = o.FontFace
+	t.FontFace = {
+		Family = ff.Family,
+		Weight = ff.Weight.Name,
+		Style = ff.Style.Name,
+	}
+	local hasLineHeightScale, lineHeightScale = safeProperty(o, "LineHeightScale")
+	if hasLineHeightScale then
+		t.LineHeightScale = lineHeightScale
+	end
+	if includeColor then
 		t.TextColor3 = color3ToLiteral(o.TextColor3)
-		t.TextStrokeTransparency = o.TextStrokeTransparency
-		t.TextXAlignment = enumToString(o.TextXAlignment)
-		t.TextYAlignment = enumToString(o.TextYAlignment)
-		t.RichText = o.RichText
-		local hasLineHeightScale, lineHeightScale = safeProperty(o, "LineHeightScale")
-		if hasLineHeightScale then
-			t.LineHeightScale = lineHeightScale
-		end
+	end
+	local okTextTrans, textTrans = safeProperty(o, "TextTransparency")
+	if okTextTrans then
+		t.TextTransparency = textTrans
 	end
 
 	return t
@@ -325,7 +411,7 @@ local function scrapeLayoutProps(i: Instance): { [string]: any }
 end
 
 local function filterLayoutPropsForProfile(props: { [string]: any }, profile: ScrapeProfile): { [string]: any }
-	if profile == "full" or profile == "layout" or profile == "minimal" or profile == "sketch" then
+	if profile == "full" or profile == "layout" or profile == "classes" or profile == "minimal" or profile == "sketch" then
 		return props
 	end
 	local keep: { [string]: boolean } = {
@@ -355,21 +441,13 @@ local function filterLayoutPropsForProfile(props: { [string]: any }, profile: Sc
 	return out
 end
 
---- Thin props for "parent is untouched; I'm only moving this branch" relative anchoring.
-local function parentAnchorSnapshot(parent: GuiObject, guiInset: Vector2): { [string]: any }
-	local raw = scrapeGuiProps(parent, guiInset)
-	local keep = {
-		Position_UDim2 = true,
-		Size_UDim2 = true,
-		AnchorPoint = true,
-		LayoutOrder = true,
-		AbsolutePosition_px = true,
-		AbsoluteSize_px = true,
-		Position_design_1080p = true,
-		Size_design_1080p = true,
-	}
+local function pickKeys(props: { [string]: any }, keys: { string }): { [string]: any }
+	local keep: { [string]: boolean } = {}
+	for _, k in ipairs(keys) do
+		keep[k] = true
+	end
 	local out: { [string]: any } = {}
-	for k, v in pairs(raw) do
+	for k, v in pairs(props) do
 		if keep[k] then
 			out[k] = v
 		end
@@ -377,133 +455,264 @@ local function parentAnchorSnapshot(parent: GuiObject, guiInset: Vector2): { [st
 	return out
 end
 
---- Drop keys not needed for the chosen profile (smaller Output for iteration).
-local function filterGuiPropsForProfile(props: { [string]: any }, o: GuiObject, profile: ScrapeProfile): { [string]: any }
-	if profile == "full" then
-		return props
-	end
-
-	local keep: { [string]: boolean } = {}
-	if profile == "layout" then
-		for _, k in ipairs({
-			"Position_UDim2",
-			"Size_UDim2",
-			"AnchorPoint",
-			"ZIndex",
-			"Visible",
-			"LayoutOrder",
-			"BackgroundTransparency",
-			"Rotation",
-			"AbsolutePosition_px",
-			"AbsolutePosition_px_netGuiInset",
-			"AbsoluteSize_px",
-			"Position_design_1080p",
-			"Position_design_1080p_netGuiInset",
-			"Size_design_1080p",
-		}) do
-			keep[k] = true
-		end
-		if o:IsA("ImageLabel") or o:IsA("ImageButton") then
-			keep.ImageTransparency = true
-		end
-		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
-			keep.TextTransparency = true
-			keep.TextStrokeTransparency = true
-		end
-	elseif profile == "positions" then
-		for _, k in ipairs({
-			"Position_UDim2",
-			"AnchorPoint",
-			"LayoutOrder",
-			"Rotation",
-			"AbsolutePosition_px",
-			"AbsolutePosition_px_netGuiInset",
-			"Position_design_1080p",
-			"Position_design_1080p_netGuiInset",
-		}) do
-			keep[k] = true
-		end
-	elseif profile == "minimal" then
-		for _, k in ipairs({
-			"Position_UDim2",
-			"Size_UDim2",
-			"AnchorPoint",
-			"ZIndex",
-			"Visible",
-			"BackgroundTransparency",
-		}) do
-			keep[k] = true
-		end
-		if o:IsA("ImageLabel") or o:IsA("ImageButton") then
-			keep.ImageTransparency = true
-		end
-		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
-			keep.TextTransparency = true
-		end
-	elseif profile == "sketch" then
-		--- Core UI authoring: tree + placement + layer + typography; skip colors/assets.
-		for _, k in ipairs({
-			"Position_UDim2",
-			"Size_UDim2",
-			"AnchorPoint",
-			"ZIndex",
-			"LayoutOrder",
-			"Visible",
-			"Rotation",
-			"Position_design_1080p",
-			"Position_design_1080p_netGuiInset",
-			"Size_design_1080p",
-			"BackgroundTransparency",
-		}) do
-			keep[k] = true
-		end
-		if o:IsA("ImageLabel") or o:IsA("ImageButton") then
-			keep.ImageTransparency = true
-		end
-		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
-			keep.Text = true
-			keep.FontFace = true
-			keep.TextSize = true
-			keep.TextScaled = true
-		end
-	elseif profile == "tune" then
-		--- “diff-friendly”: only authoring fields needed for subtle layout tuning.
-		for _, k in ipairs({
-			"Position_UDim2",
-			"Size_UDim2",
-			"AnchorPoint",
-			"ZIndex",
-			"Visible",
-			"LayoutOrder",
-			"BackgroundTransparency",
-			"Rotation",
-		}) do
-			keep[k] = true
-		end
-		if o:IsA("ImageLabel") or o:IsA("ImageButton") then
-			keep.ImageTransparency = true
-		end
-		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
-			keep.TextTransparency = true
-			keep.TextStrokeTransparency = true
-		end
-	end
-
+local function mergeTables(...: { [string]: any }): { [string]: any }
 	local out: { [string]: any } = {}
-	for k, v in pairs(props) do
-		if keep[k] then
+	for _, t in ipairs({ ... }) do
+		for k, v in pairs(t) do
 			out[k] = v
 		end
 	end
-	if next(out) == nil and profile ~= "full" then
-		-- Unknown profile string: fail loud in Output instead of silent empty GuiProps.
+	return out
+end
+
+--- Thin props for "parent is untouched; I'm only moving this branch" relative anchoring.
+local function parentAnchorSnapshot(parent: GuiObject, guiInset: Vector2): { [string]: any }
+	local raw = scrapeLayoutLayer(parent, guiInset, true)
+	return pickKeys(raw, {
+		"Position_UDim2",
+		"Size_UDim2",
+		"AnchorPoint",
+		"LayoutOrder",
+		"AbsolutePosition_px",
+		"AbsoluteSize_px",
+		"Position_design_1080p",
+		"Size_design_1080p",
+	})
+end
+
+local LAYOUT_POSITIONS_KEYS = {
+	"Position_UDim2",
+	"AnchorPoint",
+	"LayoutOrder",
+	"Rotation",
+	"Position_design_1080p",
+	"Position_design_1080p_netGuiInset",
+}
+
+local LAYOUT_MINIMAL_KEYS = {
+	"Position_UDim2",
+	"Size_UDim2",
+	"AnchorPoint",
+	"ZIndex",
+	"Visible",
+	"BackgroundTransparency",
+}
+
+local LAYOUT_TUNE_KEYS = {
+	"Position_UDim2",
+	"Size_UDim2",
+	"AnchorPoint",
+	"ZIndex",
+	"Visible",
+	"LayoutOrder",
+	"BackgroundTransparency",
+	"Rotation",
+}
+
+local SKETCH_TEXT_KEYS = {
+	"Text",
+	"FontFace",
+	"TextSize",
+	"TextScaled",
+}
+
+type LayerBundle = {
+	layout: { [string]: any }?,
+	style: { [string]: any }?,
+	text: { [string]: any }?,
+}
+
+local function buildLayersForGuiObject(
+	o: GuiObject,
+	guiInset: Vector2,
+	profile: ScrapeProfile,
+	uiAttrs: { [string]: any }?
+): LayerBundle
+	local classRef = hasUiClassRef(uiAttrs)
+	local includeAbsolute = profile == "layout" or profile == "sketch" or profile == "classes"
+
+	local layoutRaw = scrapeLayoutLayer(o, guiInset, includeAbsolute)
+	local styleRaw = scrapeStyleLayer(o)
+	local textRaw = scrapeTextLayer(o, profile ~= "layout" and profile ~= "sketch")
+
+	if profile == "layout" then
+		if classRef then
+			--- Layout slots tagged UiClass are shells — geometry + shell transparency only.
+			layoutRaw = pickKeys(layoutRaw, {
+				"Position_UDim2",
+				"Size_UDim2",
+				"AnchorPoint",
+				"ZIndex",
+				"Visible",
+				"LayoutOrder",
+				"AutomaticSize",
+				"ClipsDescendants",
+				"Rotation",
+				"BackgroundTransparency",
+				"Position_design_1080p",
+				"Position_design_1080p_netGuiInset",
+				"Size_design_1080p",
+			})
+		end
+		return { layout = layoutRaw, style = nil, text = nil }
+	end
+
+	if profile == "style" then
+		if classRef then
+			return { layout = nil, style = styleRaw, text = nil }
+		end
+		return { layout = nil, style = styleRaw, text = nil }
+	end
+
+	if profile == "text" then
+		return { layout = nil, style = nil, text = textRaw }
+	end
+
+	if profile == "classes" then
+		local layoutCanon = pickKeys(layoutRaw, {
+			"Position_UDim2",
+			"Size_UDim2",
+			"AnchorPoint",
+			"ZIndex",
+			"LayoutOrder",
+			"Rotation",
+			"Size_design_1080p",
+		})
+		return { layout = layoutCanon, style = styleRaw, text = textRaw }
+	end
+
+	if profile == "positions" then
+		return { layout = pickKeys(layoutRaw, LAYOUT_POSITIONS_KEYS), style = nil, text = nil }
+	end
+
+	if profile == "minimal" then
+		local layoutMin = pickKeys(layoutRaw, LAYOUT_MINIMAL_KEYS)
+		if o:IsA("ImageLabel") or o:IsA("ImageButton") then
+			layoutMin.ImageTransparency = layoutRaw.ImageTransparency
+		end
+		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+			layoutMin.TextTransparency = layoutRaw.TextTransparency
+		end
+		return { layout = layoutMin, style = nil, text = nil }
+	end
+
+	if profile == "tune" then
+		local layoutTune = pickKeys(layoutRaw, LAYOUT_TUNE_KEYS)
+		if o:IsA("ImageLabel") or o:IsA("ImageButton") then
+			layoutTune.ImageTransparency = layoutRaw.ImageTransparency
+		end
+		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+			layoutTune.TextTransparency = layoutRaw.TextTransparency
+			layoutTune.TextStrokeTransparency = layoutRaw.TextStrokeTransparency
+		end
+		return { layout = layoutTune, style = nil, text = nil }
+	end
+
+	if profile == "sketch" then
+		local layoutSketch = pickKeys(layoutRaw, {
+			"Position_UDim2",
+			"Size_UDim2",
+			"AnchorPoint",
+			"ZIndex",
+			"LayoutOrder",
+			"Visible",
+			"Rotation",
+			"Position_design_1080p",
+			"Position_design_1080p_netGuiInset",
+			"Size_design_1080p",
+			"BackgroundTransparency",
+		})
+		if o:IsA("ImageLabel") or o:IsA("ImageButton") then
+			layoutSketch.ImageTransparency = layoutRaw.ImageTransparency
+		end
+		local textSketch = if textRaw then pickKeys(textRaw, SKETCH_TEXT_KEYS) else nil
+		return { layout = layoutSketch, style = nil, text = textSketch }
+	end
+
+	--- full — layered, deduped: design_1080p without redundant absolute px breakdown.
+	local layoutFull = pickKeys(layoutRaw, {
+		"Position_UDim2",
+		"Size_UDim2",
+		"AnchorPoint",
+		"ZIndex",
+		"Visible",
+		"LayoutOrder",
+		"AutomaticSize",
+		"ClipsDescendants",
+		"Rotation",
+		"BackgroundTransparency",
+		"Position_design_1080p",
+		"Position_design_1080p_netGuiInset",
+		"Size_design_1080p",
+	})
+	if o:IsA("ImageLabel") or o:IsA("ImageButton") then
+		layoutFull.ImageTransparency = layoutRaw.ImageTransparency
+	end
+	if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+		layoutFull.TextTransparency = layoutRaw.TextTransparency
+		layoutFull.TextStrokeTransparency = layoutRaw.TextStrokeTransparency
+	end
+
+	local styleFull = if classRef then nil else styleRaw
+	local textFull = if classRef then nil else textRaw
+
+	return { layout = layoutFull, style = styleFull, text = textFull }
+end
+
+local VALID_PROFILES: { [ScrapeProfile]: boolean } = {
+	full = true,
+	layout = true,
+	style = true,
+	text = true,
+	classes = true,
+	minimal = true,
+	positions = true,
+	tune = true,
+	sketch = true,
+}
+
+local function buildLayersForGuiObjectSafe(
+	o: GuiObject,
+	guiInset: Vector2,
+	profile: ScrapeProfile,
+	uiAttrs: { [string]: any }?
+): LayerBundle
+	if not VALID_PROFILES[profile] then
 		error(
-			("[GuiHierarchyScraper] Unknown profile %q — use sketch | full | layout | minimal | positions | tune"):format(
+			("[GuiHierarchyScraper] Unknown profile %q — use layout | style | text | classes | sketch | full | positions | tune | minimal"):format(
 				tostring(profile)
 			)
 		)
 	end
-	return out
+	return buildLayersForGuiObject(o, guiInset, profile, uiAttrs)
+end
+
+local function attachGuiLayers(branch: any, layers: LayerBundle, profile: ScrapeProfile)
+	if profile == "sketch" then
+		local merged = mergeTables(layers.layout or {}, layers.text or {})
+		if next(merged) ~= nil then
+			branch.GuiProps = merged
+		end
+		return
+	end
+
+	if layers.layout and next(layers.layout) ~= nil then
+		branch.LayoutGuiProps = layers.layout
+	end
+	if layers.style and next(layers.style) ~= nil then
+		branch.StyleGuiProps = layers.style
+	end
+	if layers.text and next(layers.text) ~= nil then
+		branch.TextGuiProps = layers.text
+	end
+
+	--- full/classes: also emit legacy GuiProps merge for tools still expecting one table.
+	if profile == "full" then
+		local merged = mergeTables(layers.layout or {}, layers.style or {}, layers.text or {})
+		if next(merged) ~= nil then
+			branch.GuiProps = merged
+		end
+	end
 end
 
 function M.scrapeIntoTable(scrapeSubtreeRoot: Instance, config: GuiScrapeConfig, enclosingScreenGui: ScreenGui?): any
@@ -526,8 +735,14 @@ function M.scrapeIntoTable(scrapeSubtreeRoot: Instance, config: GuiScrapeConfig,
 			Children = {},
 		}
 
+		local uiAttrs = scrapeUiAttributes(i)
+		if uiAttrs then
+			branch.UiAttributes = uiAttrs
+		end
+
 		if i:IsA("GuiObject") then
-			branch.GuiProps = filterGuiPropsForProfile(scrapeGuiProps(i, guiInset), i, profile)
+			local layers = buildLayersForGuiObjectSafe(i, guiInset, profile, uiAttrs)
+			attachGuiLayers(branch, layers, profile)
 		elseif i:IsA("ScreenGui") then
 			branch.ScreenGuiProps = {
 				DisplayOrder = i.DisplayOrder,
@@ -573,6 +788,13 @@ function M.scrapeIntoTable(scrapeSubtreeRoot: Instance, config: GuiScrapeConfig,
 				else nil,
 			uniformScale_minRefOverVp = if uniform > 0 then uniform else nil,
 			scrape_profile = profile,
+			scrape_layers = if profile == "full" or profile == "classes"
+				then { "layout", "style", "text" }
+				elseif profile == "layout" then { "layout" }
+				elseif profile == "style" then { "style" }
+				elseif profile == "text" then { "text" }
+				elseif profile == "sketch" then { "layout", "text" }
+				else { profile },
 			scrape_root_mode = config.root,
 			layout_objects_included = config.layouts,
 			enclosing_ScreenGui = if enclosingScreenGui then enclosingScreenGui.Name else nil,
@@ -580,6 +802,7 @@ function M.scrapeIntoTable(scrapeSubtreeRoot: Instance, config: GuiScrapeConfig,
 			note_relative =
 				"Children use parent-local UDim2. ScraperRunMeta.Parent_of_subtree_anchor (when present) freezes the untouched parent slice for sibling/layout matching.",
 			note_cardHand = "Shipped HudBattleDesignCanvas uses fullscreen origin; HandApp adds mainPartyInsetDesignPx = GetGuiInset()/uiScale. Use Position_design_1080p_netGuiInset vs canvas netGuiInset for absolute pastes—see BattleHud-Layout-1080p.md.",
+			note_uiClass = "UiAttributes exports UiClass/UiScope/UiState/UiRole/UiComponent. Layout track strips inline style on UiClass shells.",
 		}
 		if config.parentSnapshot and (enclosingScreenGui == nil or scrapeSubtreeRoot ~= enclosingScreenGui) then
 			local p = scrapeSubtreeRoot.Parent
@@ -588,7 +811,7 @@ function M.scrapeIntoTable(scrapeSubtreeRoot: Instance, config: GuiScrapeConfig,
 					FullName = p:GetFullName(),
 					Name = p.Name,
 					ClassName = p.ClassName,
-					GuiProps = parentAnchorSnapshot(p, guiInset),
+					LayoutGuiProps = parentAnchorSnapshot(p, guiInset),
 				}
 			end
 		end
@@ -677,7 +900,7 @@ local function enclosingScreenGui(inst: Instance?): ScreenGui?
 	return nil
 end
 
-local BASE_DEFAULTS: GuiScrapeConfig = presets.sketchBranch
+local BASE_DEFAULTS: GuiScrapeConfig = presets.layoutBranch
 
 local function mergeGuiScrapeConfig(input: GuiScrapeConfig | string | nil): GuiScrapeConfig
 	if input == nil then
@@ -779,7 +1002,6 @@ function M.dumpFromStudioSelection(override: GuiScrapeConfig | string | nil)
 		)
 	end
 
-	--- StarterGui scrape = edit-time template layout; runtime HUD reads from **Players.*.PlayerGui** clone (+ scripts).
 	local StarterGuiSvc = game:GetService("StarterGui")
 	if scrapeRoot:IsDescendantOf(StarterGuiSvc) then
 		warn(

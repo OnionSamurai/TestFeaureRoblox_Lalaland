@@ -1,6 +1,6 @@
 # Module Organization Security Patterns
 
-> **Agents:** `@shared-vs-server-security` — placement checklist; this doc is canonical detail.
+> **Agents:** `@shared-vs-server-security` — placement checklist; `@exploit-checklist` — full exploit audit; this doc is canonical detail.
 
 Best practices for organizing modules between shared (`src/shared`) and server-only (`src/server`/`ServerPackages`) to prevent security vulnerabilities.
 

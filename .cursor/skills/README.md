@@ -8,13 +8,14 @@ Cross-cutting system design — boundaries, placement, networking, persistence. 
 
 | Skill | Path |
 |-------|------|
-| `feature-module-packing` | `architecture/feature-module-packing/SKILL.md` |
-| `scope-layer-design` | `architecture/scope-layer-design/SKILL.md` |
 | `data-service-profile` | `architecture/data-service-profile/SKILL.md` |
-| `session-profile-source-of-truth` | `architecture/session-profile-source-of-truth/SKILL.md` |
-| `repo-folder-map` | `architecture/repo-folder-map/SKILL.md` |
-| `shared-vs-server-security` | `architecture/shared-vs-server-security/SKILL.md` |
+| `exploit-checklist` | `architecture/exploit-checklist/SKILL.md` |
+| `feature-module-packing` | `architecture/feature-module-packing/SKILL.md` |
 | `remote-networking` | `architecture/remote-networking/SKILL.md` |
+| `repo-folder-map` | `architecture/repo-folder-map/SKILL.md` |
+| `scope-layer-design` | `architecture/scope-layer-design/SKILL.md` |
+| `session-profile-source-of-truth` | `architecture/session-profile-source-of-truth/SKILL.md` |
+| `shared-vs-server-security` | `architecture/shared-vs-server-security/SKILL.md` |
 
 ## Features
 
@@ -25,9 +26,11 @@ Game mechanics and product-facing systems — battle, VFX, assets, UI, balance.
 | `skill-effect-pipeline` | `features/skill-effect-pipeline/SKILL.md` |
 | `vfx-broadcast` | `features/vfx-broadcast/SKILL.md` |
 | `vfx-orchestrator-wiring` | `features/vfx-orchestrator-wiring/SKILL.md` |
+| `vfxstudio-asset-backup` | `features/vfxstudio-asset-backup/SKILL.md` |
 | `asset-batch-assignment` | `features/asset-batch-assignment/SKILL.md` |
 | `roblox-hud-1080p` | `features/roblox-hud-1080p/SKILL.md` |
 | `studio-scrape-to-ui` | `features/studio-scrape-to-ui/SKILL.md` |
+| `ui-class-pipeline` | `features/ui-class-pipeline/SKILL.md` |
 | `game-balance-design-factory` | `features/game-balance-design-factory/SKILL.md` |
 | `maximum-simplicity` | `features/maximum-simplicity/SKILL.md` |
 | `mocktest-feature-mirror` | `features/mocktest-feature-mirror/SKILL.md` |
@@ -60,15 +63,19 @@ Obsidian vault syntax and Devlog plugin habits (Kepano skills + project overlay)
 
 ## Assistant
 
-Conversation modes — clarify, explain code, refine ideas (not implementation).
+Conversation modes — clarify, explain code, refine ideas, end-of-session distill (not implementation).
 
 | Skill | Path |
 |-------|------|
+| `feature-routing` | `assistant/feature-routing/SKILL.md` |
+| `guideline-skills-sync` | `assistant/guideline-skills-sync/SKILL.md` |
 | `quiz` | `assistant/quiz/SKILL.md` |
 | `explain-code` | `assistant/explain-code/SKILL.md` |
 | `idea-refiner` | `assistant/idea-refiner/SKILL.md` |
 | `idea-tradeoff` | `assistant/idea-tradeoff/SKILL.md` |
 | `update-skills` | `assistant/update-skills/SKILL.md` |
+
+**Implementation routing:** `@feature-routing` — chat **state** + per-feature **manifests** (`Devlog/Feature/**/*-Manifest.md`) + guideline skills from **`Devlog/Guideline/Guideline-Skills-Registry.md`**. Template: `Devlog/Guideline/Feature-Manifest-Template.md`. After adding/updating architecture or coding-practice skills, run **`@guideline-skills-sync`**.
 
 ## Adding a skill
 
