@@ -1,0 +1,98 @@
+# Tier-1 route shard — assistant (agent / manual / meta)
+# Pick index only. Bodies: load after pack.
+skills:
+  - name: skill-orchestrator
+    body: assistant/agent/skill-orchestrator/SKILL.md
+    role: meta
+    states: []
+    keywords: [pick skills, which skills, skill pack, route skills]
+    path_globs: []
+    never_with: []
+
+  - name: roblox-orchestrator
+    body: assistant/agent/roblox-orchestrator/SKILL.md
+    role: catalog
+    states: []
+    keywords: [orchestrate, feature-sized, multi-file system, luau-implementer]
+    path_globs: []
+    never_with: []
+
+  - name: coreloop
+    body: assistant/manual/coreloop/SKILL.md
+    role: catalog
+    states: [idea-only]
+    keywords: [coreloop, core loop, foundation, simplify foundation, loop vibe narrative, game foundation before polish]
+    path_globs: [Devlog/Kit/Teachnique/Design/Core-Loop-Foundation.md]
+    never_with: []
+
+  - name: expdesign
+    body: assistant/manual/expdesign/SKILL.md
+    role: catalog
+    states: []
+    keywords: [expdesign, experience design, feel, thrill, player brag]
+    path_globs: [Devlog/Kit/Teachnique/Design/**]
+    never_with: []
+
+  - name: blockmap
+    body: assistant/manual/blockmap/SKILL.md
+    role: catalog
+    states: []
+    keywords: [blockmap, placement ownership, block map]
+    path_globs: []
+    never_with: []
+
+  - name: quiz
+    body: assistant/manual/quiz/SKILL.md
+    role: catalog
+    states: []
+    keywords: [quiz me, flashcard]
+    path_globs: []
+    never_with: []
+
+  - name: explain-code
+    body: assistant/manual/explain-code/SKILL.md
+    role: catalog
+    states: []
+    keywords: [explain code, walkthrough code]
+    path_globs: []
+    never_with: []
+
+  - name: gameidea
+    body: assistant/manual/gameidea/SKILL.md
+    role: catalog
+    states: [idea-only]
+    keywords: [gameidea, game ideas, pitch list, comic property mutation, cooking dungeon, wish rng, inflate balloon, frog curse, mutation comedy]
+    path_globs: [Devlog/Kit/Teachnique/Design/Comic-Property-Mutation.md]
+    never_with: []
+
+  - name: idea-refiner
+    body: assistant/manual/idea-refiner/SKILL.md
+    role: catalog
+    states: [idea-only]
+    keywords: [idea, scope only, worth building, refine idea]
+    path_globs: []
+    never_with: []
+
+  - name: idea-tradeoff
+    body: assistant/manual/idea-tradeoff/SKILL.md
+    role: catalog
+    states: []
+    keywords: [tradeoff, compare options, pros cons]
+    path_globs: []
+    never_with: []
+
+  - name: guideline-skills-sync
+    body: assistant/meta/guideline-skills-sync/SKILL.md
+    role: meta
+    states: []
+    keywords: [sync registry, skills route, new architecture skill, guideline skills]
+    path_globs: [.cursor/skills/**, Devlog/Kit/Guideline/Guideline-Skills-Registry.md]
+    never_with: []
+
+  - name: update-skills
+    body: assistant/meta/update-skills/SKILL.md
+    role: meta
+    states: []
+    keywords: [update skills, distill this chat, capture lessons, turn into a skill]
+    path_globs: []
+    never_with: []

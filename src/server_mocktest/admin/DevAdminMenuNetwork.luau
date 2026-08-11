@@ -27,7 +27,8 @@ local function mayUseDevMenu(player: Player): boolean
 	if not MocktestPolicy.enabled() then
 		return false
 	end
-	if LiveAdminPolicy.isOperator(player) then
+	-- Kit LiveAdminPolicy API (vendor): canOpenPanel — Studio always true; live uses group rank.
+	if LiveAdminPolicy.canOpenPanel(player) then
 		return true
 	end
 	-- Studio play: allow when mocktest is on (local iteration without strict owner match).
@@ -49,6 +50,14 @@ local function onRequestPanel(player: Player): { [string]: any }
 			policyKey = MocktestPolicy.Features.CardHandUiPreview,
 			side = "client",
 			category = "ui",
+		},
+		{
+			key = "VfxCloudHarness",
+			label = "Cloud VFX harness",
+			description = "Panel: preload/reload Heal cloud bundles, play at character.",
+			policyKey = MocktestPolicy.Features.VfxCloudHarness,
+			side = "client",
+			category = "vfx",
 		},
 		{
 			key = "BattleModeHarness",

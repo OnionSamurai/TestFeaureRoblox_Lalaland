@@ -13,7 +13,7 @@ local Actions = require(script.Parent:WaitForChild("DevAdminMenuActions"))
 
 local T = Kit.Tokens
 
-type TabId = "all" | "ui" | "battle"
+type TabId = "all" | "ui" | "vfx" | "battle"
 
 local function useStore()
 	local snapshot, setSnapshot = React.useState(Store.get())
@@ -163,6 +163,13 @@ local function DevAdminMenuApp()
 				active = tab == "ui",
 				onClick = function()
 					setTab("ui")
+				end,
+			}),
+			Vfx = React.createElement(Kit.tab, {
+				label = "VFX",
+				active = tab == "vfx",
+				onClick = function()
+					setTab("vfx")
 				end,
 			}),
 			Battle = React.createElement(Kit.tab, {

@@ -17,6 +17,15 @@ function DevAdminMenuActions.run(key: string): { ok: boolean, code: string? }
 		return { ok = false, code = "PREVIEW_UNAVAILABLE" }
 	end
 
+	if key == "VfxCloudHarness" then
+		local harness = require(script.Parent.Parent:WaitForChild("vfx"):WaitForChild("VfxCloudHarnessMocktest"))
+		if type(harness.toggleFromMenu) == "function" then
+			harness.toggleFromMenu()
+			return { ok = true }
+		end
+		return { ok = false, code = "VFX_HARNESS_UNAVAILABLE" }
+	end
+
 	return { ok = false, code = "UNKNOWN_CLIENT_KEY" }
 end
 

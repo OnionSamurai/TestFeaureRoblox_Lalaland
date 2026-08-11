@@ -1,0 +1,98 @@
+# Tier-1 route shard — architecture
+# Pick index only. Bodies: load after pack. Authority on roles: Guideline-Skills-Registry.md
+skills:
+  - name: scope-layer-design
+    body: architecture/scope-layer-design/SKILL.md
+    role: baseline
+    states: []
+    keywords: [scope, layer, shared vs server, authority]
+    path_globs: [src/**]
+    never_with: []
+
+  - name: repo-folder-map
+    body: architecture/repo-folder-map/SKILL.md
+    role: baseline
+    states: []
+    keywords: [folder, placement, where does, src layout]
+    path_globs: [src/**]
+    never_with: []
+
+  - name: shared-vs-server-security
+    body: architecture/shared-vs-server-security/SKILL.md
+    role: baseline
+    states: []
+    keywords: [security, trust client, shared secrets, authority]
+    path_globs: [src/**]
+    never_with: []
+
+  - name: feature-module-packing
+    body: architecture/feature-module-packing/SKILL.md
+    role: state
+    states: [new-feature]
+    keywords: [new feature, feature folder, module packing, bootstrap]
+    path_globs: [src/server/**, src/client/**, src/shared/**]
+    never_with: []
+
+  - name: remote-networking
+    body: architecture/remote-networking/SKILL.md
+    role: state
+    states: [wiring, network]
+    keywords: [remote, remotes, networker, FireServer, replication]
+    path_globs: [src/**/Network/**, src/**/*Remote*]
+    never_with: []
+
+  - name: remote-batch-overhead
+    body: architecture/remote-batch-overhead/SKILL.md
+    role: conditional
+    states: []
+    keywords: [batch remote, unreliable, chunk, swarm fire, aoe multi-hit, packed remotes]
+    path_globs: []
+    never_with: []
+
+  - name: data-service-profile
+    body: architecture/data-service-profile/SKILL.md
+    role: state
+    states: [profile]
+    keywords: [DataService, ProfileService, save, load profile]
+    path_globs: [src/**/Data/**, src/**/Profile/**]
+    never_with: []
+
+  - name: session-profile-source-of-truth
+    body: architecture/session-profile-source-of-truth/SKILL.md
+    role: state
+    states: [profile]
+    keywords: [session vs profile, source of truth, persist]
+    path_globs: [src/**/Data/**, src/**/Profile/**, src/**/Session/**]
+    never_with: []
+
+  - name: exploit-checklist
+    body: architecture/exploit-checklist/SKILL.md
+    role: conditional
+    states: []
+    keywords: [exploit, anti-cheat, hardening, security audit]
+    path_globs: []
+    never_with: []
+
+  - name: cross-server-messaging
+    body: architecture/cross-server-messaging/SKILL.md
+    role: conditional
+    states: []
+    keywords: [MessagingService, cross-server, global event, admin broadcast]
+    path_globs: []
+    never_with: []
+
+  - name: lobby-match-teleport
+    body: architecture/lobby-match-teleport/SKILL.md
+    role: conditional
+    states: []
+    keywords: [teleport, lobby, match place, ReserveServer, JobId]
+    path_globs: []
+    never_with: []
+
+  - name: horde-path-sharing
+    body: architecture/horde-path-sharing/SKILL.md
+    role: conditional
+    states: []
+    keywords: [horde, swarm chase, PathfindingService, shared path, spatial partition]
+    path_globs: []
+    never_with: []

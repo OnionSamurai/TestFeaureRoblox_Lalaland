@@ -5,7 +5,64 @@
 
     "ReplicatedStorage": {
       "Shared": {
-        "$path": "src/shared"
+        "$className": "Folder",
+        "vfx": {
+          "$path": "vendor/StarterKit/shared/vfx"
+        },
+        "Status": {
+          "$path": "vendor/StarterKit/shared/Status"
+        },
+        "Debug": {
+          "$path": "vendor/StarterKit/shared/Debug"
+        },
+        "config": {
+          "$className": "Folder",
+          "LogPolicy": {
+            "$path": "vendor/StarterKit/shared/config/LogPolicy.luau"
+          },
+          "MocktestPolicy": {
+            "$path": "src/shared/config/MocktestPolicy.luau"
+          },
+          "BattleradiusProximityBattleConfig": {
+            "$path": "src/shared/config/BattleradiusProximityBattleConfig.luau"
+          },
+          "SummonFollowerConfig": {
+            "$path": "src/shared/config/SummonFollowerConfig.luau"
+          },
+          "VfxCloudBundleRegistry": {
+            "$path": "src/shared/config/VfxCloudBundleRegistry.luau"
+          }
+        },
+        "Mocktest": {
+          "$className": "Folder",
+          "battle": {
+            "$path": "src/shared/Mocktest/battle"
+          },
+          "summon": {
+            "$path": "src/shared/Mocktest/summon"
+          }
+        },
+        "world": {
+          "$path": "vendor/StarterKit/shared/world"
+        },
+        "Battle": {
+          "$path": "src/shared/Battle"
+        },
+        "equipment": {
+          "$path": "src/shared/equipment"
+        },
+        "Items": {
+          "$path": "src/shared/Items"
+        },
+        "Summon": {
+          "$path": "src/shared/Summon"
+        },
+        "Vehicle": {
+          "$path": "src/shared/Vehicle"
+        },
+        "World": {
+          "$path": "src/shared/World"
+        }
       },
       "Packages": {
         "$path": "Packages"
@@ -53,13 +110,88 @@
               }
             }
           }
+        },
+        "VFXs": {
+          "$className": "Folder",
+          "VFXset": {
+            "$className": "Folder"
+          }
         }
       }
     },
 
     "ServerScriptService": {
       "Server": {
-        "$path": "src/server"
+        "$className": "Folder",
+        "Main": {
+          "$path": "src/server/Main.server.luau"
+        },
+        "Remotes": {
+          "$path": "src/server/Remotes"
+        },
+        "bootstrap": {
+          "$className": "Folder",
+          "Core": {
+            "$className": "Folder",
+            "ProfileService": {
+              "$path": "vendor/StarterKit/server/bootstrap/Core/ProfileService.luau"
+            },
+            "BattleFountain": {
+              "$path": "src/server/bootstrap/Core/BattleFountain.luau"
+            }
+          },
+          "LiveAdmin": {
+            "$path": "vendor/StarterKit/server/bootstrap/LiveAdmin"
+          },
+          "Vfx": {
+            "$path": "vendor/StarterKit/server/bootstrap/Vfx"
+          },
+          "Economy": {
+            "$path": "src/server/bootstrap/Economy"
+          },
+          "Inventory": {
+            "$path": "src/server/bootstrap/Inventory"
+          },
+          "Summon": {
+            "$path": "src/server/bootstrap/Summon"
+          },
+          "Vehicle": {
+            "$path": "src/server/bootstrap/Vehicle"
+          },
+          "VfxBundleLoadNetwork": {
+            "$path": "src/server/bootstrap/VfxBundleLoadNetwork.luau"
+          },
+          "VfxBundleLoadService": {
+            "$path": "src/server/bootstrap/VfxBundleLoadService.luau"
+          }
+        },
+        "config": {
+          "$className": "Folder",
+          "ProfileConfig": {
+            "$path": "src/server/config/ProfileConfig.luau"
+          },
+          "LiveAdminConfig": {
+            "$path": "vendor/StarterKit/server/config/LiveAdminConfig.luau"
+          },
+          "CoinConfig": {
+            "$path": "src/server/config/CoinConfig.luau"
+          },
+          "MockProfile": {
+            "$path": "src/server/config/MockProfile"
+          }
+        },
+        "Battle": {
+          "$path": "src/server/Battle"
+        },
+        "Data": {
+          "$path": "src/server/Data"
+        },
+        "Vehicle": {
+          "$path": "src/server/Vehicle"
+        },
+        "runTests": {
+          "$path": "src/server/runTests"
+        }
       },
       "ServerPackages": {
         "$path": "ServerPackages"
@@ -72,7 +204,82 @@
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {
-          "$path": "src/client"
+          "$className": "Folder",
+          "Main": {
+            "$path": "src/client/Main.client.luau"
+          },
+          "bootstrap": {
+            "$className": "Folder",
+            "LiveAdminBoot": {
+              "$path": "vendor/StarterKit/client/bootstrap/LiveAdminBoot.luau"
+            },
+            "World": {
+              "$path": "src/client/bootstrap/World"
+            },
+            "CardHand": {
+              "$path": "src/client/bootstrap/CardHand.luau"
+            },
+            "CoinsUI": {
+              "$path": "src/client/bootstrap/CoinsUI.luau"
+            },
+            "DamageNumbers": {
+              "$path": "src/client/bootstrap/DamageNumbers.luau"
+            },
+            "IceSlide": {
+              "$path": "src/client/bootstrap/IceSlide.luau"
+            },
+            "InventoryUI": {
+              "$path": "src/client/bootstrap/InventoryUI.luau"
+            },
+            "SummonRosterUI": {
+              "$path": "src/client/bootstrap/SummonRosterUI.luau"
+            },
+            "SummonSwitchInput": {
+              "$path": "src/client/bootstrap/SummonSwitchInput.luau"
+            },
+            "SummonVisualSmoother": {
+              "$path": "src/client/bootstrap/SummonVisualSmoother.luau"
+            }
+          },
+          "vfx": {
+            "$path": "vendor/StarterKit/client/vfx"
+          },
+          "ui": {
+            "$className": "Folder",
+            "AdminShell": {
+              "$path": "vendor/StarterKit/client/ui/AdminShell"
+            },
+            "LiveAdmin": {
+              "$path": "vendor/StarterKit/client/ui/LiveAdmin"
+            },
+            "CardHand": {
+              "$path": "src/client/ui/CardHand"
+            },
+            "Inventory": {
+              "$path": "src/client/ui/Inventory"
+            },
+            "SummonRoster": {
+              "$path": "src/client/ui/SummonRoster"
+            }
+          },
+          "world": {
+            "$path": "vendor/StarterKit/client/world"
+          },
+          "DamageNumbers": {
+            "$path": "src/client/DamageNumbers"
+          },
+          "BattleEngagePrompt": {
+            "$path": "src/client/BattleEngagePrompt.client.luau"
+          },
+          "BattleradiusProximityClient": {
+            "$path": "src/client/BattleradiusProximityClient.client.luau"
+          },
+          "EngageRangeHighlight": {
+            "$path": "src/client/EngageRangeHighlight.client.luau"
+          },
+          "MonsterWorldFlipbook": {
+            "$path": "src/client/MonsterWorldFlipbook.client.luau"
+          }
         },
         "Mocktest": {
           "$path": "src/client_mocktest"
@@ -88,32 +295,16 @@
         "$className": "Part",
         "$properties": {
           "Anchored": true,
-          "Color": [
-            0.38823,
-            0.37254,
-            0.38823
-          ],
+          "Color": [0.38823, 0.37254, 0.38823],
           "Locked": true,
-          "Position": [
-            0,
-            -10,
-            0
-          ],
-          "Size": [
-            512,
-            20,
-            512
-          ]
+          "Position": [0, -10, 0],
+          "Size": [512, 20, 512]
         }
       }
     },
     "Lighting": {
       "$properties": {
-        "Ambient": [
-          0,
-          0,
-          0
-        ],
+        "Ambient": [0, 0, 0],
         "Brightness": 2,
         "GlobalShadows": true,
         "Outlines": false,

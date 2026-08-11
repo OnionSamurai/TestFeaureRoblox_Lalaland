@@ -1,7 +1,7 @@
 {
-  "tasksFolder": "TaskNotes/Tasks",
+  "tasksFolder": "Product/TaskNotes/Tasks",
   "moveArchivedTasks": false,
-  "archiveFolder": "TaskNotes/Archive",
+  "archiveFolder": "Product/TaskNotes/Archive",
   "taskTag": "task",
   "taskIdentificationMethod": "tag",
   "hideIdentifyingTagsInCards": false,
@@ -444,13 +444,13 @@
   "enableMdbaseSpec": false,
   "autoCreateDefaultBasesFiles": true,
   "commandFileMapping": {
-    "open-calendar-view": "TaskNotes/Views/mini-calendar-default.base",
-    "open-kanban-view": "TaskNotes/Views/kanban-default.base",
-    "open-tasks-view": "TaskNotes/Views/tasks-default.base",
-    "open-advanced-calendar-view": "TaskNotes/Views/calendar-default.base",
-    "open-agenda-view": "TaskNotes/Views/agenda-default.base",
-    "pomodoro-stats-base": "TaskNotes/Views/pomodoro-stats.base",
-    "relationships": "TaskNotes/Views/relationships.base"
+    "open-calendar-view": "Product/TaskNotes/Views/mini-calendar-default.base",
+    "open-kanban-view": "Product/TaskNotes/Views/kanban-default.base",
+    "open-tasks-view": "Product/TaskNotes/Views/tasks-default.base",
+    "open-advanced-calendar-view": "Product/TaskNotes/Views/calendar-default.base",
+    "open-agenda-view": "Product/TaskNotes/Views/agenda-default.base",
+    "pomodoro-stats-base": "Product/TaskNotes/Views/pomodoro-stats.base",
+    "relationships": "Product/TaskNotes/Views/relationships.base"
   },
   "maintainDueDateOffsetInRecurring": false,
   "resetCheckboxesOnRecurrence": false,
@@ -485,79 +485,79 @@
   "enableDebugLogging": false,
   "googleCalendarSyncQueue": [
     {
-      "taskPath": "TaskNotes/Tasks/Grip animation.md",
+      "taskPath": "Product/TaskNotes/Tasks/Grip animation.md",
       "requestedAt": 1780410276475,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/rig weaponn and attach weapon to hand and animate it.md",
+      "taskPath": "Product/TaskNotes/Tasks/rig weaponn and attach weapon to hand and animate it.md",
       "requestedAt": 1780410389840,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Attach Script and play animation for that weapon.md",
+      "taskPath": "Product/TaskNotes/Tasks/Attach Script and play animation for that weapon.md",
       "requestedAt": 1780411361091,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Camera Sketch.md",
+      "taskPath": "Product/TaskNotes/Tasks/Camera Sketch.md",
       "requestedAt": 1780472901025,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/UI.md",
+      "taskPath": "Product/TaskNotes/Tasks/UI.md",
       "requestedAt": 1780840967736,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Card.md",
+      "taskPath": "Product/TaskNotes/Tasks/Card.md",
       "requestedAt": 1780841037303,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Hp bar.md",
+      "taskPath": "Product/TaskNotes/Tasks/Hp bar.md",
       "requestedAt": 1780841041900,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Inventory.md",
+      "taskPath": "Product/TaskNotes/Tasks/Inventory.md",
       "requestedAt": 1780841046758,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Shop.md",
+      "taskPath": "Product/TaskNotes/Tasks/Shop.md",
       "requestedAt": 1780841060525,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Package bundle design.md",
+      "taskPath": "Product/TaskNotes/Tasks/Package bundle design.md",
       "requestedAt": 1780841070379,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Polish VFX pipeline.md",
+      "taskPath": "Product/TaskNotes/Tasks/Polish VFX pipeline.md",
       "requestedAt": 1781036993168,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     },
     {
-      "taskPath": "TaskNotes/Tasks/Setup Group ID for dev.md",
+      "taskPath": "Product/TaskNotes/Tasks/Setup Group ID for dev.md",
       "requestedAt": 1781037009894,
       "attempts": 0,
       "lastError": "Google Calendar sync is not ready"
     }
   ],
-  "lastSelectedTaskPath": "TaskNotes/Tasks/Camera Sketch.md",
+  "lastSelectedTaskPath": "Product/TaskNotes/Tasks/Camera Sketch.md",
   "pomodoroState": {
     "isRunning": false,
     "timeRemaining": 1500
@@ -570,7 +570,7 @@
       "endTime": "2026-06-03T14:59:10.681+07:00",
       "plannedDuration": 10,
       "type": "work",
-      "taskPath": "TaskNotes/Tasks/Camera Sketch.md",
+      "taskPath": "Product/TaskNotes/Tasks/Camera Sketch.md",
       "completed": true,
       "activePeriods": [
         {

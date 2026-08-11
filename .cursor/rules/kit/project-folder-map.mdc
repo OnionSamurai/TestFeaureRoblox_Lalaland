@@ -1,0 +1,65 @@
+---
+description: Project folder map — kit vs game vs Devlog vs rules; what Pull/PushBack touch
+alwaysApply: true
+---
+
+# Project folder map (kit vs game)
+
+Use this before placing files or syncing with RBXTemplate.
+
+```text
+repo/
+  vendor/StarterKit/          CODE KIT — Pull / PushBack
+  src/                        GAME LAYER — never PushBack
+  Devlog/
+    Kit/                      DOC KIT — -IncludeMeta
+    Product/                  GAME DOCS — never PushBack
+  .cursor/rules/
+    kit/                      RULE KIT — -IncludeMeta
+    product/                  GAME RULES — never PushBack
+  .cursor/skills/
+    kit/                      SKILL KIT — -IncludeMeta
+    product/                  GAME SKILLS — never PushBack
+  scripts/template-kit.ps1
+  Packages/                   Wally (not starter kit)
+```
+
+## What is what
+
+| Path | What | Agent rule |
+|------|------|------------|
+| `vendor/StarterKit/` | Reusable Luau kit | Edit to improve **template** |
+| `src/` | This game’s code | Never PushBack |
+| `Devlog/Kit/` | Universal guides | `-IncludeMeta` |
+| `Devlog/Product/` | Diary / TaskNotes / game Feature | Never PushBack |
+| `.cursor/rules/kit/` | Universal Cursor rules | `-IncludeMeta` |
+| `.cursor/rules/product/` | Game-only Cursor rules | Never PushBack — do not move into `kit/` |
+| `.cursor/skills/kit/` | Universal skills + `_route` | `-IncludeMeta` |
+| `.cursor/skills/product/` | Game-only skills | Never PushBack — do not register in kit `_route` unless universal |
+| `Packages/` | Wally deps | Not the starter kit |
+| `scripts/template-kit.ps1` | Sync tool | Meta |
+
+## Pull stays separate (yes)
+
+| Command | Updates | Leaves alone |
+|---------|---------|----------------|
+| `-Pull` | `vendor/StarterKit/` | `src/`, Product docs/rules/skills, branding |
+| `-Pull -IncludeMeta` | + `Devlog/Kit/` + `.cursor/rules/kit/` + `.cursor/skills/kit/` + script | same |
+| `-PushBack` | Only kit paths above | Never `src/` / Product / `rules/product` / `skills/product` |
+
+**Guarantee:** game work in `src/` + `Devlog/Product/` + `.cursor/rules/product/` is not overwritten by Pull and not sent by PushBack.
+
+## Push project vs push template
+
+| User says | Meaning |
+|-----------|---------|
+| **push** (unclear) | **Ask** which one — do not guess |
+| **push project** | `git push origin` — whole game |
+| **push template** | PushBack kit paths → RBXTemplate PR |
+
+## Rojo
+
+Disk `vendor/StarterKit/shared/vfx` → Studio `ReplicatedStorage.Shared.vfx` (no `vendor` folder in DataModel).
+
+Full map: `Devlog/Kit/Feature/StarterKit/Folder-Map.md`  
+Sync phrases: `.cursor/rules/kit/template-kit-sync.mdc`

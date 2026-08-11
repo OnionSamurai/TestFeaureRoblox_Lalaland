@@ -13,6 +13,9 @@ local VfxManager = require(Shared:WaitForChild("vfx"):WaitForChild("VFXcontrolle
 local Registrar = require(script.Parent:WaitForChild("VfxClientOrchestratorRegister"))
 local SkillOrchestratorVfxUtil = require(script.Parent:WaitForChild("SkillOrchestratorVfxUtil"))
 local SummonSwitchOrbVfx = require(script.Parent:WaitForChild("SummonSwitchOrbVfx"))
+local VfxBundleLoadService = require(
+	script.Parent.Parent.Parent:WaitForChild("vfx"):WaitForChild("VfxBundleLoadService")
+)
 
 local janitor: any = nil
 
@@ -22,6 +25,7 @@ local function start()
 	end
 
 	janitor = Janitor.new()
+	VfxBundleLoadService.start()
 	Registrar.ensure()
 	local remote = ReplicatedStorage:WaitForChild("BattlePlayVfx") :: RemoteEvent
 	janitor:Add(remote.OnClientEvent:Connect(function(rawPayload: any)
@@ -36,7 +40,27 @@ local function start()
 		local vfxSetId = if typeof(payload.vfxSetId) == "string" and payload.vfxSetId ~= ""
 			then payload.vfxSetId
 			else "TaggedVfxOrchestrator"
-		VfxManager.play(vfxSetId, SkillOrchestratorVfxUtil.buildOrchestratorPayload(payload))
+		local orchestratorPayload = SkillOrchestratorVfxUtil.buildOrchestratorPayload(payload)
+		local sourcePath = if typeof(orchestratorPayload.sourcePath) == "string" then orchestratorPayload.sourcePath else nil
+		local trailSourcePath = if typeof(orchestratorPayload.trailSourcePath) == "string"
+			then orchestratorPayload.trailSourcePath
+			else sourcePath
+
+		local function playWhenReady()
+			VfxManager.play(vfxSetId, orchestratorPayload)
+		end
+
+		if sourcePath then
+			VfxBundleLoadService.ensureLoaded(sourcePath, function()
+				if trailSourcePath and trailSourcePath ~= sourcePath then
+					VfxBundleLoadService.ensureLoaded(trailSourcePath, playWhenReady)
+				else
+					playWhenReady()
+				end
+			end)
+		else
+			playWhenReady()
+		end
 	end), "Disconnect")
 end
 

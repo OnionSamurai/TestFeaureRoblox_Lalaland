@@ -1,0 +1,1 @@
+Message must be clear ,Supportive, expressive, clear, Hinting plot ,Chain fitting/reaction with mechanic or plot 

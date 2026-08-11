@@ -155,7 +155,8 @@ $MetaPaths = @(
 	".cursor/rules/kit",
 	".cursor/skills/kit",
 	"scripts/template-kit.ps1",
-	"scripts/kit-bootstrap.ps1"
+	"scripts/kit-bootstrap.ps1",
+	"scripts/asset-catalog-sync.ps1"
 )
 
 $repoRoot = Get-RepoRoot

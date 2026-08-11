@@ -1,0 +1,35 @@
+---
+description: Do not read or write Devlog/Product/TaskNotes unless the user explicitly asks for task work
+alwaysApply: true
+---
+
+# TaskNotes access (Devlog vault)
+
+`Devlog/Product/TaskNotes/` is the Obsidian **TaskNotes** task index (Tasks, Views, Archive, and any Index subfolder). Treat it as **off limits by default**.
+
+## Default: do not touch TaskNotes
+
+Unless the user **explicitly** asks for task work, **do not**:
+
+- Read, search, list, or open files under `Devlog/Product/TaskNotes/**`
+- Create, edit, move, rename, or delete TaskNotes files or views
+- Sync feature work to tasks, update task status, or pull task context into coding sessions on your own
+
+This applies even when related work lives elsewhere in `Devlog/` (Feature docs, Diary, Sketch, etc.). Do not proactively browse TaskNotes for background.
+
+## When access is allowed
+
+Only read/write `Devlog/Product/TaskNotes/**` when the user clearly requests **task** actions, for example:
+
+- fetch / list / show tasks
+- create, update, complete, archive, or delete a task
+- arrange, organize, prioritize, or schedule tasks
+- elaborate, expand, or refine a task note
+- work on kanban, agenda, calendar, or TaskNotes views
+
+If intent is ambiguous, **ask** before opening TaskNotes.
+
+## Scope
+
+- **In scope:** `Devlog/Product/TaskNotes/**` (including `Tasks/`, `Views/`, `Archive/`, and plugin index data tied to that folder)
+- **Out of scope:** other `Devlog/**` paths — those follow normal Devlog rules unless they are under `Product/TaskNotes/`

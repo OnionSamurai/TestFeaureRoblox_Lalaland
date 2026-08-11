@@ -4,9 +4,9 @@
 	Designed as a small seam so it can evolve into staged SkillManager flow later.
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StateManager = require(script.Parent:WaitForChild("StateManager"):WaitForChild("StateManager"))
 local SkillExecutor = require(script.Parent:WaitForChild("SkillSystem"):WaitForChild("SkillExecutor"))
+local BattleVfxNetwork = require(script.Parent:WaitForChild("BattleVfxNetwork"))
 
 type CardSkillDef = {
 	id: string,
@@ -29,18 +29,23 @@ type SkillSession = {
 	playerHpMax: number,
 }
 
-local VFX_REMOTE_NAME = "BattlePlayVfx"
 local DEFAULT_HEAL_TARGET_TYPE = "self"
 local DEFAULT_HEAL_VFX_SET_ID = "TaggedVfxOrchestrator"
 local DEFAULT_HEAL_SOURCE_PATH = "Assets/VFXs/VFXset/Skills/Heal"
+--- World heal / skill FX: witnesses must see it (vendor VfxNetwork.fireToAll pattern).
+local DEFAULT_SKILL_VFX_GATEWAY: BattleVfxNetwork.VfxGateway = "broadcast"
 
 local SkillManager = {}
 
-local function fireSkillVfx(player: Player, payload: { [string]: any })
-	local remote = ReplicatedStorage:FindFirstChild(VFX_REMOTE_NAME)
-	if remote and remote:IsA("RemoteEvent") then
-		remote:FireClient(player, payload)
+local function resolveVfxGateway(payload: { [string]: any }): BattleVfxNetwork.VfxGateway
+	local raw = payload.vfxGateway
+	if raw == "client" then
+		return "client"
 	end
+	if raw == "broadcast" then
+		return "broadcast"
+	end
+	return DEFAULT_SKILL_VFX_GATEWAY
 end
 
 local function normalizeEffects(cardDef: CardSkillDef): { any }
@@ -71,6 +76,7 @@ local function normalizeEffects(cardDef: CardSkillDef): { any }
 		sourcePath = vfxSourcePath,
 		includeTrail = true,
 		trailSourcePath = vfxSourcePath,
+		vfxGateway = DEFAULT_SKILL_VFX_GATEWAY,
 	})
 	return out
 end
@@ -99,7 +105,7 @@ function SkillManager.playCardSkill(session: SkillSession, cardDef: CardSkillDef
 		cardDefId = cardDef.id,
 	})
 	for _, vfxPayload in result.vfxEvents do
-		fireSkillVfx(ctx.player, vfxPayload)
+		BattleVfxNetwork.fire(resolveVfxGateway(vfxPayload), ctx.player, vfxPayload)
 	end
 	return result.handled
 end

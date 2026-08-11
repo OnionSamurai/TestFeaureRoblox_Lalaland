@@ -1,0 +1,39 @@
+---
+description: >-
+  On-demand only: when @roblox-orchestrator is active after user go, parent must not edit src/**
+  — delegate to luau-implementer and verify with luau-verifier. Not alwaysApply — manager stays
+  feature-sized / user-invoked. Pair with @skill-orchestrator for skill packs.
+globs:
+  - src/**
+alwaysApply: false
+---
+
+# Orchestrator delegate-only (Phase 2)
+
+Applies when **`@roblox-orchestrator`** is active **and** the user approved the spec (`go`).
+
+The parent chat may be **any front-tier model** the user selected in the picker — the skill invoke name is not a model lock.
+
+## Parent chat MUST
+
+1. Post block plan, then **same turn** spawn `luau-implementer` (or `luau-explore` first if recon needed).
+2. Spawn `luau-verifier` before ticking a checklist task.
+3. **Never** use write/edit tools on `src/**`.
+
+## Parent chat MUST NOT
+
+- Use `generalPurpose` or built-in `explore` for `src/**` coding — use `luau-implementer` / `luau-explore`.
+- Pass `model` on Task calls (worker model = `.cursor/agents/*.md` frontmatter).
+
+## User overrides
+
+| Phrase | Effect |
+|--------|--------|
+| `orchestrator bypass` / `manager implement` | One scoped parent `src/**` edit, then delegate-only resumes |
+| `delegate to luau-implementer` | Force worker if parent codes inline |
+| `stop orchestrator` / `normal mode` | Exit pipeline |
+
+**Small-change bypass** (`Orchestrator: bypassed (small change)`) is different — it skips orchestration entirely; this rule does not apply.
+
+Full protocol: `.cursor/skills/kit/assistant/agent/roblox-orchestrator/SKILL.md`  
+Skill picking (separate): `.cursor/skills/kit/assistant/agent/skill-orchestrator/SKILL.md`

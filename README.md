@@ -1,38 +1,49 @@
 # Feature_dev
 
-Roblox feature development place — synced with [Rojo](https://github.com/rojo-rbx/rojo) 7.x.
+Roblox game place — game code in **`src/`**, reusable kit in **`vendor/StarterKit/`** (from [RBXTemplate](https://github.com/OnionSamurai/RBXTemplate)).
 
-## Getting started
+## Quick start
 
 ```bash
-rojo build -o "Feature_dev.rbxlx"    # one-off place file
-rojo serve default.project.json      # live sync (dev)
+rojo serve default.project.json      # live sync (dev + mocktest)
+rojo serve production.project.json   # prod-shaped (no mocktest trees)
 ```
 
-Open the place in Roblox Studio and connect the Rojo plugin. For prod-shaped sync: `rojo serve production.project.json`.
+## Layout
 
-## Repo layout
+| Path | Role |
+|------|------|
+| **`vendor/StarterKit/`** | Reusable kit — Pull / PushBack with template |
+| **`src/`** | This game — battle, cards, summons, economy, … |
+| **`Devlog/Kit/`** | Universal guides (sync with `-IncludeMeta`) |
+| **`Devlog/Product/`** | This game’s diary / Feature / TaskNotes |
+| **`scripts/template-kit.ps1`** | `-Pull` / `-PushBack` |
 
-| Area | Repo | Studio (dev Rojo) |
-|------|------|-------------------|
-| Server | `src/server/` | `ServerScriptService.Server` |
-| Client | `src/client/` | `StarterPlayerScripts.Client` |
-| Shared | `src/shared/` | `ReplicatedStorage.Shared` |
+Folder map: [`Devlog/Kit/Feature/StarterKit/Folder-Map.md`](Devlog/Kit/Feature/StarterKit/Folder-Map.md)
 
-**Production placement:** `@repo-folder-map` · [`Devlog/Feature/Architecture/Server-Namespace-Hierarchy.md`](Devlog/Feature/Architecture/Server-Namespace-Hierarchy.md)
+## Git remotes
 
-## Mocktest (dev only)
+| Remote | Points at | Use |
+|--------|-----------|-----|
+| **`origin`** | This game (`TestFeaureRoblox_Lalaland`) | **Push project** — `git push origin` |
+| **`template`** | `RBXTemplate` (fetch only; push URL `DISABLED`) | **Pull** / **Push template** via script |
 
-| Area | Repo | Studio |
+```powershell
+# Refresh kit code from template
+.\scripts\kit-bootstrap.ps1 -Pull
+.\scripts\kit-bootstrap.ps1 -Pull -IncludeMeta   # + Devlog/Kit + kit rules/skills
+
+# Send kit-only changes back to RBXTemplate (PR branch)
+.\scripts\template-kit.ps1 -PushBack -Topic <short-name>
+```
+
+If you only say **push**, say whether you mean **push project** or **push template**.
+
+## Mocktest (dev Rojo only)
+
+| Area | Disk | Studio |
 |------|------|--------|
 | Client mocktest | `src/client_mocktest/` | `StarterPlayerScripts.Mocktest` |
 | Server mocktest | `src/server_mocktest/` | `ServerScriptService.Mocktest` |
-| Mocktest blocks | `src/shared/Mocktest/` | `ReplicatedStorage.Shared.Mocktest` |
 
-**Structure & conventions:** [`Devlog/Feature/Moocktestlist/Mocktest-Structure.md`](Devlog/Feature/Moocktestlist/Mocktest-Structure.md) · **script index:** [`Featurelist.md`](Devlog/Feature/Moocktestlist/Featurelist.md)
-
-**Agent:** `@mocktest-feature-mirror`
-
-## Devlog
-
-Design and architecture notes live in `Devlog/` (Obsidian vault; not synced to Studio). Entry: [`Devlog/Feature/README.md`](Devlog/Feature/README.md).
+Index: [`Devlog/Product/Feature/Moocktestlist/Featurelist.md`](Devlog/Product/Feature/Moocktestlist/Featurelist.md)

@@ -31,12 +31,12 @@ local BattleTargetResolver = require(script.Parent:WaitForChild("Targeting"):Wai
 local SummonWorldVisuals = require(script.Parent:WaitForChild("SummonWorldVisuals"))
 local SummonEquipService = require(script.Parent:WaitForChild("Summon"):WaitForChild("SummonEquipService"))
 local SummonSwitchCooldown = require(script.Parent:WaitForChild("SummonSwitchCooldown"))
+local BattleVfxNetwork = require(script.Parent:WaitForChild("BattleVfxNetwork"))
 local DebugLog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Debug"):WaitForChild("DebugLog"))
 local LogPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("LogPolicy"))
 
 local PUSH_INTERVAL = 0.12
 local PLAY_COOLDOWN = 0.15
-local VFX_REMOTE_NAME = "BattlePlayVfx"
 local SUMMON_SWITCH_VFX_SET_ID = "TaggedVfxOrchestrator"
 local SUMMON_SWITCH_VFX_SOURCE_PATH = "Assets/VFXs/VFXset/Core/SummonSwitch"
 --- Throttle repeated BattleEnterTest (world Engage); party joins pass `joinSessionId` and skip this.
@@ -93,14 +93,6 @@ local function emitBattleDebugEvent(player: Player, eventName: string, payload: 
 		return
 	end
 	ev:FireClient(player, eventName, payload)
-end
-
---- Summon-switch and other world-anchored battle VFX must replicate to witnesses (co-op), not only the acting client.
-local function fireBattleSkillVfxToAllClients(payload: { [string]: any })
-	local remote = ReplicatedStorage:FindFirstChild(VFX_REMOTE_NAME)
-	if remote and remote:IsA("RemoteEvent") then
-		remote:FireAllClients(payload)
-	end
 end
 
 local function findPlayerCompanionOrb(player: Player): BasePart?
@@ -1281,7 +1273,7 @@ local function start()
 						resolvedSummonEntityId = session.activeSummonEntityId,
 						hasWorldCenter = summonWorldCenter ~= nil,
 					})
-					fireBattleSkillVfxToAllClients({
+					BattleVfxNetwork.fireToAll({
 						battleSessionId = sid,
 						vfxSetId = SUMMON_SWITCH_VFX_SET_ID,
 						targetType = "ally",
@@ -1360,7 +1352,7 @@ local function start()
 					resolvedSummonEntityId = summonEntityId,
 					hasWorldCenter = summonWorldCenter ~= nil,
 				})
-				fireBattleSkillVfxToAllClients({
+				BattleVfxNetwork.fireToAll({
 					vfxSetId = SUMMON_SWITCH_VFX_SET_ID,
 					targetType = "ally",
 					sourcePath = SUMMON_SWITCH_VFX_SOURCE_PATH,

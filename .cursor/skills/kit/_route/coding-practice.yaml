@@ -1,0 +1,42 @@
+# Tier-1 route shard — coding-practice
+# Pick index only. Bodies: load after pack. Authority on roles: Guideline-Skills-Registry.md
+skills:
+  - name: package-docs
+    body: coding-practice/package-docs/SKILL.md
+    role: conditional
+    states: []
+    keywords: [Packages, Wally, require(Packages, Janitor, Charm, Networker]
+    path_globs: [src/**]
+    never_with: []
+
+  - name: code-review
+    body: coding-practice/code-review/SKILL.md
+    role: conditional
+    states: []
+    keywords: [code review, ship-ready, merge check, review this]
+    path_globs: []
+    never_with: []
+
+  - name: testez-spec
+    body: coding-practice/testez-spec/SKILL.md
+    role: conditional
+    states: []
+    keywords: [testez, spec, regression, unit test]
+    path_globs: ["**/__tests__/**", "**/*spec*"]
+    never_with: []
+
+  - name: sensitive-debug-triage
+    body: coding-practice/sensitive-debug-triage/SKILL.md
+    role: conditional
+    states: []
+    keywords: [DebugLog, logging, print debug, sensitive log]
+    path_globs: [src/**]
+    never_with: []
+
+  - name: updatedoc
+    body: coding-practice/updatedoc/SKILL.md
+    role: conditional
+    states: []
+    keywords: [updatedoc, sync doc, feature doc, Devlog feature]
+    path_globs: [Devlog/Kit/Feature/**]
+    never_with: []

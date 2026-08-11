@@ -3,8 +3,18 @@
 local DEFAULT_TARGET_TYPE = "self"
 local DEFAULT_VFX_SET_ID = "TaggedVfxOrchestrator"
 local DEFAULT_SOURCE_PATH = "Assets/VFXs/VFXset/Skills/Heal"
+--- Mirror vendor VfxNetwork: battle/world FX broadcast so party witnesses see heal.
+local DEFAULT_VFX_GATEWAY = "broadcast"
 
 local PlayVfx = {}
+
+local function resolveGateway(effect: any): string
+	local raw = effect.vfxGateway
+	if raw == "client" or raw == "broadcast" then
+		return raw
+	end
+	return DEFAULT_VFX_GATEWAY
+end
 
 function PlayVfx.apply(effect: any, _session: any, _stateManager: any, ctx: any): { [string]: any }
 	local targetType = if type(effect.targetType) == "string" and effect.targetType ~= ""
@@ -45,6 +55,8 @@ function PlayVfx.apply(effect: any, _session: any, _stateManager: any, ctx: any)
 			includeTrail = effect.includeTrail == true,
 			trailSourcePath = if type(effect.trailSourcePath) == "string" then effect.trailSourcePath else sourcePath,
 			trailTagName = if type(effect.trailTagName) == "string" then effect.trailTagName else nil,
+			vfxGateway = resolveGateway(effect),
+			vfxStyle = if type(effect.vfxStyle) == "table" then effect.vfxStyle else nil,
 		},
 	}
 end

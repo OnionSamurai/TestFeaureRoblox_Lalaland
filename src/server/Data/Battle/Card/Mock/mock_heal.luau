@@ -16,6 +16,14 @@ return {
 			sourcePath = "Assets/VFXs/VFXset/Skills/Heal",
 			includeTrail = true,
 			trailSourcePath = "Assets/VFXs/VFXset/Skills/Heal",
+			--- World-anchored: all clients run VfxManager (vendor fireToAll).
+			vfxGateway = "broadcast",
+			--- Optional style knobs. Omit colorProfileId / tiltOverlayProfileId to keep asset colors.
+			vfxStyle = {
+				radius = 12,
+				speed = 1,
+				count = 1,
+			},
 		},
 	},
 }

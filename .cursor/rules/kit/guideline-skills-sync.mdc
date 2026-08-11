@@ -1,0 +1,25 @@
+---
+description: >-
+  After creating or materially updating .cursor/skills/kit/architecture/ or coding-practice/ SKILL.md, run
+  @guideline-skills-sync — update Guideline-Skills-Registry, README, routing docs, then verify script.
+globs: .cursor/skills/kit/architecture/**,.cursor/skills/kit/coding-practice/**
+alwaysApply: false
+---
+
+# Guideline skills sync (mandatory)
+
+When you **create, rename, or materially update** any `SKILL.md` under:
+
+- `.cursor/skills/kit/architecture/`
+- `.cursor/skills/kit/coding-practice/`
+
+**Before marking the task done**, follow **`@guideline-skills-sync`**:
+
+1. Update `Devlog/Kit/Guideline/Guideline-Skills-Registry.md` (inventory + routing tables if role changed)
+2. Update `.cursor/skills/kit/README.md` category table
+3. Update `@feature-routing` / manifest template / feature manifests when routing or examples change
+4. Run `.cursor/skills/kit/assistant/guideline-skills-sync/scripts/verify-guideline-skills.ps1` and fix failures
+
+Skip for typo-only edits with no `name`, description, or routing change.
+
+Pair with `@update-skills`: Phase 5 for architecture/coding-practice skills **must** end with this sync.

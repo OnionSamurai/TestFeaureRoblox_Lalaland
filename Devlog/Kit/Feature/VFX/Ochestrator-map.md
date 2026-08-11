@@ -16,9 +16,12 @@ related:
   - "[[Kit/Guideline/Feature-Package-Devlog-Organization]]"
   - "[[Kit/Guideline/Data-Roles-And-Scope-Glossary]]"
   - "[[Kit/Feature/README]]"
+  - "[[Kit/Feature/VFX/Feature-FX-Reuse-Split]]"
 ---
 
-> **Agent workflow:** `@vfx-orchestrator-wiring` (`.cursor/skills/kit/features/vfx-orchestrator-wiring/SKILL.md`) — read this map before changing tags or orchestration attributes.
+> **Agent workflow:** `@vfx-orchestrator-wiring` — read this map before changing tags or orchestration attributes.
+> **Reuse / extract:** [[Kit/Feature/VFX/Feature-FX-Reuse-Split]] · `@extract-vfx` (only when user says `extract VFX "X"`).
+> **Modifiable knobs:** `@vfx-modifiable-params` — user marks or agent asks; leave starter-kit orbit attrs alone unless asked.
 
 ## Packages in use
 

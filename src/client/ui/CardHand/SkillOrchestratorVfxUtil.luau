@@ -5,9 +5,11 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local MonsterEncounterHost = require(script.Parent:WaitForChild("MonsterEncounterHost"))
+local VfxStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("vfx"):WaitForChild("VfxStyle"))
 
 export type SkillVfxPayload = {
 	battleSessionId: string?,
@@ -27,6 +29,7 @@ export type SkillVfxPayload = {
 	resolvedFreeDirection: Vector3?,
 	resolvedFreeRange: number?,
 	parentToSummonOrb: boolean?,
+	vfxStyle: { [string]: any }?,
 }
 
 local SkillOrchestratorVfxUtil = {}
@@ -88,19 +91,26 @@ function SkillOrchestratorVfxUtil.buildOrchestratorPayload(payload: SkillVfxPayl
 		then payload.sourcePath
 		else "Assets/VFXs/VFXset/Skills/Heal"
 
-	local hasResolvedBattleTarget = payload.resolvedTargetKind ~= nil
+	-- Harness: preferResolvedTarget=false → TargetFollow tracks LocalPlayer HRP.
+	-- Battle used true for any resolved target → cast snapshot, no follow.
+	-- Self heal: match harness (follow LocalPlayer).
+	-- Ally/enemy/free: keep snapshot — TargetResolver follow is LocalPlayer-only;
+	--   witnesses must not attach FX to themselves (see VfxOrchestratorPayload).
+	local kind = payload.resolvedTargetKind
+	local preferResolvedTarget = kind ~= nil and kind ~= "self"
 	return {
 		sourcePath = sourcePath,
 		tagName = "VFXset",
 		targetType = targetType,
 		spawnCFrame = SkillOrchestratorVfxUtil.resolveSpawnCFrame(payload),
-		preferResolvedTarget = hasResolvedBattleTarget,
+		preferResolvedTarget = preferResolvedTarget,
 		parentToSummonOrb = payload.parentToSummonOrb == true,
 		resolvedSummonEntityId = payload.resolvedSummonEntityId,
 		resolvedAllyUserId = payload.resolvedAllyUserId,
 		includeTrail = payload.includeTrail == true,
 		trailSourcePath = payload.trailSourcePath,
 		trailTagName = payload.trailTagName,
+		vfxStyle = VfxStyle.normalize(payload.vfxStyle),
 	}
 end
 

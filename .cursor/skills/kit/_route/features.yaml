@@ -1,0 +1,114 @@
+# Tier-1 route shard — features
+# Pick index only. Bodies: load after pack. Human catalog: .cursor/skills/kit/README.md
+skills:
+  - name: skill-effect-pipeline
+    body: features/skill-effect-pipeline/SKILL.md
+    role: state
+    states: [vfx]
+    keywords: [skill effect, ability vfx, effect pipeline]
+    path_globs: [src/**/Vfx/**, src/**/Skill/**, vendor/StarterKit/**/vfx/**, vendor/StarterKit/**/Vfx/**]
+    never_with: []
+
+  - name: vfx-broadcast
+    body: features/vfx-broadcast/SKILL.md
+    role: state
+    states: [vfx]
+    keywords: [vfx broadcast, witness, replicate vfx]
+    path_globs: [src/**/Vfx/**, vendor/StarterKit/**/vfx/**, vendor/StarterKit/**/Vfx/**]
+    never_with: []
+
+  - name: vfx-orchestrator-wiring
+    body: features/vfx-orchestrator-wiring/SKILL.md
+    role: state
+    states: [vfx]
+    keywords: [vfx orchestrator, wiring vfx]
+    path_globs: [src/**/Vfx/**, vendor/StarterKit/**/vfx/**, vendor/StarterKit/**/Vfx/**]
+    never_with: []
+
+  - name: extract-vfx
+    body: features/extract-vfx/SKILL.md
+    role: conditional
+    states: [vfx]
+    keywords: [extract vfx, extract vfx into vendor, promote vfx vendor]
+    path_globs: [vendor/StarterKit/**/vfx/**, vendor/StarterKit/**/Vfx/**]
+    never_with: []
+
+  - name: vfx-modifiable-params
+    body: features/vfx-modifiable-params/SKILL.md
+    role: conditional
+    states: [vfx]
+    keywords: [modifiable vfx, vfx style knobs, radius modifiable, fx config modifiable]
+    path_globs: [vendor/StarterKit/**/vfx/**, src/**/vfx/**, src/**/Vfx/**]
+    never_with: []
+
+  - name: vfxstudio-asset-backup
+    body: features/vfxstudio-asset-backup/SKILL.md
+    role: conditional
+    states: []
+    keywords: [vfxstudio, preset backup, vfx settings]
+    path_globs: []
+    never_with: []
+
+  - name: asset-batch-assignment
+    body: features/asset-batch-assignment/SKILL.md
+    role: conditional
+    states: []
+    keywords: [asset batch, assign assets, bulk asset]
+    path_globs: []
+    never_with: []
+
+  - name: roblox-hud-1080p
+    body: features/roblox-hud-1080p/SKILL.md
+    role: state
+    states: [ui]
+    keywords: [1080p, UIScale, hud scale, mobile ui, ViewportSize]
+    path_globs: [src/client/ui/**, vendor/StarterKit/client/ui/**]
+    never_with: []
+
+  - name: studio-scrape-to-ui
+    body: features/studio-scrape-to-ui/SKILL.md
+    role: state
+    states: [ui]
+    keywords: [scrape, GuiHierarchyScraper, Temp.md, studio layout]
+    path_globs: [tools/studio/Temp/**, src/client/ui/**, vendor/StarterKit/client/ui/**]
+    never_with: []
+
+  - name: ui-class-pipeline
+    body: features/ui-class-pipeline/SKILL.md
+    role: state
+    states: [ui]
+    keywords: [UiClass, class pipeline, ui stylesheet]
+    path_globs: [src/client/ui/**, vendor/StarterKit/client/ui/**]
+    never_with: []
+
+  - name: game-balance-design-factory
+    body: features/game-balance-design-factory/SKILL.md
+    role: conditional
+    states: []
+    keywords: [balance, economy numbers, tuning factory]
+    path_globs: []
+    never_with: []
+
+  - name: maximum-simplicity
+    body: features/maximum-simplicity/SKILL.md
+    role: conditional
+    states: []
+    keywords: [simplify, maximum simplicity, cut scope]
+    path_globs: []
+    never_with: []
+
+  - name: mocktest-feature-mirror
+    body: features/mocktest-feature-mirror/SKILL.md
+    role: state
+    states: [mocktest]
+    keywords: [mocktest, prototype harness, MocktestPolicy, dev admin menu]
+    path_globs: [vendor/StarterKit/server_mocktest/**, vendor/StarterKit/client_mocktest/**, vendor/StarterKit/shared/Mocktest/**, src/server_mocktest/**, src/client_mocktest/**, src/shared/Mocktest/**]
+    never_with: []
+
+  - name: input-collision-check
+    body: features/input-collision-check/SKILL.md
+    role: conditional
+    states: []
+    keywords: [hotkey, keybind, input collision, ContextAction]
+    path_globs: [src/client/**, vendor/StarterKit/client/**, vendor/StarterKit/client_mocktest/**]
+    never_with: []

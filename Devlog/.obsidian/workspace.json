@@ -58,7 +58,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "TaskNotes/Tasks/Grip animation.md",
+                "file": "Product/TaskNotes/Tasks/Grip animation.md",
                 "mode": "source",
                 "source": false
               },
@@ -70,147 +70,21 @@
             "id": "60b3e15c3308cf09",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Teachnique/Orientation Synchronization Roblox-Blender.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Orientation Synchronization Roblox-Blender"
-            }
-          },
-          {
-            "id": "864a7252f03a66cb",
-            "type": "leaf",
-            "state": {
-              "type": "tasknotes-pomodoro-stats-view",
-              "state": {},
-              "icon": "lucide-ghost",
-              "title": "tasknotes-pomodoro-stats-view"
-            }
-          },
-          {
-            "id": "8a1122b62d04fccf",
-            "type": "leaf",
-            "state": {
               "type": "canvas",
               "state": {
-                "file": "Sketch/Untitled.canvas",
+                "file": "Sketch/Agent design/agent design.canvas",
                 "viewState": {
-                  "x": -378.33536277582886,
-                  "y": 292.5850161456509,
-                  "zoom": -0.6666666666666666
+                  "x": -457.7063160084102,
+                  "y": 237.3395202392726,
+                  "zoom": -0.6666666666666667
                 }
               },
               "icon": "lucide-layout-dashboard",
-              "title": "Untitled"
-            }
-          },
-          {
-            "id": "e59a384d099afe13",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "TaskNotes/Tasks/UI.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "UI"
-            }
-          },
-          {
-            "id": "83dcad8c31629231",
-            "type": "leaf",
-            "state": {
-              "type": "canvas",
-              "state": {
-                "file": "Sketch/Game design/Game balance.canvas",
-                "viewState": {
-                  "x": 535,
-                  "y": -130,
-                  "zoom": -0.5582945502590765
-                }
-              },
-              "icon": "lucide-layout-dashboard",
-              "title": "Game balance"
-            }
-          },
-          {
-            "id": "eb4f68891e5d8275",
-            "type": "leaf",
-            "state": {
-              "type": "canvas",
-              "state": {
-                "file": "Sketch/Game design/New era game.canvas",
-                "viewState": {
-                  "x": 185.63317265294097,
-                  "y": 116.34839836949101,
-                  "zoom": -1.1410097473233851
-                }
-              },
-              "icon": "lucide-layout-dashboard",
-              "title": "New era game"
-            }
-          },
-          {
-            "id": "cb19f82457322725",
-            "type": "leaf",
-            "state": {
-              "type": "bases",
-              "state": {
-                "file": "TaskNotes/Views/tasks-default.base",
-                "viewName": "Manual Order"
-              },
-              "icon": "tasknotes-simple",
-              "title": "tasks-default"
-            }
-          },
-          {
-            "id": "dde981ba83c79daa",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Ideas.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Ideas"
-            }
-          },
-          {
-            "id": "c278499d5dfe1e5a",
-            "type": "leaf",
-            "state": {
-              "type": "bases",
-              "state": {
-                "file": "TaskNotes/Views/calendar-default.base",
-                "viewName": "Calendar"
-              },
-              "icon": "tasknotes-simple",
-              "title": "calendar-default"
-            }
-          },
-          {
-            "id": "8d84aebb30e622c2",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Sketch/README.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "README"
+              "title": "agent design"
             }
           }
         ],
-        "currentTab": 9
+        "currentTab": 4
       }
     ],
     "direction": "vertical"
@@ -398,57 +272,56 @@
       "tasknotes:Create new task": false
     }
   },
-  "active": "eb4f68891e5d8275",
+  "active": "60b3e15c3308cf09",
   "lastOpenFiles": [
-    "Sketch/Game design/Game Design Canvas.canvas",
-    "Sketch/Game design/New era game.canvas",
-    "Sketch/Game design/Core feeling.canvas",
-    "Sketch/Store.canvas",
-    "Pasted image 20260618141635.png",
-    "Sketch/Game design/Game design Cost.canvas",
-    "Sketch/UI",
-    "Sketch/Game design/Game balance.canvas",
-    "Sketch/Centralize asset.canvas",
+    "Sketch/Agent design/Untitled.md",
+    "Sketch/Agent design/agent design.canvas",
     "Sketch/Camera.canvas",
-    "Sketch/Game design",
+    "Sketch/Agent design",
+    "Teachnique/Gamedesign/Message.md",
+    "Sketch/Design game frame work.canvas",
+    "Teachnique/Gamedesign",
+    "Sketch/Centralize asset.canvas",
+    "Sketch/New game mechanic.canvas",
+    "Sketch/what is it that game offer.canvas",
+    "Sketch/Mission Design.md",
+    "Sketch/Renew Feature for game For reusesable.md",
+    "Sketch/trade offf mechanic.canvas",
+    "Teachnique/Orientation Synchronization Roblox-Blender.md",
     "Sketch/Untitled.canvas",
+    "Sketch/Game design/Game balance.canvas",
+    "Sketch/Game design/New era game.canvas",
+    "Pasted image 20260618141635.png",
+    "Sketch/UI",
+    "Sketch/Game design",
     "Sketch/Untitled.md",
-    "Feature/CoreLog/LiveAdmin-Manifest.md",
-    "Feature/CoreLog/LiveAdmin.md",
+    "Product/Feature/CoreLog/LiveAdmin-Manifest.md",
+    "Product/Feature/CoreLog/LiveAdmin.md",
     "Guideline/Guideline-Skills-Registry.md",
-    "Feature/CoreLog/Battle-Manifest.md",
+    "Product/Feature/CoreLog/Battle-Manifest.md",
     "Guideline/Feature-Manifest-Template.md",
-    "Feature/Moocktestlist/Featurelist.md",
-    "TaskNotes/Views/kanban-default.base",
-    "TaskNotes/Tasks/Setup Group ID for dev.md",
-    "TaskNotes/Tasks/Polish VFX pipeline.md",
+    "Product/Feature/Moocktestlist/Featurelist.md",
+    "Product/TaskNotes/Views/kanban-default.base",
+    "Product/TaskNotes/Tasks/Setup Group ID for dev.md",
+    "Product/TaskNotes/Tasks/Polish VFX pipeline.md",
     "Pasted image 20260610023500.png",
-    "TaskNotes/Tasks/UI.md",
-    "TaskNotes/Tasks/Attach Script and play animation for that weapon.md",
-    "TaskNotes/Tasks/Camera Sketch.md",
-    "TaskNotes/Tasks/Card.md",
-    "TaskNotes/Tasks/Grip animation.md",
-    "TaskNotes/Tasks/Hp bar.md",
-    "TaskNotes/Tasks/Inventory.md",
-    "TaskNotes/Tasks/Package bundle design.md",
-    "TaskNotes/Tasks/rig weaponn and attach weapon to hand and animate it.md",
-    "TaskNotes/Tasks/Shop.md",
-    "TaskNotes/Views/agenda-default.base",
-    "TaskNotes/Views/calendar-default.base",
-    "Sketch/UI/HP bar UI/Tooling.canvas",
+    "Product/TaskNotes/Tasks/UI.md",
+    "Product/TaskNotes/Tasks/Attach Script and play animation for that weapon.md",
+    "Product/TaskNotes/Tasks/Camera Sketch.md",
+    "Product/TaskNotes/Tasks/Card.md",
+    "Product/TaskNotes/Tasks/Grip animation.md",
+    "Product/TaskNotes/Tasks/Hp bar.md",
+    "Product/TaskNotes/Tasks/Inventory.md",
+    "Product/TaskNotes/Tasks/Package bundle design.md",
+    "Product/TaskNotes/Tasks/rig weaponn and attach weapon to hand and animate it.md",
+    "Product/TaskNotes/Tasks/Shop.md",
+    "Product/TaskNotes/Views/agenda-default.base",
+    "Product/TaskNotes/Views/calendar-default.base",
     "Tooling/Gui-Scrape-Workflow.md",
-    "Sketch/UI/HP bar UI/Current-UI-Logic.canvas",
     "Sketch/UI/HP bar UI/SummonUI+character.png",
-    "Sketch/UI/HP bar UI/UI.md",
-    "Teachnique/Self.md",
-    "Tooling/package-docs/sift.md",
-    "Tooling/package-docs/signalplus.md",
-    "Tooling/package-docs/Roblox-Platform-Storage-Limits.md",
     "Tooling/package-docs",
-    "TaskNotes/Views/tasks-default.base",
+    "Product/TaskNotes/Views/tasks-default.base",
     "Teachnique/Camera",
-    "Sketch/Camera/Calib-Camera-Base-Look-Target-Edit.luau",
-    "Sketch/Camera",
     "Teachnique/RefImage/Pasted image 20260529011542.png",
     "Teachnique/RefImage/Pasted image 20260529011639.png",
     "Teachnique/RefImage/Pasted image 20260528160947.png",

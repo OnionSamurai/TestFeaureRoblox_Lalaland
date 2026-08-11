@@ -1,0 +1,67 @@
+---
+description: Pull kit from template; on bare "push" always ask project vs template
+alwaysApply: true
+---
+
+# Template kit sync (`vendor/StarterKit`)
+
+Reusable kit **code** lives in **`vendor/StarterKit/`**. Universal kit **docs** live in **`Devlog/Kit/`**. Game-only code lives in **`src/`**; game-only docs in **`Devlog/Product/`**.
+
+## Push — always disambiguate
+
+When the user says **push** / **push it** / **push this** / **commit and push** without saying which target:
+
+1. **Stop and ask** (do not push yet):
+   - **Push project** — save this game to `origin` (`git push origin …`)
+   - **Push template** — export kit only to RBXTemplate via PushBack (branch; PR or `-MergeToMain`)
+2. Only proceed after they pick one (or an unambiguous phrase below).
+
+Do **not** guess. Do **not** run both.
+
+## Phrases
+
+| User says | Do |
+|-----------|-----|
+| **push** (alone / unclear) | **Ask:** push project or push template? |
+| **push project** / push game / push origin / push Ease | Normal git: commit if they asked, then `git push` to **`origin`** (whole game repo) |
+| **push template** / push back to template / contribute kit / PushBack | `.\scripts\template-kit.ps1 -PushBack -Topic <short>` (or `kit-bootstrap.ps1`); `-IncludeMeta` if Kit docs/rules/skills/scripts changed; then open PR **or** add `-MergeToMain` if they want no PR |
+| **push template** + merge / no PR / auto-merge / land on main | Same PushBack with **`-MergeToMain`** — ff-push topic tip to RBXTemplate `main`, delete topic branch |
+| **update template** / pull template / sync from template / Pull | Refresh script if needed, then `-Pull` (optional `-IncludeMeta`) |
+| improve VFX / Live Admin / mocktest kit | Edit under **`vendor/StarterKit/`**, not a parallel copy under `src/` |
+| improve universal guides | Edit under **`Devlog/Kit/`** |
+
+## Two remotes (game repos)
+
+| Remote | Points at | Push means |
+|--------|-----------|------------|
+| **`origin`** | This game (Ease, …) | **Push project** — full repo |
+| **`template`** | RBXTemplate | **Push template** — kit paths only via script (push URL `DISABLED` except during PushBack) |
+
+```text
+origin    → your game GitHub repo
+template  → https://github.com/OnionSamurai/RBXTemplate.git  (fetch)
+            push URL = DISABLED except during script PushBack
+```
+
+Do **not** `git push template main` from a game — that would publish the whole game tree.
+
+## Boundary
+
+- **Kit code (sync):** `vendor/StarterKit/**`
+- **Kit docs (sync with `-IncludeMeta`):** `Devlog/Kit/**`
+- **Kit Cursor rules (sync with `-IncludeMeta`):** `.cursor/rules/kit/**`
+- **Kit skills (sync with `-IncludeMeta`):** `.cursor/skills/kit/**`
+- **Game (never PushBack):** `src/**`, `ProfileConfig` store names, root branding, **`Devlog/Product/**`**, **`.cursor/rules/product/**`**, **`.cursor/skills/product/**`**
+- **Meta scripts:** `scripts/template-kit.ps1` · `scripts/kit-bootstrap.ps1`
+
+## Lifecycle
+
+1. **Birth** — clone/fork RBXTemplate → new game already has `src/` + `vendor/StarterKit/`.
+2. **Ongoing** — develop game in `src/`; develop kit in `vendor/StarterKit/`.
+3. **Pull** — get kit from template into this game.
+4. **Push project** — `git push origin` (game history).
+5. **Push template** — PushBack kit slices → PR **or** `-MergeToMain` (ff onto RBXTemplate `main`).
+
+## Rojo
+
+`default.project.json` maps vendor folders into Shared/Client/Server so require paths (`Shared.vfx`, …) stay stable. When adding game Shared modules, map them next to the vendor entries — do not move kit code back into `src/`.

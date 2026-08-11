@@ -1,0 +1,34 @@
+---
+description: >-
+  Always-on skill picker gate: before non-trivial work, run @skill-orchestrator (must/optional/skip
+  pack from Tier-1 _route shards + manifests; registry for architecture authority). Skip typo/quiz/
+  explain/idea-only. Not the engineering manager (@roblox-orchestrator stays on-demand).
+alwaysApply: true
+---
+
+# Skill Orchestrator (always-on gate)
+
+**Thin pointer only** — do not paste the full skill body here. Follow **`@skill-orchestrator`** (`.cursor/skills/kit/assistant/agent/skill-orchestrator/SKILL.md`) when triage says so.
+
+## Triage (every turn)
+
+| Ask | Action |
+|-----|--------|
+| Trivial typo / one-line rename with no behavior change | **Skip** — no skill pack |
+| Quiz / explain-only / no repo edits | **Skip** unless user asks which skills apply |
+| Idea-only / worth-scoping | Prefer `@idea-refiner` — **skip** pick-and-load |
+| `Devlog/Product/TaskNotes/**` | Stay off-limits per TaskNotes rule — **skip** |
+| User asks "which skills?", "pick skills", "what should I @" | **Pick-only** — run `@skill-orchestrator`, stop after pack |
+| Non-trivial `src/**` edit, feature build, wiring, mocktest, UI, network, profile | **Pick-and-load** — run `@skill-orchestrator`, then implement or hand off |
+| Feature-sized multi-file / "orchestrate" | Pack may set **Pipeline next:** `@roblox-orchestrator` — manager stays **on-demand** (do not auto-enter Phase 2) |
+
+## When pick-and-load runs
+
+1. Emit must / optional / skip skill pack with reasons (open **1–3** `_route/*.yaml` shards only — not every `SKILL.md`).
+2. Read listed `SKILL.md` + cited Devlog (route bodies + manifests — no invented skill names).
+3. Then implement in chat, **or** hand off to `@roblox-orchestrator` only when the pack (or user) says so.
+
+Full protocol: `.cursor/skills/kit/assistant/agent/skill-orchestrator/SKILL.md`  
+Route map: `.cursor/skills/kit/_route/` (SCHEMA + shards)  
+Registry: `Devlog/Kit/Guideline/Guideline-Skills-Registry.md`  
+Engineering manager (not always-on): `@roblox-orchestrator`

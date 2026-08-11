@@ -24,7 +24,7 @@ ensureRemote("MonsterRewardsEarned", "RemoteEvent")
 ensureRemote("InventoryUpdated", "RemoteEvent")
 ensureRemote("GetInventory", "RemoteFunction")
 
--- Battle mock (Keypoint v1): see Devlog/Feature/CoreLog/Keypointv1.md
+-- Battle mock (Keypoint v1): see Devlog/Product/Feature/CoreLog/Keypointv1.md
 ensureRemote("BattleEnterTest", "RemoteEvent")
 ensureRemote("BattleExitTest", "RemoteEvent")
 ensureRemote("BattleStateUpdated", "RemoteEvent")
@@ -46,8 +46,19 @@ ensureRemote("SummonRosterStateUpdated", "RemoteEvent")
 ensureRemote("GetSummonRosterState", "RemoteFunction")
 ensureRemote("SummonRosterSetBelt", "RemoteEvent")
 
--- Live admin (operator panel — F12). Handlers: bootstrap/LiveAdmin/LiveAdminNetwork.luau
+-- VFX dispatch (kit / PlayVfx pipeline)
+ensureRemote("PlayVfx", "RemoteEvent")
+
+-- Dev Admin Menu (G - mocktest tree)
+ensureRemote("DevAdmin_RequestPanel", "RemoteFunction")
+ensureRemote("DevAdmin_RunServerMocktest", "RemoteFunction")
+
+-- Live admin (operator panel). Handlers: bootstrap/LiveAdmin/LiveAdminNetwork.luau
 ensureRemote("Admin_RequestPanel", "RemoteFunction")
 ensureRemote("Admin_ApplyModifier", "RemoteFunction")
+
+-- Cloud VFX bundles (server InsertService -> ReplicatedStorage). Handlers: bootstrap/VfxBundleLoadNetwork.luau
+ensureRemote("VfxEnsureBundle", "RemoteFunction")
+ensureRemote("VfxInvalidateBundle", "RemoteFunction")
 
 return {}

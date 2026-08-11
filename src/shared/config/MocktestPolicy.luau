@@ -38,6 +38,7 @@ MocktestPolicy.Features = table.freeze({
 	ActiveSummonKillSwitch = "ActiveSummonKillSwitch",
 	CardHandUiPreview = "CardHandUiPreview",
 	BattleModeHarness = "BattleModeHarness",
+	VfxCloudHarness = "VfxCloudHarness",
 })
 
 --- True while running inside Roblox Studio (local `.rbxl` edit or Start). Use this when wiring

@@ -1,0 +1,50 @@
+# Tier-1 route shard — devlog
+# Pick index only. Bodies under .cursor/skills/kit/devlog/ (README may show vault-facing labels)
+skills:
+  - name: obsidian-markdown
+    body: devlog/obsidian-markdown/SKILL.md
+    role: catalog
+    states: []
+    keywords: [wikilink, callout, frontmatter, obsidian markdown]
+    path_globs: [Devlog/**/*.md]
+    never_with: []
+
+  - name: obsidian-bases
+    body: devlog/obsidian-bases/SKILL.md
+    role: catalog
+    states: []
+    keywords: [obsidian bases, .base, formula view]
+    path_globs: [Devlog/**/*.base, "**/*.base"]
+    never_with: []
+
+  - name: obsidian-devlog-plugins
+    body: devlog/obsidian-devlog-plugins/SKILL.md
+    role: catalog
+    states: []
+    keywords: [devlog plugin, TaskNotes off-limits, vault image]
+    path_globs: [Devlog/**]
+    never_with: []
+
+  - name: json-canvas
+    body: devlog/json-canvas/SKILL.md
+    role: catalog
+    states: []
+    keywords: [canvas, .canvas, mind map]
+    path_globs: ["**/*.canvas"]
+    never_with: []
+
+  - name: defuddle
+    body: devlog/defuddle/SKILL.md
+    role: catalog
+    states: []
+    keywords: [defuddle, scrape url, readability, fetch article]
+    path_globs: []
+    never_with: []
+
+  - name: obsidian-cli
+    body: devlog/obsidian-cli/SKILL.md
+    role: catalog
+    states: []
+    keywords: [obsidian cli, vault cli]
+    path_globs: [Devlog/**]
+    never_with: []
